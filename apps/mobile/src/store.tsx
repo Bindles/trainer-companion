@@ -1,0 +1,875 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  buildToday,
+  evaluateTriage,
+  formatUsesPvp,
+  isPro,
+  LruCache,
+  normalizeNamingFormat,
+  rankFor,
+  renderPokemonName,
+  type Catalogue,
+  type EntitlementState,
+  type Form,
+  type LeagueId,
+  type Move,
+  type OwnedPokemon,
+  type PartyResult,
+  type PvpRank,
+  type TriageResult,
+} from '@pt/engine';
+import { SCREEN_PROFILES, type ScanResult, type ScreenProfile } from '@pt/scanner';
+import { createRepository } from './db';
+import { loadCatalogue } from './data/catalogue';
+import { colors, spacing } from './theme';
+import type {
+  CatalogCounts,
+  PortableSnapshot,
+  Repository,
+  RepositorySnapshot,
+  SavedParty,
+  ScanRecord,
+} from './db/types';
+import { seedChat } from './chat/seed';
+import type { ChatMessage, ChatRoom, ChatState } from './chat/types';
+import { newId } from './ids';
+import { defaultSettings, mergeSettings, type Language, type Settings } from './settings';
+import { triageCacheKey } from './triage-cache';
+import { autoScanDedupeKey, parseAutoScanResult } from './auto/autoScan';
+import { consumeAutoCaptureResult, onAutoCaptureResult, setAutoCaptureNotifications } from './native/autoCapture';
+import { consumeAutoScanNotification, onNotificationResponse } from './platform/notifications';
+import { loadProfiles, refreshProfiles as refreshOcrProfileSet, type ProfileRefresh } from './ocr/profiles';
+import { clearFailures } from './ocr/failures';
+import type { CloudBackupData } from './cloud/backup';
+import { restorePortableCloudBackup } from './cloud/restore';
+
+/** Build the three league ranks a naming format can infer from. */
+function namingRanks(form: Form, mon: Pick<OwnedPokemon, 'ivAtk' | 'ivDef' | 'ivSta'>) {
+  const ivs = { atk: mon.ivAtk, def: mon.ivDef, sta: mon.ivSta };
+  return {
+    great: rankFor(form, ivs, 'great'),
+    ultra: rankFor(form, ivs, 'ultra'),
+    master: rankFor(form, ivs, 'master'),
+  };
+}
+
+export type NoticeTone = 'info' | 'success' | 'warning' | 'danger';
+
+interface Notice {
+  message: string;
+  tone: NoticeTone;
+}
+
+interface AppContextValue {
+  bundle: Catalogue;
+  forms: Map<string, Form>;
+  moves: Map<string, Move>;
+  box: OwnedPokemon[];
+  parties: SavedParty[];
+  scans: ScanRecord[];
+  chat: ChatState;
+  settings: Settings;
+  /** Cached screen-profile overrides, or the bundled set when none are valid. */
+  profiles: readonly ScreenProfile[];
+  refreshOcrProfiles: () => Promise<ProfileRefresh>;
+  entitlement: EntitlementState;
+  pro: boolean;
+  loading: boolean;
+  error: string | null;
+  now: number;
+  online: boolean;
+  stale: boolean;
+  staleReason: string | null;
+  freshnessSeconds: number;
+  language: Language;
+  tr: (en: string, ja: string) => string;
+  setLanguage: (language: Language) => void;
+  setSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
+  addScanResult: (result: ScanResult, platform: ScanRecord['platform'], raw?: string) => Promise<OwnedPokemon | null>;
+  recordScan: (result: ScanResult, platform: ScanRecord['platform'], raw?: string) => Promise<void>;
+  savePokemon: (mon: OwnedPokemon) => Promise<void>;
+  renamePokemonMany: (mons: OwnedPokemon[], format?: string) => Promise<number>;
+  transferPokemon: (id: string) => Promise<void>;
+  saveParty: (result: PartyResult, name: string, partyId?: string) => Promise<SavedParty>;
+  saveChatRoom: (room: ChatRoom) => Promise<void>;
+  saveChatMessage: (message: ChatMessage) => Promise<void>;
+  importParty: (party: SavedParty) => Promise<void>;
+  deleteParty: (id: string) => Promise<void>;
+  grantPro: (plan?: EntitlementState['plan']) => Promise<void>;
+  restorePurchases: () => Promise<void>;
+  exportJson: () => Promise<string>;
+  exportCsv: () => string;
+  importJson: (text: string) => Promise<void>;
+  restoreCloudBackup: (data: CloudBackupData) => Promise<void>;
+  deleteAllUserData: () => Promise<void>;
+  refreshBundle: () => Promise<void>;
+  catalogCounts: CatalogCounts | null;
+  storageBytes: number | null;
+  refreshStorage: () => Promise<void>;
+  notice: Notice | null;
+  showNotice: (message: string, tone?: NoticeTone) => void;
+  dismissNotice: () => void;
+  pendingAutoScan: ScanResult | null;
+  clearPendingAutoScan: () => void;
+  bestRankFor: (mon: OwnedPokemon) => PvpRank | null;
+  ranksFor: (mon: OwnedPokemon) => Partial<Record<LeagueId, PvpRank | null>>;
+  triageFor: (mon: OwnedPokemon) => TriageResult | null;
+  speciesCountFor: (formId: string) => number;
+  today: ReturnType<typeof buildToday>;
+  reload: () => Promise<void>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+// Both caches are recency-capped: a box can be arbitrarily large, and a long
+// session must not retain a rank and triage result for every row ever drawn.
+const CACHE_LIMIT = 2_000;
+const rankCache = new LruCache<string, Partial<Record<LeagueId, PvpRank | null>>>(CACHE_LIMIT);
+const triageCache = new LruCache<string, TriageResult>(CACHE_LIMIT);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
+  const [catalogueError, setCatalogueError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadCatalogue()
+      .then((loaded) => {
+        if (!cancelled) setCatalogue(loaded);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setCatalogueError(error instanceof Error ? error.message : 'Could not load the local catalogue');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Nothing below can render without the catalogue: every screen reads forms,
+  // moves and meta through the context. The splash is the same one the shell
+  // shows while the repository opens.
+  if (!catalogue) return <CatalogueSplash error={catalogueError} />;
+  return <AppProviderInner bundle={catalogue}>{children}</AppProviderInner>;
+}
+
+function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: React.ReactNode }) {
+  const [repo, setRepo] = useState<Repository | null>(null);
+  const [box, setBox] = useState<OwnedPokemon[]>([]);
+  const [parties, setParties] = useState<SavedParty[]>([]);
+  const [scans, setScans] = useState<ScanRecord[]>([]);
+  const [chat, setChat] = useState<ChatState>(() => seedChat());
+  const [settings, setSettings] = useState<Settings>(defaultSettings());
+  const [profiles, setProfiles] = useState<readonly ScreenProfile[]>(SCREEN_PROFILES);
+  const [entitlement, setEntitlement] = useState<EntitlementState>({ plan: 'none', expiresAt: null, source: 'none' });
+  const [catalogCounts, setCatalogCounts] = useState<CatalogCounts | null>(null);
+  const [storageBytes, setStorageBytes] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [online, setOnline] = useState(true);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [pendingAutoScan, setPendingAutoScan] = useState<ScanResult | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const forms = useMemo(() => new Map(bundle.forms.map((f) => [f.id, f])), [bundle]);
+  const moves = useMemo(() => new Map(bundle.moves.map((m) => [m.id, m])), [bundle]);
+  // Triage asks for a species count for every card it renders. Scanning the
+  // whole box inside that callback made box/triage O(n²); count once per box.
+  const speciesCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const mon of box) {
+      if (mon.deletedAt !== null) continue;
+      const form = forms.get(mon.formId);
+      if (!form) continue;
+      counts.set(form.speciesId, (counts.get(form.speciesId) ?? 0) + 1);
+    }
+    return counts;
+  }, [box, forms]);
+
+  const applySnapshot = useCallback((snapshot: RepositorySnapshot) => {
+    setBox(snapshot.box.filter((m) => m.deletedAt === null));
+    setParties(snapshot.parties.filter((p) => p.deletedAt === null));
+    setScans(snapshot.scans);
+    setChat(snapshot.chat ?? seedChat());
+    setSettings(mergeSettings(snapshot.settings));
+    setEntitlement(snapshot.entitlement);
+  }, []);
+
+  const applyPortable = useCallback((snapshot: PortableSnapshot) => {
+    setBox(snapshot.box.filter((m) => m.deletedAt === null));
+    setParties(snapshot.parties.filter((p) => p.deletedAt === null));
+    setSettings(mergeSettings(snapshot.settings));
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      const repository = await createRepository(bundle);
+      setRepo(repository);
+      const [snapshot, cachedProfiles] = await Promise.all([repository.load(), loadProfiles()]);
+      applySnapshot(snapshot);
+      setProfiles(cachedProfiles);
+      // Storage stats are diagnostic, not part of the first usable frame. On the
+      // web repository sizeBytes stringifies the whole collection; awaiting it
+      // here kept the splash screen up for no user-visible benefit.
+      setLoading(false);
+      // Both methods can do their work synchronously before returning a promise
+      // (the web repository stringifies the whole state), so schedule them after
+      // the commit instead of merely dropping the await.
+      setTimeout(() => {
+        void repository.catalogCounts().then(setCatalogCounts).catch(() => undefined);
+        void repository.sizeBytes().then(setStorageBytes).catch(() => undefined);
+      }, 0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open local storage');
+    } finally {
+      setLoading(false);
+    }
+  }, [applySnapshot, bundle]);
+
+  useEffect(() => {
+    if (bundle.meta.schemaVersion !== 1) {
+      setError(`This build cannot read catalogue schema ${String(bundle.meta.schemaVersion)}.`);
+      setLoading(false);
+      return;
+    }
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    // Countdowns are shown in minutes/hours. A one-minute tick halves the
+    // number of full-tree recomputes without changing anything the user sees.
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+    const update = () => setOnline(navigator.onLine !== false);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (repo) void repo.saveSettings(settings);
+  }, [repo, settings]);
+
+  useEffect(() => {
+    void setAutoCaptureNotifications(settings.autoScan.notifications);
+  }, [settings.autoScan.notifications]);
+
+  const showNotice = useCallback((message: string, tone: NoticeTone = 'info') => {
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice({ message, tone });
+    noticeTimer.current = setTimeout(() => setNotice(null), 3200);
+  }, []);
+
+  const clearPendingAutoScan = useCallback(() => setPendingAutoScan(null), []);
+  const recentAutoResults = useRef(new Map<string, number>());
+
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
+  const setSetting = useCallback(<K extends keyof Settings>(key: K, value: Settings[K]) => {
+    setSettings((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const setLanguage = useCallback((language: Language) => {
+    setSettings((prev) => ({ ...prev, language }));
+  }, []);
+
+    const language = settings.language;
+  const tr = useCallback((en: string, ja: string) => (language === 'ja' ? ja : en), [language]);
+
+  const refreshOcrProfiles = useCallback(async () => {
+    const result = await refreshOcrProfileSet();
+    if (result.updated) {
+      setProfiles(await loadProfiles());
+      showNotice(
+        tr(
+          `${result.count} OCR screen profiles updated. New scans use them immediately.`,
+          `OCR画面プロファイルを${result.count}件更新しました。次のスキャンから適用されます。`,
+        ),
+        'success',
+      );
+    } else {
+      showNotice(
+        result.reason ?? tr('OCR profiles are already up to date.', 'OCRプロファイルは最新です。'),
+        'warning',
+      );
+    }
+    return result;
+  }, [showNotice, tr]);
+
+  const pro = isPro(entitlement, now);
+  const freshnessSeconds = Math.max(0, Math.floor((now - bundle.meta.oldestSourceAt) / 1000));
+  const failedSources = bundle.meta.sources.filter((s) => s.status === 'failed');
+  const stale = freshnessSeconds > 6 * 3600 || failedSources.length > 0;
+  const staleReason = failedSources.length
+    ? `${tr('Source unavailable', '取得できないデータ')}: ${failedSources.map((s) => s.label).join(', ')}`
+    : stale
+      ? tr('Catalogue is more than six hours old', 'カタログが6時間以上前のものです')
+      : null;
+
+  const recordScan = useCallback(
+    async (result: ScanResult, platform: ScanRecord['platform'], raw = '') => {
+      if (!repo) return;
+      const record: ScanRecord = {
+        id: newId(),
+        createdAt: Date.now(),
+        platform,
+        profileId: result.profileId,
+        status: result.status,
+        raw,
+        result,
+      };
+      await repo.saveScan(record);
+      setScans((prev) => [record, ...prev].slice(0, 500));
+    },
+    [repo],
+  );
+
+  const addScanResult = useCallback(
+    async (result: ScanResult, platform: ScanRecord['platform'], raw = '') => {
+      if (!repo || !result.savable || !result.formId || !result.ivs || result.levelX2 === null || result.cp === null) {
+        return null;
+      }
+      const timestamp = Date.now();
+      const mon: OwnedPokemon = {
+        id: newId(),
+        formId: result.formId,
+        nickname: null,
+        cp: result.cp,
+        levelX2: result.levelX2,
+        ivAtk: result.ivs.atk,
+        ivDef: result.ivs.def,
+        ivSta: result.ivs.sta,
+        fastMove: null,
+        chargedMove: null,
+        caughtAt: timestamp,
+        flags: {
+          lucky: false,
+          shadow: false,
+          purified: false,
+          bestBuddy: result.bestBuddy,
+          favourite: false,
+          shiny: false,
+          legendary: false,
+          mythical: false,
+        },
+        tags: [],
+        notes: null,
+        scanId: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        deletedAt: null,
+      };
+      const form = forms.get(mon.formId);
+      if (form && settings.naming.auto) {
+        const format = normalizeNamingFormat(settings.naming.format);
+        const name = renderPokemonName({
+          mon,
+          form,
+          ranks: formatUsesPvp(format) ? namingRanks(form, mon) : undefined,
+          language,
+          format,
+        });
+        if (name) mon.nickname = name;
+      }
+      await repo.savePokemon(mon);
+      setBox((prev) => [mon, ...prev]);
+      await recordScan(result, platform, raw);
+      return mon;
+    },
+    [forms, language, recordScan, repo, settings.naming],
+  );
+
+  const ingestAutoScan = useCallback(
+    async (result: ScanResult, platform: ScanRecord['platform']) => {
+      const now = Date.now();
+      const key = autoScanDedupeKey(result);
+      const previous = recentAutoResults.current.get(key);
+      if (previous !== undefined && now - previous < 20_000) return null;
+      recentAutoResults.current.set(key, now);
+      for (const [oldKey, at] of recentAutoResults.current) {
+        if (now - at > 60_000) recentAutoResults.current.delete(oldKey);
+      }
+
+      if (settings.autoScan.autoSave && result.savable) {
+        const saved = await addScanResult(result, platform, JSON.stringify(result));
+        if (saved) {
+          const name = language === 'ja' ? result.nameJa ?? result.nameEn ?? result.formId : result.nameEn ?? result.formId;
+          showNotice(
+            language === 'ja'
+              ? `${name ?? 'ポケモン'}を自動保存しました。ボックスで確認できます。`
+              : `${name ?? 'Pokémon'} saved automatically. Review it in your Box.`,
+            'success',
+          );
+          return saved;
+        }
+      }
+      setPendingAutoScan(result);
+      return null;
+    },
+    [addScanResult, language, settings.autoScan.autoSave, showNotice],
+  );
+
+  const ingestAutoRaw = useCallback(
+    async (raw: string | null | undefined) => {
+      const result = parseAutoScanResult(raw);
+      if (result) await ingestAutoScan(result, Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web');
+    },
+    [ingestAutoScan],
+  );
+
+  // Web OCR pushes results the moment a frame is read. Native writes to a
+  // queue: drain it on launch, when the app becomes active, and after a banner
+  // tap. Confident reads save immediately when auto-save is on; everything
+  // else opens the existing review screen.
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      return onAutoCaptureResult((result) => {
+        void ingestAutoScan(result, 'web');
+      });
+    }
+
+    let mounted = true;
+    const drain = async () => {
+      let captured: ScanResult | null = null;
+      let count = 0;
+      while (mounted && count < 20 && (captured = await consumeAutoCaptureResult())) {
+        await ingestAutoScan(captured, Platform.OS === 'ios' ? 'ios' : 'android');
+        count += 1;
+      }
+      const notified = await consumeAutoScanNotification();
+      if (mounted) await ingestAutoRaw(notified);
+    };
+    void drain();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void drain();
+    });
+    const unsubscribe = onNotificationResponse(() => {
+      void drain();
+    });
+    return () => {
+      mounted = false;
+      appState.remove();
+      unsubscribe();
+    };
+  }, [ingestAutoRaw, ingestAutoScan]);
+
+  const savePokemon = useCallback(
+    async (mon: OwnedPokemon) => {
+      if (!repo) return;
+      const next = { ...mon, updatedAt: Date.now() };
+      await repo.savePokemon(next);
+      setBox((prev) => prev.map((m) => (m.id === next.id ? next : m)));
+      triageCache.clear();
+    },
+    [repo],
+  );
+
+  const transferPokemon = useCallback(
+    async (id: string) => {
+      if (!repo) return;
+      const timestamp = Date.now();
+      await repo.softDeletePokemon(id, timestamp);
+      setBox((prev) => prev.filter((m) => m.id !== id));
+      triageCache.clear();
+    },
+    [repo],
+  );
+
+  const saveParty = useCallback(
+    async (result: PartyResult, name: string, partyId?: string) => {
+      const timestamp = Date.now();
+      const existing = partyId ? parties.find((p) => p.id === partyId) : undefined;
+      const party: SavedParty = {
+        id: existing?.id ?? newId(timestamp),
+        name,
+        bossFormId: result.bossFormId,
+        config: result.config,
+        pokemonIds: result.slots.map((s) => s.pokemonId),
+        // A local saved party is a query over the live collection. Only a
+        // shared/imported party stores a frozen slot snapshot.
+        slots: [],
+        frozenAt: null,
+        createdAt: existing?.createdAt ?? timestamp,
+        updatedAt: timestamp,
+        deletedAt: null,
+      };
+      if (repo) await repo.saveParty(party);
+      setParties((prev) => (existing ? prev.map((p) => (p.id === party.id ? party : p)) : [party, ...prev]));
+      return party;
+    },
+    [parties, repo],
+  );
+
+  const saveChatRoom = useCallback(
+    async (room: ChatRoom) => {
+      if (repo) await repo.saveChatRoom(room);
+      setChat((prev) => {
+        const index = prev.rooms.findIndex((entry) => entry.id === room.id);
+        const rooms = index >= 0 ? prev.rooms.map((entry) => (entry.id === room.id ? room : entry)) : [room, ...prev.rooms];
+        return { ...prev, rooms };
+      });
+    },
+    [repo],
+  );
+
+  const saveChatMessage = useCallback(
+    async (message: ChatMessage) => {
+      if (repo) await repo.saveChatMessage(message);
+      setChat((prev) => {
+        const index = prev.messages.findIndex((entry) => entry.id === message.id);
+        const messages =
+          index >= 0
+            ? prev.messages.map((entry) => (entry.id === message.id ? message : entry))
+            : [...prev.messages, message].slice(-1200);
+        return { ...prev, messages };
+      });
+    },
+    [repo],
+  );
+
+  const importParty = useCallback(
+    async (party: SavedParty) => {
+      if (repo) await repo.saveParty(party);
+      setParties((prev) => [party, ...prev]);
+    },
+    [repo],
+  );
+
+  const deleteParty = useCallback(
+    async (id: string) => {
+      if (repo) await repo.softDeleteParty(id, Date.now());
+      setParties((prev) => prev.filter((p) => p.id !== id));
+    },
+    [repo],
+  );
+
+  const grantPro = useCallback(
+    async (plan: EntitlementState['plan'] = 'annual') => {
+      const next: EntitlementState = {
+        plan,
+        expiresAt: plan === 'founder' ? null : Date.now() + 30 * 86_400_000,
+        source: 'promo',
+      };
+      setEntitlement(next);
+      if (repo) await repo.saveEntitlement(next);
+      showNotice(tr('Pro unlocked for this build.', 'このビルドでProを有効にしました。'), 'success');
+    },
+    [repo, showNotice, tr],
+  );
+
+  const restorePurchases = useCallback(async () => {
+    showNotice(
+      tr(
+        'Store purchases need the RevenueCat key, which is not configured in this build.',
+        'ストア購入にはRevenueCatのキーが必要です。このビルドでは未設定です。',
+      ),
+      'warning',
+    );
+  }, [showNotice, tr]);
+
+  const exportJson = useCallback(async () => {
+    if (!repo) return '{}';
+    const snapshot = await repo.exportSnapshot();
+    return JSON.stringify({ format: 'trainer-companion-export', version: 1, exportedAt: Date.now(), ...snapshot }, null, 2);
+  }, [repo]);
+
+  const exportCsv = useCallback(() => {
+    const header = 'id,formId,nickname,cp,level,ivAtk,ivDef,ivSta,fastMove,chargedMove,tags';
+    const rows = box.map((m) =>
+      [
+        m.id,
+        m.formId,
+        m.nickname ?? '',
+        m.cp,
+        m.levelX2 / 2,
+        m.ivAtk,
+        m.ivDef,
+        m.ivSta,
+        m.fastMove ?? '',
+        m.chargedMove ?? '',
+        m.tags.join('|'),
+      ]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(','),
+    );
+    return [header, ...rows].join('\n');
+  }, [box]);
+
+  const importJson = useCallback(
+    async (text: string) => {
+      if (!repo) return;
+      const parsed = JSON.parse(text) as Partial<RepositorySnapshot> & { format?: string };
+      const box = parsed.box;
+      const parties = parsed.parties;
+      if (!Array.isArray(box) || !Array.isArray(parties)) {
+        throw new Error(tr('That file is not a Trainer Companion export.', 'Trainer Companionのエクスポートではありません。'));
+      }
+      const snapshot = await repo.replaceSnapshot((current) => ({
+        box,
+        parties,
+        scans: parsed.scans ?? [],
+        // A box-only export must not wipe the local chat back to seed samples.
+        chat: parsed.chat ?? current.chat,
+        settings: mergeSettings(parsed.settings),
+        entitlement: parsed.entitlement ?? { plan: 'none', expiresAt: null, source: 'none' },
+      }));
+      applySnapshot(snapshot);
+      triageCache.clear();
+      showNotice(tr('Import complete.', 'インポートが完了しました。'), 'success');
+    },
+    [applySnapshot, repo, showNotice, tr],
+  );
+
+  const restoreCloudBackup = useCallback(
+    async (data: CloudBackupData) => {
+      if (!repo) throw new Error(tr('Local storage is not ready.', 'ローカルストレージの準備ができていません。'));
+      const snapshot = await restorePortableCloudBackup(repo, data);
+      applyPortable(snapshot);
+      triageCache.clear();
+      showNotice(
+        tr(
+          'Cloud backup restored. Scans, chat and Pro status were kept on this device.',
+          'クラウドバックアップを復元しました。スキャン・チャット・Pro状態は端末に残っています。',
+        ),
+        'success',
+      );
+    },
+    [applyPortable, repo, showNotice, tr],
+  );
+
+  const deleteAllUserData = useCallback(async () => {
+    if (!repo) return;
+    await repo.deleteAllUserData();
+    // The OCR failure queue is local user data too: "delete everything" must
+    // not leave header crops behind.
+    await clearFailures();
+    // Settings live in user.db too; deleting everything must not silently reset
+    // the language or notification choices after the screen says they stay.
+    await repo.saveSettings(settings);
+    const emptyChat = seedChat(Date.now(), false);
+    // Persist the welcome-only chat as well. Otherwise native sees zero rooms
+    // on the next launch and restores the full sample conversation.
+    for (const room of emptyChat.rooms) await saveChatRoom(room);
+    for (const message of emptyChat.messages) await saveChatMessage(message);
+    setBox([]);
+    setParties([]);
+    setScans([]);
+    setChat(emptyChat);
+    setEntitlement({ plan: 'none', expiresAt: null, source: 'none' });
+    setStorageBytes(await repo.sizeBytes());
+    triageCache.clear();
+    showNotice(tr('Local collection deleted. The catalogue is intact.', 'ローカルデータを削除しました。カタログは残っています。'), 'success');
+  }, [repo, saveChatMessage, saveChatRoom, settings, showNotice, tr]);
+
+  const refreshStorage = useCallback(async () => {
+    if (repo) setStorageBytes(await repo.sizeBytes());
+  }, [repo]);
+
+  const refreshBundle = useCallback(async () => {
+    showNotice(
+      tr(
+        'This build ships a bundled catalogue. Add a bundle URL to refresh remotely.',
+        'このビルドは同梱カタログを使用します。遠隔更新にはバンドルURLの設定が必要です。',
+      ),
+      'info',
+    );
+  }, [showNotice, tr]);
+
+  const speciesCountFor = useCallback(
+    (formId: string) => {
+      const form = forms.get(formId);
+      if (!form) return 0;
+      return speciesCounts.get(form.speciesId) ?? 0;
+    },
+    [forms, speciesCounts],
+  );
+
+  const ranksFor = useCallback(
+    (mon: OwnedPokemon) => {
+      const form = forms.get(mon.formId);
+      if (!form) return {};
+      const key = `${mon.formId}:${mon.ivAtk}/${mon.ivDef}/${mon.ivSta}`;
+      const cached = rankCache.get(key);
+      if (cached) return cached;
+      const ivs = { atk: mon.ivAtk, def: mon.ivDef, sta: mon.ivSta };
+      const ranks = {
+        great: rankFor(form, ivs, 'great'),
+        ultra: rankFor(form, ivs, 'ultra'),
+        master: rankFor(form, ivs, 'master'),
+      };
+      rankCache.set(key, ranks);
+      return ranks;
+    },
+    [forms],
+  );
+
+  const bestRankFor = useCallback(
+    (mon: OwnedPokemon) => {
+      const ranks = ranksFor(mon);
+      let best: PvpRank | null = null;
+      for (const league of ['great', 'ultra', 'master'] as const) {
+        const rank = ranks[league];
+        if (rank && (!best || rank.rank < best.rank)) best = rank;
+      }
+      return best;
+    },
+    [ranksFor],
+  );
+
+  const renamePokemonMany = useCallback(
+    async (mons: OwnedPokemon[], format = settings.naming.format) => {
+      if (!repo || mons.length === 0) return 0;
+      const normalized = normalizeNamingFormat(format);
+      const needsPvp = formatUsesPvp(normalized);
+      const updatedAt = Date.now();
+      const changed: OwnedPokemon[] = [];
+      for (const mon of mons) {
+        const form = forms.get(mon.formId);
+        if (!form) continue;
+        const name = renderPokemonName({
+          mon,
+          form,
+          ranks: needsPvp ? ranksFor(mon) : undefined,
+          language,
+          format: normalized,
+        });
+        if (!name || name === mon.nickname) continue;
+        changed.push({ ...mon, nickname: name, updatedAt });
+      }
+      if (changed.length === 0) return 0;
+      await repo.savePokemonMany(changed);
+      const byId = new Map(changed.map((mon) => [mon.id, mon]));
+      setBox((prev) => prev.map((mon) => byId.get(mon.id) ?? mon));
+      return changed.length;
+    },
+    [forms, language, ranksFor, repo, settings.naming.format],
+  );
+
+  const triageFor = useCallback(
+    (mon: OwnedPokemon) => {
+      const form = forms.get(mon.formId);
+      if (!form) return null;
+      const speciesCount = speciesCountFor(mon.formId);
+      const key = triageCacheKey(mon, speciesCount);
+      const cached = triageCache.get(key);
+      if (cached) return cached;
+      const ranks = ranksFor(mon);
+      const result = evaluateTriage({
+        mon,
+        form,
+        ranks: { great: ranks.great ?? null, ultra: ranks.ultra ?? null, master: ranks.master ?? null },
+        speciesCount,
+      });
+      triageCache.set(key, result);
+      return result;
+    },
+    [forms, ranksFor, speciesCountFor],
+  );
+
+  const today = useMemo(() => buildToday({ now, catalogue: bundle, box }), [bundle, now, box]);
+
+  const value: AppContextValue = {
+    bundle,
+    forms,
+    moves,
+    box,
+    parties,
+    scans,
+    chat,
+    settings,
+    profiles,
+    refreshOcrProfiles,
+    entitlement,
+    pro,
+    loading,
+    error,
+    now,
+    online,
+    stale,
+    staleReason,
+    freshnessSeconds,
+    language,
+    tr,
+    setLanguage,
+    setSetting,
+    addScanResult,
+    recordScan,
+    savePokemon,
+    renamePokemonMany,
+    transferPokemon,
+    saveParty,
+    saveChatRoom,
+    saveChatMessage,
+    importParty,
+    deleteParty,
+    grantPro,
+    restorePurchases,
+    exportJson,
+    exportCsv,
+    importJson,
+    restoreCloudBackup,
+    deleteAllUserData,
+    refreshBundle,
+    catalogCounts,
+    storageBytes,
+    refreshStorage,
+    notice,
+    showNotice,
+    dismissNotice: dismissNotice,
+    pendingAutoScan,
+    clearPendingAutoScan,
+    bestRankFor,
+    ranksFor,
+    triageFor,
+    speciesCountFor,
+    today,
+    reload: load,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+function CatalogueSplash({ error }: { error: string | null }) {
+  return (
+    <View style={splash.root}>
+      <View style={splash.logo}>
+        <Text style={splash.logoText}>TC</Text>
+      </View>
+      <Text style={splash.title}>Trainer Companion</Text>
+      <Text style={splash.note}>{error ?? 'Opening the local catalogue…'}</Text>
+    </View>
+  );
+}
+
+const splash = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  logo: {
+    width: 78,
+    height: 78,
+    borderRadius: 22,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoText: { fontSize: 34, fontWeight: '800', color: colors.accentInk },
+  title: { marginTop: spacing.md, fontSize: 20, fontWeight: '700', color: colors.ink },
+  note: { marginTop: 4, fontSize: 13, color: colors.muted, textAlign: 'center' },
+});
+
+export function useApp(): AppContextValue {
+  const value = useContext(AppContext);
+  if (!value) throw new Error('useApp must be used inside AppProvider');
+  return value;
+}

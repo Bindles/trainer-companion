@@ -1,0 +1,160 @@
+# Trainer Companion mobile
+
+Expo / React Native app. The shipping entry point is `index.js` (Metro). The
+Vite harness exists so every screen can be reviewed in a browser; it is not the
+shipping app.
+
+## Run
+
+```sh
+npm --workspace @pt/mobile run web        # browser harness, port 3000
+npm --workspace @pt/mobile run start      # Expo development build
+```
+
+The browser harness seeds a demo box into `localStorage`. The native app starts
+empty and asks for a scan; it stores the collection in `user.db` and the
+catalogue in `catalog.db`.
+
+## Quick Find and first run
+
+`src/search/quickFind.ts` builds a pure, offline index over the released forms,
+raid bosses, events and the fixed page/action list; `screens/quick-find.tsx`
+renders it as a modal from the ⌕ button on Today or ⌘K / Ctrl+K on web. Results
+are grouped and de-duplicated by dex, exact names rank first, and navigation
+switches tabs atomically (`openTab`) so a result never pushes into the wrong
+stack. The index and ranking are covered by `test/quick-find.test.ts`.
+
+`src/onboarding/gettingStarted.ts` derives the Today **Start here** card from the
+local box, saved parties and trainer profile. It is progress, not a tour
+counter: a step already true is never shown unchecked, and Hide is stored in
+settings (`gettingStartedDismissed`).
+
+A shell-level `AppErrorBoundary` keeps a render error from blanking the app; it
+shows the message and a reset without touching the local repository.
+
+## Automatic IV (default)
+
+The scan chooser opens on **Automatic IV**, not screenshot import. Android uses
+a one-frame `mediaProjection` foreground service triggered from a notification
+action. iOS uses a ReplayKit Broadcast Upload Extension that posts a local
+result banner. Both read only the appraisal frame on-device and both open the
+normal review screen; screenshot import is the fallback.
+
+Run `npm run build:auto-pack` from the repository root after a catalogue update,
+then rebuild the native app. Android needs notification permission and one
+screen-capture grant per session. The iOS Broadcast Upload Extension target and
+App Group are created by `plugins/withAutoIvBroadcast.js` during prebuild; see
+[`AUTO_IV.md`](AUTO_IV.md) for the generated settings and signing notes.
+
+The web harness uses the real local Tesseract model for OCR; its capture edge can
+be driven by a deterministic frame, and it shows the same banner in the confirm
+screen.
+
+## Optional account and cloud backup
+
+Sign-in is optional. `src/auth/AuthProvider.tsx` signs in with Google first on
+every platform, then Apple/GitHub, and a configured build's gate always offers
+**Continue without an account** and a local dashboard preview. With no Supabase
+values the account screen opens the local dashboard directly, and a session
+probe that takes longer than three seconds stops showing a spinner instead of
+blocking the screen.
+
+The Supabase client and URL polyfill are in the lazy `src/auth/loader.ts` chunk.
+Startup only probes the stored session key in `src/auth/session.ts`; the client
+loads on a stored session or an account action. Signed-out Chat runs on its
+local relay and never requests it. `expo-linking`
+now builds the native OAuth redirect (`expo-auth-session` was removed), and the
+web service worker leaves the optional auth chunk out of its precache and
+caches it on first use instead.
+
+Cloud backup lives in `src/cloud/`. `Back up now` in **Account & sync**
+uploads one manual `base64(gzip(JSON))` snapshot of the box, parties and portable
+settings; restore replaces the box, parties and portable settings after confirmation. Scans, chat,
+the raid circle, Pro status and OCR failures stay local and are not in the
+payload. The SQL/RLS migration and setup steps
+are in [`infra/supabase`](../../infra/supabase/README.md); without that project
+the card points at the free local export.
+
+## OCR accuracy gate
+
+With the web harness running, open `/ocr-bench.html`. Choose a folder of real
+appraisal screenshots and an optional labels JSON; the page reports CP exact and
+off-by-one reads, species mix-ups, per-stat IV confusion, full exact reads,
+auto-save precision/recall and timings. Files stay in the tab. See
+[`AUTO_IV.md`](AUTO_IV.md#accuracy-gate) for the label format and the shared
+native parity fixture.
+
+## Web OCR assets
+
+The browser Tesseract runtime is in `web/ocr`, not `public/`. It contains only
+the two LSTM cores the app can select (SIMD and a scalar fallback), the English
+and Japanese language packs and the worker: 11,427,007 bytes total. Vite uses
+`web` as its `publicDir`, so `/ocr/*` works in the harness and the production
+build copies the folder to `dist/ocr`. Expo copies `public/` into native
+exports, so keeping the files outside it leaves native export and OTA artifacts
+without OCR weight; the repository-root `.easignore` also excludes
+`apps/mobile/web/` from EAS uploads. The service worker still excludes
+`dist/ocr` from its precache. This `/ocr/*` serving path belongs to the Vite
+harness, not the `web.bundler: metro` target in `app.json`. No EAS project or
+archive exists here, so the real EAS/OTA artifact was not inspected.
+
+## Platform resolution
+
+- `src/db/index.native.ts` → `expo-sqlite`
+- `src/db/index.web.ts` → persistent memory repository
+- `src/native/ocr.native.ts` → `VisionOcr` native module
+- `src/native/ocr.web.ts` → local Tesseract WASM with header-only OCR
+- `src/screens/registry.tsx` → every screen imported eagerly (native)
+- `src/screens/registry.web.tsx` → the two lazy screen chunks (browser)
+- `src/data/catalogue.ts` → catalogue inlined in the Metro bundle (native)
+- `src/data/catalogue.web.ts` → catalogue fetched as its own cached JSON asset
+  with a `bundle.v1-<hash>.json.br` twin for hosts that serve brotli
+
+Vite resolves `.web.tsx` / `.web.ts` before `.ts`, and aliases `react-native` to
+`react-native-web`.
+
+## Metro
+
+`metro.config.js` only adds one thing: the workspace packages use NodeNext-style
+specifiers (`export * from './types.js'` next to `types.ts`), which TypeScript and
+Vite rewrite and Metro does not, so a relative `.js` specifier is retried without
+its extension. Without it Metro fails on the first `@pt/engine` import.
+
+Bundle the native app without a simulator to check the JS graph:
+
+```sh
+npx expo export --platform android          # release: one .hbc with every screen
+npx expo export --platform android --dev    # development bundle, same graph
+npm run perf:native                         # CI gate for Android/iOS HBC and JS sizes
+```
+
+`perf:native` runs both release exports for Android and iOS (Hermes bytecode
+and `--no-bytecode` minified JS) and enforces the 3.82 MB / 2.76 MB native
+budgets: the measured current exports plus ~10 KB of platform jitter. The gate
+was raised from 3.79/2.73 in the Quick Find change, deliberately and with the
+measured delta recorded in the root README. It is part of the main CI verify
+job and needs no Android SDK or Xcode.
+
+A Metro release bundle is a single file, so `import()` in it defers evaluation but
+splits nothing; the screen split lives in `registry.web.tsx` and native imports
+the barrels eagerly.
+
+## Native OCR
+
+The module lives in `modules/vision-ocr`. After changing it, rebuild the native
+app (`npx expo prebuild --clean`, then `npx expo run:ios` or `run:android`). The
+JS bridge returns tokens plus up to 120 luminance samples per appraisal bar; the
+pure scanner code makes the decision and repairs rather than guessing. The auto path
+uses the same module's `autoIv*` methods and is documented in
+[`AUTO_IV.md`](AUTO_IV.md).
+
+## Design rules enforced in code
+
+- Optional Google-first login; no game server, and no network in the scanner.
+- Auto IV is default; screenshot import is a fallback, never a requirement.
+- No official sprites or artwork; type-coloured monograms and local screenshot
+  crops only.
+- An impossible CP/IV combination is rejected, never saved.
+- Triage never proposes a lucky, shiny, best buddy, favourite, only copy, or a
+  top-100 PvP spread for transfer.
+- The party builder and local export are never entitlement-gated.

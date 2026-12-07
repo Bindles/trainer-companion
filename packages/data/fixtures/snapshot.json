@@ -1,0 +1,28 @@
+{
+  "fetchedAt": 1796168101483,
+  "sources": [
+    {
+      "id": "pvpoke",
+      "label": "PvPoke gamemaster",
+      "url": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json",
+      "fetchedAt": 1796168101483
+    },
+    {
+      "id": "pokeminers",
+      "label": "PokeMiners game masters",
+      "url": "https://raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json",
+      "fetchedAt": 1796168101483
+    },
+    {
+      "id": "pokeapi",
+      "label": "PokeAPI species names",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv",
+      "fetchedAt": 1796168101483
+    }
+  ],
+  "counts": {
+    "pokemon": 1753,
+    "moves": 403,
+    "jaNames": 1025
+  }
+}

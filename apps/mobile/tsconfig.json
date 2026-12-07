@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["react", "react-native"],
+    "moduleResolution": "Bundler",
+    "allowJs": false
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "App.tsx", "main.web.tsx", "index.js", "vite.config.ts"]
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "version": "v1-9077d3a57d",
+  "builtAt": 1796168101483,
+  "oldestSourceAt": 1796168101483,
+  "sampleRotation": true,
+  "sources": [
+    {
+      "id": "pvpoke",
+      "label": "PvPoke gamemaster",
+      "fetchedAt": 1796168101483,
+      "recordCount": 1623,
+      "status": "ok"
+    },
+    {
+      "id": "pokeminers",
+      "label": "PokeMiners game masters",
+      "fetchedAt": 1796168101483,
+      "recordCount": 301,
+      "status": "ok"
+    },
+    {
+      "id": "pokeapi",
+      "label": "PokeAPI species names",
+      "fetchedAt": 1796168101483,
+      "recordCount": 1025,
+      "status": "ok"
+    }
+  ],
+  "counts": {
+    "forms": 1623,
+    "moves": 301,
+    "bosses": 33,
+    "events": 6,
+    "cups": 5
+  },
+  "changelog": [],
+  "gzipBytes": 86243,
+  "rawBytes": 674607
+}

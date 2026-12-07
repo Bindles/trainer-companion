@@ -1,0 +1,92 @@
+name: native
+
+# The OCR pipeline has three implementations (TypeScript, Kotlin, Swift).
+# `ci.yml` covers the TypeScript one; these jobs make sure the other two at
+# least compile, and run the shared bar/CP parity fixtures on Android.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'modules/vision-ocr/**'
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/native.yml'
+  pull_request:
+    paths:
+      - 'modules/vision-ocr/**'
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/native.yml'
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Check the native bundle size
+        run: npm run perf:native
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Compile the app and run native unit tests
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:compileDebugKotlin testDebugUnitTest --no-daemon --stacktrace
+
+  ios:
+    runs-on: macos-14
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the shared bar and CP math
+        run: |
+          set -euo pipefail
+          swiftc modules/vision-ocr/ios/AutoIvMath.swift modules/vision-ocr/ios/parity/main.swift -o /tmp/ocr-parity
+          /tmp/ocr-parity modules/vision-ocr/test/ocr-parity.json
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        working-directory: apps/mobile/ios
+        run: pod install
+      - name: Build the app and Auto IV extension for the simulator
+        working-directory: apps/mobile/ios
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
+          SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" -json | python3 -c "import json,sys; print(json.load(sys.stdin)['workspace']['schemes'][0])")
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build

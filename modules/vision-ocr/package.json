@@ -1,0 +1,15 @@
+{
+  "name": "@pt/vision-ocr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-device screenshot OCR and appraisal-bar sampling for Trainer Companion.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "expo-modules-core": "*"
+  }
+}

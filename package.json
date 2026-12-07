@@ -1,0 +1,50 @@
+{
+  "name": "trainer-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first collection, raid-party and PvP companion for Pokémon GO players.",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "modules/*"
+  ],
+  "scripts": {
+    "test": "npm run build:bundle && vitest run",
+    "test:watch": "vitest",
+    "test:supabase": "vitest run --config vitest.supabase.config.ts",
+    "typecheck": "tsc -p packages/engine && tsc -p packages/data && tsc -p packages/scanner && tsc -p apps/mobile && tsc -p apps/mobile/tsconfig.integration.json && tsc -p apps/admin",
+    "build:bundle": "tsx packages/data/scripts/build-bundle.ts",
+    "build:auto-pack": "tsx scripts/build-auto-pack.ts",
+    "ingest": "tsx packages/data/scripts/ingest.ts",
+    "bench:engine": "tsx scripts/bench-engine.ts",
+    "bench:pvp-cache": "tsx scripts/bench-pvp-cache.ts",
+    "perf:budget": "npm run bench:engine && tsx scripts/check-budgets.ts && tsx scripts/measure-startup.ts",
+    "perf:native": "tsx scripts/check-native-bundle.ts",
+    "e2e": "tsx scripts/e2e-web.ts",
+    "perf:startup": "tsx scripts/measure-startup.ts",
+    "train:cp-classifier": "tsx scripts/train-cp-classifier.ts",
+    "audit:free": "tsx scripts/free-tier-audit.ts",
+    "migrations:write": "tsx scripts/write-migrations.ts",
+    "admin:dev": "npm --workspace @pt/admin run dev",
+    "admin:build": "npm --workspace @pt/admin run build",
+    "preview:web": "npm --workspace @pt/mobile run web",
+    "mobile:start": "npm --workspace @pt/mobile run start",
+    "e2e:browserless": "tsx scripts/e2e-web.ts --harness=browserless"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/opentype.js": "^1.3.10",
+    "@types/react": "^19.1.1",
+    "@types/react-dom": "^19.3.0",
+    "opentype.js": "^2.0.0",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "happy-dom": "^21.0.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

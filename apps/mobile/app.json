@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Trainer Companion",
+    "slug": "trainer-companion",
+    "scheme": "trainercompanion",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.trainercompanion.app",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.trainercompanion.app"
+        ]
+      },
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Pick a Pokémon GO screenshot so the scan can read CP and the appraisal bars. The image stays on this device."
+      }
+    },
+    "android": {
+      "package": "com.trainercompanion.app",
+      "permissions": [
+        "READ_MEDIA_IMAGES",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-notifications",
+      "expo-web-browser",
+      "expo-secure-store",
+      "./plugins/withAutoIvBroadcast"
+    ],
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "disclaimer": "Trainer Companion is an unofficial fan-made tool. It is not affiliated with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic. No official artwork is used."
+    }
+  }
+}

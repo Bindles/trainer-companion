@@ -1,0 +1,26 @@
+name: data-refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ingest
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-bundle
+          path: |
+            packages/data/out/bundle.v1.json
+            packages/data/out/meta.json
+          if-no-files-found: error

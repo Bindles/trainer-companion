@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run audit:free
+      - run: npm --workspace @pt/admin run build
+      - run: npm --workspace @pt/mobile run web:build
+      # Native ships one HBC bundle per platform; export Android and iOS with
+      # their JS source and enforce both size ceilings before the browser check.
+      - run: npm run perf:native
+      # The perf budget includes a real startup measurement, so it needs a browser.
+      - name: Install the startup measurement browser
+        run: npx playwright install --with-deps chromium
+      - run: npm run perf:budget
+      # Fresh-install browser checks against the same build: onboarding, Quick
+      # Find, tab URLs, an invalid invite and no horizontal scroll at 320 px.
+      - run: npm run e2e

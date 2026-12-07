@@ -1,0 +1,61 @@
+/**
+ * Performance budgets enforced in CI by `perf:budget` (web), `perf:native`
+ * (native HBC/JS) and `perf:startup`.
+ *
+ * Baseline when these were set: 364 KiB total app JS, 357 KiB largest chunk,
+ * 83 KiB catalogue. Feature work may not silently raise them; if a change is
+ * deliberately heavier, raise the number in the same commit and say why in the
+ * pull request. A budget that fails on a one-line change gets deleted, so the
+ * headroom is deliberate rather than zero.
+ */
+export const PERFORMANCE_BUDGETS = {
+  web: {
+    /** App JS under apps/mobile/dist, excluding the lazy OCR runtime in dist/ocr. */
+    totalJsGzipKib: 400,
+    /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
+    largestJsGzipKib: 384,
+  },
+  native: {
+    /**
+     * Hermes bytecode exported for Android and iOS, in decimal MB. Native ships
+     * one release bundle per platform, so this is the download-size gate for app
+     * code. The caps are the measured current artifacts plus ~10 KB of platform
+     * jitter, rounded up to 0.01 MB (3.82/2.76). The previous 3.79/2.73 gate was
+     * raised deliberately for Quick Find and the first-run checklist, which add
+     * ~26 KB HBC / ~22 KB JS; the issue's 3.78/2.66 were the older baseline.
+     */
+    hbcMegabytes: 3.82,
+    /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
+    jsMegabytes: 2.76,
+  },
+  catalogue: {
+    /** apps/mobile/assets/bundle.v1.json, the data every install carries. */
+    gzipKib: 100,
+    /** The brotli twin the host serves for the hashed payload. */
+    brotliKib: 70,
+  },
+  startup: {
+    /**
+     * Cold first contentful paint in headless Chromium: 1.6 Mbps down, 150 ms
+     * RTT, 4× CPU and an empty HTTP cache. Measured, not estimated, by
+     * `scripts/measure-startup.ts`; CI installs the browser for it.
+     */
+    coldFcpMs: 4_000,
+    /** App JS (gzip, excluding the OCR runtime and the sw.js update check) downloaded before the first screen. */
+    coldJsTransferKib: 230,
+    /** Everything downloaded before the first screen, including the brotli catalogue payload. */
+    coldTransferKib: 300,
+    /** Once the service worker has precached the build, a repeat visit downloads no app JS at all. */
+    repeatJsTransferKib: 0,
+    /** The repeat paint still parses and runs the app, so this only catches the precache being lost. */
+    repeatFcpMs: 2_500,
+  },
+  engine: {
+    /** Build a party from a 2,000-Pokémon box; p95 over 30 runs. */
+    partyP95Ms: 150,
+    /** 10,000 full move-cycle evaluations. */
+    moveCycles10kMs: 1_500,
+    /** 10,000 time-to-win evaluations. */
+    ttw10kMs: 1_500,
+  },
+} as const;

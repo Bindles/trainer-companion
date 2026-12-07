@@ -1,0 +1,23 @@
+# EAS CLI reads .easignore from the Git repository root and uses it instead of
+# every .gitignore, so keep the repository ignore rules here and add the
+# web-only OCR runtime. Native builds use Vision/ML Kit and never fetch it.
+apps/mobile/web/
+
+node_modules/
+dist/
+build/
+out/
+.next/
+.expo/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+/tmp/
+apps/admin/public/meta.json
+apps/admin/public/bundle.v1.json
+apps/mobile/ios/
+apps/mobile/android/
