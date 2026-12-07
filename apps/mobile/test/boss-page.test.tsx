@@ -3,22 +3,29 @@
  * Boss pages, rendered without a browser.
  *
  * A Max Battle page shows the Max intel card and nothing party-shaped, and it
- * must never pay for `buildParty` or its `teamCoverage`: neither could be
- * shown. The engine calls are spies, so deleting the skip fails here even
- * though the Max page's JSX would still hide the result. A normal boss proves
- * the spy is not trivially silent and that every party section still appears.
+ * must never pay for `buildParty`, `teamCoverage` or `topCounters`: none could
+ * be shown. A frozen shared snapshot is the same contract: its slots are a
+ * plan, not a live-box query. The engine calls are spies, so deleting either
+ * skip fails here even though the JSX would still hide the result. A normal
+ * boss proves the spies are not trivially silent and that every party section
+ * still appears.
  */
 import React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Catalogue, Form, Move, RaidBoss } from '@pt/engine';
+import { presetConfig, type Catalogue, type Form, type Move, type RaidBoss } from '@pt/engine';
 import bundleJson from '../assets/bundle.v1.json';
+import type { SavedParty } from '../src/db/types';
 import { demoBox } from '../src/demo';
 import { defaultSettings } from '../src/settings';
 import { BossScreen } from '../src/screens/raids';
 
-const engineCalls = vi.hoisted(() => ({ buildParty: vi.fn(), teamCoverage: vi.fn() }));
+const engineCalls = vi.hoisted(() => ({
+  buildParty: vi.fn(),
+  teamCoverage: vi.fn(),
+  topCounters: vi.fn(),
+}));
 const appState = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
 const navState = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
 
@@ -28,7 +35,13 @@ vi.mock('@pt/engine', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@pt/engine')>();
   engineCalls.buildParty.mockImplementation(actual.buildParty as unknown as (...args: unknown[]) => unknown);
   engineCalls.teamCoverage.mockImplementation(actual.teamCoverage as unknown as (...args: unknown[]) => unknown);
-  return { ...actual, buildParty: engineCalls.buildParty, teamCoverage: engineCalls.teamCoverage };
+  engineCalls.topCounters.mockImplementation(actual.topCounters as unknown as (...args: unknown[]) => unknown);
+  return {
+    ...actual,
+    buildParty: engineCalls.buildParty,
+    teamCoverage: engineCalls.teamCoverage,
+    topCounters: engineCalls.topCounters,
+  };
 });
 // The real provider opens SQLite; these screens only read its values.
 vi.mock('../src/store', () => ({ useApp: () => appState.current }));
@@ -83,10 +96,10 @@ function appContext() {
   };
 }
 
-async function renderBossPage(boss: RaidBoss): Promise<string> {
-  appState.current = appContext();
+async function renderBossPage(boss: RaidBoss, saved?: SavedParty): Promise<string> {
+  appState.current = { ...appContext(), parties: saved ? [saved] : [] };
   navState.current = {
-    route: { name: 'boss', key: 'boss:test', bossIdOrFormId: boss.id },
+    route: { name: 'boss', key: 'boss:test', bossIdOrFormId: boss.id, partyId: saved?.id },
     back: vi.fn(),
     openBoss: vi.fn(),
     push: vi.fn(),
@@ -100,9 +113,43 @@ async function renderBossPage(boss: RaidBoss): Promise<string> {
   return container.textContent ?? '';
 }
 
+/** A shared party: its slots are the plan someone sent, not a live-box query. */
+function frozenParty(): SavedParty {
+  return {
+    id: 'frozen-party',
+    name: 'Shared Garchomp party',
+    bossFormId: normalBoss.formId,
+    config: presetConfig('solo'),
+    pokemonIds: ['frozen-1'],
+    slots: [
+      {
+        pokemonId: 'frozen-1',
+        formId: 'garchomp',
+        levelX2: 80,
+        fastMove: 'DRAGON_TAIL',
+        chargedMove: 'OUTRAGE',
+        dps: 30,
+        tdo: 900,
+        damageShare: 100,
+        ivs: { atk: 15, def: 14, sta: 13 },
+        cp: 3937,
+        powerUpDust: 0,
+        powerUpCandy: 0,
+        powerUpXl: 0,
+        reasons: ['shared'],
+      },
+    ],
+    frozenAt: NOW - 1_000,
+    createdAt: NOW - 2_000,
+    updatedAt: NOW - 1_000,
+    deletedAt: null,
+  };
+}
+
 beforeEach(() => {
   engineCalls.buildParty.mockClear();
   engineCalls.teamCoverage.mockClear();
+  engineCalls.topCounters.mockClear();
 });
 
 afterEach(async () => {
@@ -123,6 +170,7 @@ describe('boss pages', () => {
     // ranked party: the skip has to be the reason nothing is built.
     expect(engineCalls.buildParty).not.toHaveBeenCalled();
     expect(engineCalls.teamCoverage).not.toHaveBeenCalled();
+    expect(engineCalls.topCounters).not.toHaveBeenCalled();
   });
 
   it('still shows counters, catch CP, coverage and the party for a normal boss', async () => {
@@ -145,5 +193,26 @@ describe('boss pages', () => {
     expect(text).toMatch(/L\d+ · CP \d+ · \d+\/\d+\/\d+/);
     expect(engineCalls.buildParty).toHaveBeenCalledTimes(1);
     expect(engineCalls.teamCoverage).toHaveBeenCalledTimes(1);
+    expect(engineCalls.topCounters).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a frozen shared party without rebuilding it or computing live intel', async () => {
+    const text = await renderBossPage(normalBoss, frozenParty());
+
+    expect(text).toContain('Shared party snapshot');
+    expect(text).toContain('Shared snapshot · read-only');
+    // The saved slot is rendered from the snapshot, not from the demo box.
+    expect(text).toContain('Garchomp');
+    expect(text).toContain('L40 · CP 3937 · 15/14/13');
+    expect(text).toContain('Build from my box');
+    expect(text).not.toContain('Max Battle intel');
+    // Live-box sections and controls stay off the read-only page.
+    for (const title of ['Top counters in the game', 'Raid catch CP', 'Team type coverage', 'Your six']) {
+      expect(text).not.toContain(title);
+    }
+    for (const control of RESULT_ONLY_CONTROLS) expect(text).not.toContain(control);
+    expect(engineCalls.buildParty).not.toHaveBeenCalled();
+    expect(engineCalls.teamCoverage).not.toHaveBeenCalled();
+    expect(engineCalls.topCounters).not.toHaveBeenCalled();
   });
 });

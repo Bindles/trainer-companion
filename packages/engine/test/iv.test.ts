@@ -4,6 +4,7 @@ import {
   ivPercent,
   ivStars,
   maxLevelForCap,
+  solveFromCp,
   solveFromCpAndBars,
   solveLevels,
   statProduct,
@@ -45,6 +46,49 @@ describe('CP and level maths', () => {
     expect(ivPercent({ atk: 15, def: 15, sta: 14 })).toBe(97.8);
     expect(ivStars({ atk: 15, def: 15, sta: 15 })).toBe(4);
     expect(ivStars({ atk: 8, def: 8, sta: 8 })).toBe(1);
+  });
+
+  it('returns every level when one spread reaches the same CP twice', () => {
+    // CP is monotone but not strictly increasing: Caterpie CP 10 is legal at
+    // level 1.0 and 1.5. The scanner must see both and ask for repair.
+    const caterpie = forms.get('caterpie')!;
+    const ivs = { atk: 0, def: 0, sta: 0 };
+    const levels = solveLevels(caterpie, ivs, 10);
+    expect(levels.length).toBeGreaterThan(1);
+    expect(solveFromCpAndBars(caterpie, 10, ivs)).toEqual(
+      levels.map((levelX2) => ({ ivs, levelX2 })),
+    );
+  });
+
+  it('filters the spread by known bars without changing the solution set', () => {
+    for (const id of ['garchomp', 'mewtwo', 'azumarill', 'caterpie']) {
+      const form = forms.get(id)!;
+      for (const ivs of [
+        { atk: 0, def: 0, sta: 0 },
+        { atk: 15, def: 14, sta: 13 },
+        { atk: 0, def: 15, sta: 15 },
+      ]) {
+        for (const levelX2 of [2, 3, 20, 80, 100, 102]) {
+          const cp = cpAtLevel(form, ivs, levelX2);
+          expect(solveFromCpAndBars(form, cp, ivs)).toEqual(
+            solveLevels(form, ivs, cp).map((level) => ({ ivs, levelX2: level })),
+          );
+          expect(solveFromCpAndBars(form, cp, { atk: ivs.atk, def: null, sta: null })).toEqual(
+            solveFromCp(form, cp).filter((solution) => solution.ivs.atk === ivs.atk),
+          );
+        }
+      }
+    }
+  });
+
+  it('treats an impossible bar value as no solution', () => {
+    const garchomp = forms.get('garchomp')!;
+    const cp = cpAtLevel(garchomp, { atk: 15, def: 15, sta: 15 }, 80);
+    for (const value of [-1, 16, 1.5, Number.NaN]) {
+      expect(solveFromCpAndBars(garchomp, cp, { atk: value, def: null, sta: null })).toEqual([]);
+    }
+    expect(solveFromCpAndBars(garchomp, 1, { atk: 15, def: 15, sta: 15 })).toEqual([]);
+    expect(solveFromCp(garchomp, 1)).toEqual([]);
   });
 
   it('increases stat product with level for a fixed spread', () => {

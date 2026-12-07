@@ -8,6 +8,7 @@ export * from './lru.js';
 export * from './pvp.js';
 export * from './powerup.js';
 export * from './breakpoints.js';
+export * from './moveset.js';
 export * from './naming.js';
 export * from './party.js';
 export * from './presets.js';

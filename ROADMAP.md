@@ -42,11 +42,11 @@ happens if I tap, and what is it based on?*
 | Area | State |
 |---|---|
 | App | Expo / React Native 0.88, 6 tabs, 18 routes + 4 modals, Vite web harness |
-| Data | 1,623 forms, 301 moves, 33 bosses, 6 events, 5 cups; 650 KB raw / 84 KB gzip |
+| Data | 1,623 forms, 301 moves, 33 bosses, 6 events, 5 cups; 659 KB raw / 83 KB gzip |
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, local relay / optional Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 280 tests / 42 files, typecheck, web 369.0 KiB gzip (400 cap), native 3.82/2.76 MB gate |
+| Quality | 319 tests / 46 files, typecheck, web 372.5 KiB gzip (400 cap), native 3.82/2.76 MB gate |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console |
 
 ### Shipped in H0 (4 December 2026)
@@ -76,7 +76,7 @@ happens if I tap, and what is it based on?*
   empty.
 - **320 px headers** — tab-root subtitles now use the full header width and stay
   on one line in EN and JA; the More segmented control no longer wraps.
-- 280 tests / 42 files; web 369.0 KiB gzip (199.2 largest); native 3.82/2.76 MB
+- 319 tests / 46 files; web 372.5 KiB gzip (205.2 largest); native 3.82/2.76 MB
   gate green.
 
 ### Still unproven

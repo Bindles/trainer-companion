@@ -50,6 +50,21 @@ export const PERFORMANCE_BUDGETS = {
     /** The repeat paint still parses and runs the app, so this only catches the precache being lost. */
     repeatFcpMs: 2_500,
   },
+  scanner: {
+    /**
+     * 30 clean screenshots through the full scan pipeline (species match, CP,
+     * bars, solver), p95 over 10 runs. The pre-optimization batch was ~690 ms;
+     * this gate keeps the prepared-name and bar-prefilter wins from silently
+     * disappearing.
+     */
+    batch30P95Ms: 500,
+    /**
+     * The browser-facing path: 30 screenshots through `scanOcrResult`, which
+     * scans both layout variants instead of stopping at the first clean one.
+     * Same p95 over 10 runs, so a regression in layout selection is caught too.
+     */
+    activity30P95Ms: 500,
+  },
   engine: {
     /** Build a party from a 2,000-Pokémon box; p95 over 30 runs. */
     partyP95Ms: 150,

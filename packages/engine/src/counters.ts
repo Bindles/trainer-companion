@@ -1,6 +1,7 @@
 import { WEATHER_BOOSTED_TYPES } from './constants.js';
-import { incomingDps, moveCycle, moveMultipliers, raidStats, typeEffectiveness } from './damage.js';
+import { incomingDps, raidStats, typeEffectiveness } from './damage.js';
 import { cpAtLevel } from './iv.js';
+import { bestMoveset } from './moveset.js';
 import { TYPES } from './types.js';
 import type { Form, Ivs, LobbyConfig, Move, RaidBoss, TypeName } from './types.js';
 
@@ -90,60 +91,38 @@ export function topCounters(input: TopCounterInput): CounterRow[] {
 
   for (const form of forms.values()) {
     if (!form.released) continue;
-    const fast = form.fastMoves.map((id) => moves.get(id)).filter((move): move is Move => Boolean(move?.isFast));
-    const charged = form.chargedMoves
-      .map((id) => moves.get(id))
-      .filter((move): move is Move => Boolean(move && !move.isFast));
-    if (fast.length === 0 || charged.length === 0) continue;
-
     const attackerTypes = formTypes(form);
     const stats = raidStats(form, ivs, levelX2, { shadow: form.isShadow });
+    const pair = bestMoveset({
+      form,
+      moves,
+      lobby,
+      bossDefence: boss.bossDef,
+      bossTypes,
+      attack: stats.attack,
+      attackerTypes,
+      // The counter list opts into the lobby's mega boost when it picks the
+      // pair; the party builder keeps its pre-mega pick. This is the one policy
+      // input that differs between the two callers.
+      megaTypes,
+    });
+    if (!pair) continue;
+
     const incoming = worstIncoming(boss, bossForm, form, attackerTypes, lobby, moves, levelX2, ivs);
-    let row: CounterRow | null = null;
-
-    for (const fastMove of fast) {
-      const fastMultiplier = moveMultipliers({ form, move: fastMove, lobby, bossTypes, attackerTypes, megaTypes }).value;
-      for (const chargedMove of charged) {
-        const chargedMultiplier = moveMultipliers({
-          form,
-          move: chargedMove,
-          lobby,
-          bossTypes,
-          attackerTypes,
-          megaTypes,
-        }).value;
-        const partyPower = lobby.partyPower && lobby.partySize >= 2;
-        const cycle = moveCycle(
-          fastMove,
-          chargedMove,
-          stats.attack,
-          boss.bossDef,
-          [fastMultiplier],
-          [chargedMultiplier],
-          partyPower,
-          Math.min(4, Math.max(2, lobby.partySize)),
-        );
-        if (!row || cycle.dps > row.dps) {
-          const dps = cycle.dps;
-          const survival = incoming > 0 ? stats.hp / incoming : stats.hp;
-          row = {
-            form,
-            fast: fastMove,
-            charged: chargedMove,
-            dps,
-            tdo: dps * survival,
-            ttw: dps > 0 ? boss.bossHp / dps : Number.POSITIVE_INFINITY,
-            effectiveness: Math.max(
-              typeEffectiveness(fastMove.type, bossTypes),
-              typeEffectiveness(chargedMove.type, bossTypes),
-            ),
-            weatherBoosted: boosted.has(fastMove.type) || boosted.has(chargedMove.type),
-          };
-        }
-      }
-    }
-
-    if (!row) continue;
+    const survival = incoming > 0 ? stats.hp / incoming : stats.hp;
+    const row: CounterRow = {
+      form,
+      fast: pair.fast,
+      charged: pair.charged,
+      dps: pair.dps,
+      tdo: pair.dps * survival,
+      ttw: pair.dps > 0 ? boss.bossHp / pair.dps : Number.POSITIVE_INFINITY,
+      effectiveness: Math.max(
+        typeEffectiveness(pair.fast.type, bossTypes),
+        typeEffectiveness(pair.charged.type, bossTypes),
+      ),
+      weatherBoosted: boosted.has(pair.fast.type) || boosted.has(pair.charged.type),
+    };
     // One entry per species, with shadows ranked as their own entry: a shadow
     // and its normal form are different investments, not duplicates.
     // Mega X and Mega Y are distinct legal counters, so each keeps its own slot;

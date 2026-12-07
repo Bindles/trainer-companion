@@ -1,7 +1,13 @@
 import { solveFromCpAndBars, type Form } from '@pt/engine';
 import { measureBar } from './bars.js';
 import { detectProfile, SCREEN_PROFILES } from './profiles.js';
-import { matchSpecies, nameTokens, similarity } from './species.js';
+import {
+  matchSpecies,
+  nameTokens,
+  similarity,
+  SPECIES_MATCH_FLOOR,
+  type SpeciesMatch,
+} from './species.js';
 import { extractCp, textToTokens, tokensInRegion } from './text.js';
 import type {
   BarKey,
@@ -25,7 +31,7 @@ export const SCAN_THRESHOLDS = {
   speciesOk: 0.72,
   ivOk: 0.7,
   ivRepairCap: 0.65,
-  speciesFloor: 0.45,
+  speciesFloor: SPECIES_MATCH_FLOOR,
   /**
    * A rival name this close to the best match could be the one on screen. If
    * its CP/bars also solve, the name — not the numbers — is the ambiguity.
@@ -102,7 +108,11 @@ export function scanScreenshot(input: ScanInput, context: ScanContext): ScanResu
   }
 
   const scopedNames = tokensInRegion(input.tokens, profile.regions.name);
-  const nameInput = scopedNames.length > 0 ? nameTokens(scopedNames) : nameTokens(input.tokens);
+  const scopedNameTokens = nameTokens(scopedNames);
+  // A region can contain only an anchor ("Appraise") when the layout shifted.
+  // Fall back to the whole frame instead of passing an empty name to the
+  // matcher and rejecting a screenshot whose name is clearly there.
+  const nameInput = scopedNameTokens.length > 0 ? scopedNameTokens : nameTokens(input.tokens);
   const species = matchSpecies(nameInput, context.forms);
   if (!species.best || species.confidence < SCAN_THRESHOLDS.speciesFloor) {
     return rejected('species_unknown', 'The species name was not recognised. Edit it on the confirm screen.', {
@@ -284,7 +294,7 @@ function legalSolutions(
  */
 function rivalSpecies(
   best: Form,
-  species: { best: ScanCandidate | null; candidates: readonly ScanCandidate[] },
+  species: SpeciesMatch,
   cp: number,
   bars: { atk: number; def: number; sta: number },
   forms: readonly Form[],
@@ -301,7 +311,10 @@ function rivalSpecies(
     SCAN_THRESHOLDS.speciesFloor,
     (species.best?.score ?? 0) - SCAN_THRESHOLDS.speciesRivalMargin,
   );
-  for (const candidate of species.candidates) {
+  // `matches` is every form above the floor, not just the five shown in the
+  // confirmation UI. A sixth close name can fit the same CP and bars, and that
+  // is exactly the case that must not be auto-saved.
+  for (const candidate of species.matches) {
     if (candidate.formId === best.id || candidate.score < floor) continue;
     const form = forms.find((entry) => entry.id === candidate.formId);
     if (!form) continue;
@@ -349,8 +362,20 @@ export function scanBatch(
   context: ScanContext,
   options: { startIndex?: number; limit?: number } = {},
 ): BatchResult {
-  const start = Math.max(0, options.startIndex ?? 0);
-  const end = Math.min(inputs.length, start + Math.max(0, options.limit ?? inputs.length));
+  // A malformed resume cursor must not turn into a NaN loop or skip the whole
+  // remainder of the batch. Clamp both knobs to the actual work.
+  // `Infinity` means "past the end", while a non-number/NaN starts at zero.
+  const requestedStart =
+    typeof options.startIndex === 'number' && !Number.isNaN(options.startIndex)
+      ? Math.floor(options.startIndex)
+      : 0;
+  const start = Math.max(0, Math.min(inputs.length, requestedStart));
+  const requestedLimit =
+    typeof options.limit === 'number' && !Number.isNaN(options.limit)
+      ? options.limit
+      : inputs.length;
+  const limit = Math.max(0, Math.floor(requestedLimit));
+  const end = Math.min(inputs.length, start + limit);
   const results: ScanResult[] = [];
   let ok = 0;
   let repaired = 0;

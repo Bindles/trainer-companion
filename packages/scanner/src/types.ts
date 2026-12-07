@@ -56,6 +56,7 @@ export type ScanErrorCode =
   | 'species_ambiguous'
   | 'impossible'
   | 'ambiguous'
+  | 'layout_ambiguous'
   | 'invalid_input';
 
 export interface ScanCandidate {

@@ -196,7 +196,10 @@ export function parseAutoScanResult(raw: string | null | undefined): ScanResult 
       if (!Number.isInteger(iv) || (iv as number) < 0 || (iv as number) > 15) return null;
     }
   }
-  if (candidate.status !== 'rejected' && (!candidate.formId || !candidate.ivs || candidate.cp === null)) {
+  // A clean read must still carry IVs. A repair may deliberately have none
+  // (missing bars, or two layouts that disagreed) and is sent to review.
+  if (candidate.status === 'ok' && !candidate.ivs) return null;
+  if (candidate.status !== 'rejected' && (!candidate.formId || candidate.cp === null)) {
     return null;
   }
   return {

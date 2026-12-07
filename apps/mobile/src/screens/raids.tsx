@@ -292,20 +292,24 @@ export function BossScreen() {
   const filteredBox = useMemo(() => box.filter((m) => !excluded.has(m.id)), [box, excluded]);
   const catalogue = useMemo(() => ({ forms, moves }), [forms, moves]);
 
+  // A frozen shared snapshot never shows the live-box build or its coverage,
+  // so it gets the same skip as a Max Battle.
+  const frozenSnapshot = Boolean(saved?.frozenAt);
+
   const result = useMemo(() => {
     // Max Battles have no party model in this bundle, and their page shows no
     // party, counters or coverage. Skip the build entirely: nothing could show
     // its output, so a failure here would only break an intel-only page.
-    if (!boss || isMax) return null;
+    if (!boss || isMax || frozenSnapshot) return null;
     return buildParty({ box: filteredBox, boss, config, catalogue, now });
-  }, [boss, catalogue, config, filteredBox, isMax, now]);
+  }, [boss, catalogue, config, filteredBox, frozenSnapshot, isMax, now]);
 
   const counters = useMemo(
     () =>
-      boss && form
+      boss && form && !isMax && !frozenSnapshot
         ? topCounters({ forms, moves, boss, bossForm: form, lobby: config.lobby, limit: 12 })
         : [],
-    [boss, config.lobby, form, forms, moves],
+    [boss, config.lobby, form, forms, frozenSnapshot, isMax, moves],
   );
   const coverage = useMemo(
     () => (result ? teamCoverage(result.slots, forms, moves) : null),
@@ -328,7 +332,7 @@ export function BossScreen() {
     );
   }
 
-  if (saved?.frozenAt) {
+  if (saved && frozenSnapshot) {
     // An imported party is a plan someone shared. It must never be silently
     // re-ranked against this device's box, which would show a different party.
     return (

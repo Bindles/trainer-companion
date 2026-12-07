@@ -33,7 +33,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 280 engine/scanner/mobile tests
+npm test                 # builds the bundle, then 319 engine/scanner/mobile tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 ```
@@ -301,15 +301,16 @@ The committed bundle combines real upstream data with a curated sample rotation:
   Battle, event detail and Data.
 
 Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
-650 KB raw / 84 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
+659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 400 KiB total app JS (369.0
+`npm run perf:budget` gates these numbers in CI: 400 KiB total app JS (372.5
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
-before the first screen, the 150 ms/1.5 s engine budgets, and the rest of the
-measured startup budget in
+before the first screen, a 500 ms p95 budget for a 30-screenshot scan batch and
+the two-layout OCR activity path, the 150 ms/1.5 s engine budgets, and the rest
+of the measured startup budget in
 `scripts/performance-budgets.ts`. The startup half comes from
 `scripts/measure-startup.ts`, which runs the production build in headless
 Chromium at 1.6 Mbps, 150 ms RTT and 4× CPU: cold first paint, the app JS and
@@ -319,8 +320,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup parses the shell and Today only — 199.2 KiB of
-the 369.0 KiB total gzip (which includes the service worker and optional auth) — and
+and `group-rest.ts`), so startup parses the shell and Today only — 206.8 KiB of
+the 372.5 KiB total gzip (which includes the service worker and optional auth) — and
 fetches the catalogue as a separate payload. The collection chunk (Box, planner, IV Lab, 24.8 KiB) is fetched the
 first time one of those routes renders, and
 everything else (raids, chat, settings, account, data, scans, types, dex entry,
@@ -362,7 +363,7 @@ it precaches `index.html`, the catalogue JSON and the 8 app scripts — everythi
 except the OCR runtime, the optional auth chunk and the `.br` host variant —
 and answers navigations and those assets from cache. The auth chunk is cached
 on first use instead, so a stored session can still restore offline. On the
-same throttled profile the first visit paints in ~1.6–1.9 s and transfers 199.2 KiB of app JS plus the 60.6 KiB brotli
+same throttled profile the first visit paints in ~1.6–1.9 s and transfers 206.8 KiB of app JS plus the 60.6 KiB brotli
 catalogue; a repeat visit paints in ~0.3 s with 0 KiB from the network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
@@ -437,7 +438,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- 280 offline tests across 42 files, including known CP values, OCR text/bar sampling,
+- 319 offline tests across 46 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 **50.7 ms**
   against a 150 ms gate, 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
@@ -570,10 +571,11 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   opt-in local Supabase suite. The hosted Supabase path has not run. Automatic
   background sync and hosted party pages still need the phase-2 service; the
   code does not pretend they are connected.
-- The headless startup trace could not run in this workspace (the local
-  Chromium cannot load its system libraries and there is no root). The 199.2 KiB
-  startup figure is the measured bundle size, not a new trace; CI installs
-  Chromium for the real one.
+- The headless startup trace ran against the production build in Chromium:
+  cold first paint **1,808 ms**, 206.8 KiB of startup app JS and 268.3 KiB
+  including the brotli catalogue; a repeat visit painted in **164 ms** with no
+  app JS from the network. Native device behavior (Metro bundle, deep links,
+  push) is still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not
   every control was clicked. The Quick Find modal, Start here card and new
   header search actions were checked in the web build only, not on a device. The native app bundles through Metro

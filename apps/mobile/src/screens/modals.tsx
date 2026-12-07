@@ -31,7 +31,9 @@ import { newId } from '../ids';
 import { loadImageSource, pickScreenshots, readImageFiles, type PickedImage } from '../platform/image';
 import { recognizeScreenshot } from '../native/ocr';
 import { autoScanNotification, type AutoScanNotification } from '../auto/autoScan';
+import { importScreenshots, MAX_IMPORT_IMAGES } from '../auto/importScreenshots';
 import { scanOcrResult } from '../auto/ocrScan';
+import { canSaveReview, resolveLayoutAmbiguity, scanReviewDefaults } from '../auto/scanReview';
 import { captureScanFailure } from '../ocr/captureFailure';
 import { AutoScanPanel } from './auto';
 import { IvStepper } from './modals-iv';
@@ -222,6 +224,7 @@ export function ScanModal() {
   const [ivDef, setIvDef] = useState(0);
   const [ivSta, setIvSta] = useState(0);
   const [bestBuddy, setBestBuddy] = useState(false);
+  const [layoutAmbiguous, setLayoutAmbiguous] = useState(false);
   const sampleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -234,16 +237,19 @@ export function ScanModal() {
   const solutions = form && Number.isFinite(cpValue) && cpValue > 0 ? solveLevels(form, draftIvs, cpValue) : [];
   const chosenLevel = solutions[0] ?? null;
   const valid = Boolean(form && solutions.length > 0);
+  const saveAllowed = canSaveReview(valid, { layoutAmbiguous });
 
   const review = (scan: ScanResult, automatic = false) => {
+    const defaults = scanReviewDefaults(scan);
     setResult(scan);
     setAutoNotification(automatic ? autoScanNotification(scan, language) : null);
-    setDraftFormId(scan.formId ?? scan.candidates[0]?.formId ?? null);
-    setDraftCp(scan.cp ? String(scan.cp) : '');
-    setIvAtk(scan.ivs?.atk ?? scan.bars.atk?.iv ?? 0);
-    setIvDef(scan.ivs?.def ?? scan.bars.def?.iv ?? 0);
-    setIvSta(scan.ivs?.sta ?? scan.bars.sta?.iv ?? 0);
-    setBestBuddy(scan.bestBuddy);
+    setDraftFormId(defaults.formId);
+    setDraftCp(defaults.cp);
+    setIvAtk(defaults.ivAtk);
+    setIvDef(defaults.ivDef);
+    setIvSta(defaults.ivSta);
+    setBestBuddy(defaults.bestBuddy);
+    setLayoutAmbiguous(defaults.layoutAmbiguous);
     setStage('confirm');
   };
 
@@ -296,7 +302,7 @@ export function ScanModal() {
   };
 
   const processImages = async (picked: readonly PickedImage[]) => {
-    const images = picked.slice(0, 30);
+    const images = picked.slice(0, MAX_IMPORT_IMAGES);
     if (images.length === 0) {
       showNotice(tr('No image selected. Try the sample scan.', '画像が選択されていません。サンプルを試してください。'), 'info');
       return;
@@ -306,76 +312,47 @@ export function ScanModal() {
     setQueue([]);
     setSummary(null);
     setProgress(0);
-    let saved = 0;
-    let failed = 0;
-    const reviewable: ScanResult[] = [];
     try {
-      for (let index = 0; index < images.length; index++) {
-        const image = images[index]!;
-        try {
-          // Native picks return URIs only. Load one source at a time so a
-          // 30-shot batch never holds every screenshot's bytes at once.
-          const source = await loadImageSource(image);
-          if (!source) {
-            failed += 1;
-            continue;
-          }
-          const ocrResult = await recognizeScreenshot(
-            source,
-            image.width,
-            image.height,
-            Platform.OS === 'web' ? undefined : Platform.OS === 'android' ? 'android-appraisal-v3' : 'ios-appraisal-v3',
-            language,
-            {
-              autoLanguage: settings.ocr.autoLanguage,
-              captureCrop: settings.ocr.saveFailures,
-            },
-          );
-          if (!ocrResult) {
-            failed += 1;
-            continue;
-          }
-          const scan = scanOcrResult(ocrResult, bundle.forms, profiles);
-          if (settings.ocr.saveFailures && (!scan.savable || scan.status === 'rejected')) {
-            await captureScanFailure(scan, ocrResult, Platform.OS === 'web' ? 'web' : Platform.OS);
-          }
-          if (scan.status === 'rejected') {
-            failed += 1;
-            continue;
-          }
-          if (settings.autoScan.autoSave && scan.savable) {
-            const stored = await addScanResult(scan, Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web', JSON.stringify(scan));
-            if (stored) saved += 1;
-            else failed += 1;
-          } else {
-            reviewable.push(scan);
-          }
-        } catch {
-          failed += 1;
-        } finally {
-          setProgress(Math.round(((index + 1) / images.length) * 100));
-        }
-      }
-
-      const nextSummary = { total: images.length, saved, review: reviewable.length, failed };
+      const platform = Platform.OS === 'web' ? 'web' : Platform.OS === 'android' ? 'android' : 'ios';
+      const { summary: nextSummary, reviewable } = await importScreenshots(
+        images,
+        {
+          platform,
+          autoLanguage: settings.ocr.autoLanguage,
+          saveFailures: settings.ocr.saveFailures,
+          autoSave: settings.autoScan.autoSave,
+        },
+        {
+          loadSource: loadImageSource,
+          recognize: (source, image, profileId, options) =>
+            recognizeScreenshot(source, image.width, image.height, profileId, language, options),
+          scan: (ocr) => scanOcrResult(ocr, bundle.forms, profiles),
+          save: async (scan) => Boolean(await addScanResult(scan, platform, JSON.stringify(scan))),
+          captureFailure: (scan, ocr) => captureScanFailure(scan, ocr, platform),
+          onProgress: (completed, total) => setProgress(Math.round((completed / total) * 100)),
+        },
+      );
       setSummary(nextSummary);
       if (reviewable.length > 0) {
         review(reviewable[0]!, false);
         setQueue(reviewable.slice(1));
         showNotice(
           tr(
-            `${saved} saved automatically. ${reviewable.length} need a quick review.`,
-            `${saved}件を自動保存しました。${reviewable.length}件は確認が必要です。`,
+            `${nextSummary.saved} saved automatically. ${reviewable.length} need a quick review.`,
+            `${nextSummary.saved}件を自動保存しました。${reviewable.length}件は確認が必要です。`,
           ),
           reviewable.some((scan) => scan.status === 'repair') ? 'warning' : 'success',
         );
       } else {
         setStage('done');
         showNotice(
-          failed > 0
-            ? tr(`${saved} saved · ${failed} could not be read.`, `${saved}件保存 · ${failed}件は読み取れませんでした。`)
-            : tr(`${saved} saved to your box.`, `${saved}件をボックスに保存しました。`),
-          failed > 0 ? 'warning' : 'success',
+          nextSummary.failed > 0
+            ? tr(
+                `${nextSummary.saved} saved · ${nextSummary.failed} could not be read.`,
+                `${nextSummary.saved}件保存 · ${nextSummary.failed}件は読み取れませんでした。`,
+              )
+            : tr(`${nextSummary.saved} saved to your box.`, `${nextSummary.saved}件をボックスに保存しました。`),
+          nextSummary.failed > 0 ? 'warning' : 'success',
         );
       }
     } finally {
@@ -405,7 +382,7 @@ export function ScanModal() {
   }, []);
 
   const save = async () => {
-    if (!form || !chosenLevel) return;
+    if (!form || !chosenLevel || layoutAmbiguous) return;
     const cp = cpAtLevel(form, draftIvs, chosenLevel);
     const synthetic: ScanResult = {
       status: 'ok',
@@ -461,7 +438,7 @@ export function ScanModal() {
           <>
             <Card>
               <Text variant="heading">{tr('Import screenshots', 'スクリーンショットを取り込む')}</Text>
-              <Text variant="small" color={colors.muted}>{tr('Up to 30 appraisal screenshots. Confident reads save automatically; the rest open for a quick confirm.', 'アセスメントのスクリーンショットを最大30枚。高信頼の結果は自動保存し、それ以外は確認画面で開きます。')}</Text>
+              <Text variant="small" color={colors.muted}>{tr(`Up to ${MAX_IMPORT_IMAGES} appraisal screenshots. Confident reads save automatically; the rest open for a quick confirm.`, `アセスメントのスクリーンショットを最大${MAX_IMPORT_IMAGES}枚。高信頼の結果は自動保存し、それ以外は確認画面で開きます。`)}</Text>
               <Button label={tr('Choose screenshots', 'スクリーンショットを選択')} onPress={() => void pickImage()} loading={busy} />
               {Platform.OS === 'web' ? (
                 <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
@@ -520,6 +497,15 @@ export function ScanModal() {
               ) : null}
             </Card>
 
+            {layoutAmbiguous ? (
+              <Callout tone="warning" title={tr('Two layouts disagree', '2つのレイアウトが一致しません')}>
+                {tr(
+                  'The iOS and Android appraisal layouts produced different IV reads. Enter the appraisal IVs exactly as the game shows them to confirm.',
+                  'iOSとAndroidのアセスメント配置で異なる個体値が読み取られました。ゲームに表示されている個体値を入力して確認してください。',
+                )}
+              </Callout>
+            ) : null}
+
             <Card>
               <Text variant="caption" color={colors.muted}>{tr('SPECIES', '種族')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -533,12 +519,37 @@ export function ScanModal() {
                   {form.type2 ? <TypePill type={form.type2} lang={language} /> : null}
                 </View>
               ) : null}
-              <Input label="CP" value={draftCp} onChangeText={setDraftCp} keyboardType="number-pad" />
+              <Input
+                label="CP"
+                value={draftCp}
+                onChangeText={setDraftCp}
+                keyboardType="number-pad"
+              />
               <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <IvStepper label="ATK" value={ivAtk} onChange={setIvAtk} />
-                <IvStepper label="DEF" value={ivDef} onChange={setIvDef} />
-                <IvStepper label="STA" value={ivSta} onChange={setIvSta} />
+                <IvStepper
+                  label="ATK"
+                  value={ivAtk}
+                  onChange={setIvAtk}
+                />
+                <IvStepper
+                  label="DEF"
+                  value={ivDef}
+                  onChange={setIvDef}
+                />
+                <IvStepper
+                  label="STA"
+                  value={ivSta}
+                  onChange={setIvSta}
+                />
               </View>
+              {layoutAmbiguous ? (
+                <Button
+                  label={tr('Confirm these IVs', 'この個体値を確認')}
+                  onPress={() => setLayoutAmbiguous(resolveLayoutAmbiguity(layoutAmbiguous, 'confirm'))}
+                  disabled={!valid}
+                  variant="secondary"
+                />
+              ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <Text variant="small" style={{ flex: 1 }}>{tr('Best Buddy (level +1)', 'ベストバディ（Lv+1）')}</Text>
                 <Chip label={bestBuddy ? tr('On', 'オン') : tr('Off', 'オフ')} selected={bestBuddy} onPress={() => setBestBuddy((v) => !v)} />
@@ -556,8 +567,8 @@ export function ScanModal() {
               <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
                 {tr('Every field is yours to correct. Confidence', '全項目を修正できます。信頼度')}: CP {(result.confidence.cp * 100).toFixed(0)}% · {tr('species', '種族')} {(result.confidence.species * 100).toFixed(0)}% · IV {(result.confidence.iv * 100).toFixed(0)}%
               </Text>
-              <Button label={tr('Save to box', 'ボックスに保存')} onPress={save} disabled={!valid} />
-              <Button label={tr('Re-scan', '再スキャン')} onPress={() => { setResult(null); setAutoNotification(null); setQueue([]); setSummary(null); setStage('auto'); }} variant="secondary" />
+              <Button label={tr('Save to box', 'ボックスに保存')} onPress={save} disabled={!saveAllowed} />
+              <Button label={tr('Re-scan', '再スキャン')} onPress={() => { setResult(null); setAutoNotification(null); setQueue([]); setSummary(null); setLayoutAmbiguous(false); setStage('auto'); }} variant="secondary" />
             </Card>
           </>
         ) : (
@@ -572,7 +583,7 @@ export function ScanModal() {
               </Text>
             ) : null}
             <Text variant="body" color={colors.muted}>{tr('Your box, dex and PvP ranks are updated. Run Auto IV on another, or close to see Today.', 'ボックス・図鑑・PvP順位を更新しました。続けて自動IVを実行するか、閉じて今日を表示します。')}</Text>
-            <Button label={tr('Auto IV another', 'もう一度自動IV')} onPress={() => { setResult(null); setAutoNotification(null); setQueue([]); setSummary(null); setStage('auto'); }} />
+            <Button label={tr('Auto IV another', 'もう一度自動IV')} onPress={() => { setResult(null); setAutoNotification(null); setQueue([]); setSummary(null); setLayoutAmbiguous(false); setStage('auto'); }} />
             <Button label={tr('Done', '完了')} onPress={close} variant="secondary" />
           </Card>
         )}

@@ -46,6 +46,11 @@ export function effectiveLevelX2(levelX2: number, bestBuddy = false): number {
 /** CP uses the floor exactly once, at the end: that is why breakpoints exist. */
 export function cpAtLevel(form: Pick<Form, 'base'>, ivs: Ivs, levelX2: number): number {
   assertIvs(ivs);
+  return cpAtLevelUnchecked(form, ivs, levelX2);
+}
+
+/** Internal fast path: callers validate the spread once, not once per level. */
+function cpAtLevelUnchecked(form: Pick<Form, 'base'>, ivs: Ivs, levelX2: number): number {
   const cpm = cpmAtLevelX2(levelX2);
   const atk = (form.base.atk + ivs.atk) * cpm;
   const def = (form.base.def + ivs.def) * cpm;
@@ -53,13 +58,43 @@ export function cpAtLevel(form: Pick<Form, 'base'>, ivs: Ivs, levelX2: number): 
   return Math.max(10, Math.floor((atk * Math.sqrt(def) * Math.sqrt(sta)) / 10));
 }
 
+/**
+ * Every level at which this spread reaches `cp`. CP is monotone in level, but
+ * it is not strictly increasing: low levels can floor to the same CP twice
+ * (Caterpie CP 10 is legal at level 1.0 and 1.5), so an exact binary search
+ * plus a plateau expansion is required. Returning only the first hit made the
+ * scanner call a genuinely ambiguous scan unique.
+ */
+function levelsForSpread(form: Pick<Form, 'base'>, ivs: Ivs, cp: number): number[] {
+  let low = MIN_LEVEL_X2;
+  let high = MAX_CPM_LEVEL_X2;
+  let found = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const value = cpAtLevelUnchecked(form, ivs, mid);
+    if (value === cp) {
+      found = mid;
+      break;
+    }
+    if (value < cp) low = mid + 1;
+    else high = mid - 1;
+  }
+  if (found < 0) return [];
+
+  // Walk the (normally one- or two-level) plateau in both directions.
+  let first = found;
+  let last = found;
+  while (first > MIN_LEVEL_X2 && cpAtLevelUnchecked(form, ivs, first - 1) === cp) first--;
+  while (last < MAX_CPM_LEVEL_X2 && cpAtLevelUnchecked(form, ivs, last + 1) === cp) last++;
+  const out: number[] = [];
+  for (let levelX2 = first; levelX2 <= last; levelX2++) out.push(levelX2);
+  return out;
+}
+
 /** Every level whose CP exactly matches, searched across all legal levels. */
 export function solveLevels(form: Pick<Form, 'base'>, ivs: Ivs, cp: number): number[] {
-  const out: number[] = [];
-  for (let levelX2 = MIN_LEVEL_X2; levelX2 <= MAX_CPM_LEVEL_X2; levelX2++) {
-    if (cpAtLevel(form, ivs, levelX2) === cp) out.push(levelX2);
-  }
-  return out;
+  assertIvs(ivs);
+  return levelsForSpread(form, ivs, cp);
 }
 
 /**
@@ -73,12 +108,13 @@ export function maxLevelForCap(
   cap: number,
   maxLevelX2 = MAX_LEVEL_X2,
 ): number | null {
+  assertIvs(ivs);
   let low = MIN_LEVEL_X2;
   let high = maxLevelX2;
   let best: number | null = null;
   while (low <= high) {
     const mid = (low + high) >> 1;
-    if (cpAtLevel(form, ivs, mid) <= cap) {
+    if (cpAtLevelUnchecked(form, ivs, mid) <= cap) {
       best = mid;
       low = mid + 1;
     } else {
@@ -111,38 +147,49 @@ export interface CpSolution {
 export function solveFromCp(form: Pick<Form, 'base'>, cp: number): CpSolution[] {
   const out: CpSolution[] = [];
   for (const ivs of allSpreads()) {
-    // Binary search the monotone CP(level) curve for the matching level.
-    let lo = MIN_LEVEL_X2;
-    let hi = MAX_CPM_LEVEL_X2;
-    while (lo <= hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const value = cpAtLevel(form, ivs, mid);
-      if (value === cp) {
-        out.push({ ivs, levelX2: mid });
-        break;
-      }
-      if (value < cp) lo = mid + 1;
-      else hi = mid - 1;
-    }
+    for (const levelX2 of levelsForSpread(form, ivs, cp)) out.push({ ivs, levelX2 });
   }
   return out;
+}
+
+const ALL_IV_VALUES: readonly number[] = Array.from({ length: 16 }, (_, value) => value);
+
+function barValues(value: number | null): readonly number[] | null {
+  if (value === null) return ALL_IV_VALUES;
+  // A bar outside 0–15 cannot match any legal spread. Treat it as no solution
+  // rather than silently widening the search to every IV.
+  if (!Number.isInteger(value) || value < 0 || value > 15) return null;
+  return [value];
 }
 
 /**
  * Narrow the shortlist with whatever the appraisal read. A bar is only passed
  * when it is known; unknown bars stay `null` and every value is allowed.
+ *
+ * The spread is filtered before the level search. With all three bars known
+ * this is one binary search instead of 4,096; with none it is the same search
+ * as `solveFromCp`. Results keep the same spread-major order as `solveFromCp`.
  */
 export function solveFromCpAndBars(
   form: Pick<Form, 'base'>,
   cp: number,
   bars: { atk: number | null; def: number | null; sta: number | null },
 ): CpSolution[] {
-  return solveFromCp(form, cp).filter(
-    (s) =>
-      (bars.atk === null || s.ivs.atk === bars.atk) &&
-      (bars.def === null || s.ivs.def === bars.def) &&
-      (bars.sta === null || s.ivs.sta === bars.sta),
-  );
+  const atkValues = barValues(bars.atk);
+  const defValues = barValues(bars.def);
+  const staValues = barValues(bars.sta);
+  if (!atkValues || !defValues || !staValues) return [];
+
+  const out: CpSolution[] = [];
+  for (const atk of atkValues) {
+    for (const def of defValues) {
+      for (const sta of staValues) {
+        const ivs = { atk, def, sta };
+        for (const levelX2 of levelsForSpread(form, ivs, cp)) out.push({ ivs, levelX2 });
+      }
+    }
+  }
+  return out;
 }
 
 export function attackAtLevel(form: Pick<Form, 'base'>, ivs: Ivs, levelX2: number): number {

@@ -1,6 +1,7 @@
 import { breakpointPlan } from './breakpoints.js';
 import { incomingDps, moveCycle, moveMultipliers, raidStats } from './damage.js';
 import { cpAtLevel } from './iv.js';
+import { bestMoveset } from './moveset.js';
 import { powerUpCostBetween } from './powerup.js';
 import { modeLabel } from './presets.js';
 import { FRIENDSHIP_LABEL, RELOBBY_SECONDS, WEATHER_LABEL } from './constants.js';
@@ -112,7 +113,22 @@ export function buildParty(input: PartyInput): PartyResult {
       bestBuddy: mon.flags.bestBuddy,
     });
     const attackerTypes = formTypes(form);
-    const pair = bestMoveset(form, mon, catalogue.moves, config, boss.bossDef, bossTypes, stats.attack, attackerTypes);
+    const pair = bestMoveset({
+      form,
+      moves: catalogue.moves,
+      lobby: config.lobby,
+      bossDefence: boss.bossDef,
+      bossTypes,
+      attack: stats.attack,
+      attackerTypes,
+      requireOwnedMoves: config.filters.requireOwnedMoves,
+      fastMove: mon.fastMove,
+      chargedMove: mon.chargedMove,
+      // The party builder has always chosen its pair before the lobby's mega
+      // boost and applied that boost to the final cycle below. Keep that order
+      // so saved parties and their numbers do not change.
+      megaTypes: undefined,
+    });
     if (!pair) continue;
 
     const cycle = moveCycle(
@@ -256,79 +272,6 @@ function formTypes(form: Form | undefined): TypeName[] {
   const types: TypeName[] = [form.type1, ...(form.type2 ? [form.type2] : [])];
   typeCache.set(form, types);
   return types;
-}
-
-/**
- * Pick the fast/charged pair. With `requireOwnedMoves`, a recorded move is
- * binding; an unrecorded slot falls back to the best legal move and is flagged.
- */
-function bestMoveset(
-  form: Form,
-  mon: OwnedPokemon,
-  moves: Map<string, Move>,
-  config: PartyConfig,
-  bossDefence: number,
-  bossTypes: TypeName[],
-  attack: number,
-  attackerTypes: TypeName[],
-): { fast: Move; charged: Move; assumed: boolean } | null {
-  const legalFast = form.fastMoves.map((id) => moves.get(id)).filter((m): m is Move => Boolean(m?.isFast));
-  const legalCharged = form.chargedMoves.map((id) => moves.get(id)).filter((m): m is Move => Boolean(m && !m.isFast));
-  if (legalFast.length === 0 || legalCharged.length === 0) return null;
-
-  let fastOptions = legalFast;
-  let chargedOptions = legalCharged;
-  let assumed = false;
-
-  if (config.filters.requireOwnedMoves && mon.fastMove) {
-    const owned = legalFast.find((m) => m.id === mon.fastMove);
-    if (owned) fastOptions = [owned];
-    else assumed = true;
-  } else if (config.filters.requireOwnedMoves && !mon.fastMove) {
-    assumed = true;
-  }
-  if (config.filters.requireOwnedMoves && mon.chargedMove) {
-    const owned = legalCharged.find((m) => m.id === mon.chargedMove);
-    if (owned) chargedOptions = [owned];
-    else assumed = true;
-  } else if (config.filters.requireOwnedMoves && !mon.chargedMove) {
-    assumed = true;
-  }
-  if (!config.filters.requireOwnedMoves) assumed = false;
-
-  let best: { fast: Move; charged: Move; dps: number } | null = null;
-  for (const fast of fastOptions) {
-    for (const charged of chargedOptions) {
-      const fastMult = moveMultipliers({
-        form,
-        move: fast,
-        lobby: config.lobby,
-        bossTypes,
-        attackerTypes,
-      }).value;
-      const chargedMult = moveMultipliers({
-        form,
-        move: charged,
-        lobby: config.lobby,
-        bossTypes,
-        attackerTypes,
-      }).value;
-      const cycle = moveCycle(
-        fast,
-        charged,
-        attack,
-        bossDefence,
-        [fastMult],
-        [chargedMult],
-        config.lobby.partyPower && config.lobby.partySize >= 2,
-        Math.min(4, Math.max(2, config.lobby.partySize)),
-      );
-      if (!best || cycle.dps > best.dps || (cycle.dps === best.dps && fast.id < best.fast.id)) {
-        best = { fast, charged, dps: cycle.dps };
-      }
-    }
-  }
-  return best ? { ...best, assumed } : null;
 }
 
 /**

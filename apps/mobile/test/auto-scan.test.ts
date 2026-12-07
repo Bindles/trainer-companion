@@ -58,7 +58,27 @@ describe('automatic IV', () => {
     expect(parsed?.formId).toBe('garchomp');
     expect(parsed?.ivs).toEqual({ atk: 15, def: 14, sta: 13 });
     expect(parseAutoScanResult('{"status":"ok","formId":"garchomp"}')).toBeNull();
+    expect(parseAutoScanResult(JSON.stringify({ ...result!, ivs: null }))).toBeNull();
     expect(parseAutoScanResult('not json')).toBeNull();
+
+    // A repair with no IVs is a valid review payload (missing bars or two
+    // disagreeing layouts); it must survive the native boundary.
+    const repair = parseAutoScanResult(
+      JSON.stringify({
+        ...result!,
+        status: 'repair',
+        error: 'layout_ambiguous',
+        ivs: null,
+        levelX2: null,
+        level: null,
+        bestBuddy: false,
+        bars: { atk: null, def: null, sta: null },
+        savable: false,
+      }),
+    );
+    expect(repair?.status).toBe('repair');
+    expect(repair?.error).toBe('layout_ambiguous');
+    expect(repair?.ivs).toBeNull();
   });
 
   it('deduplicates unchanged frames but allows a later rescan', () => {

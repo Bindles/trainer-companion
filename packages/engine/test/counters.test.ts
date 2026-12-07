@@ -9,9 +9,11 @@ import {
   teamCoverage,
   topCounters,
 } from '../src/counters.js';
+import { buildParty } from '../src/party.js';
 import { powerUpCostBetween } from '../src/powerup.js';
-import { DEFAULT_LOBBY } from '../src/presets.js';
-import { bundle, forms, moves } from './helpers.js';
+import { DEFAULT_LOBBY, presetConfig } from '../src/presets.js';
+import type { PartyConfig } from '../src/types.js';
+import { bundle, forms, moves, owned } from './helpers.js';
 
 const boss = bundle.bosses.find((item) => item.tier >= 5) ?? bundle.bosses[0]!;
 const bossForm = forms.get(boss.formId)!;
@@ -115,5 +117,100 @@ describe('raid intel', () => {
     expect(coverage.offense).toContain('ground');
     expect(coverage.missing.length).toBe(18 - coverage.offense.length);
     expect(coverage.weaknesses.some((entry) => entry.type === 'rock')).toBe(true);
+  });
+});
+
+/**
+ * Parity for the same form, moves and lobby through both public entry points.
+ * The first two cases exercise weather, Party Power, friendship and the remote
+ * estimate. The third is a mega whose types cover every attacking move, so its
+ * boost is uniform and the party's pre-mega pick must still match the counter.
+ * The fourth is an exact DPS tie, pinning the shared fast-id rule.
+ *
+ * The final test pins the one deliberate policy split: the party keeps its
+ * historical pre-mega pick, while the counter list includes the lobby's mega
+ * boost. Both displays keep the numbers they had before the calculation was
+ * shared, so the split must not be silently "fixed" into a visible change.
+ */
+describe('raid counter and party moveset parity', () => {
+  const parityBoss = bundle.bosses.find((item) => item.formId === 'mewtwo' && item.kind === 'normal')!;
+  const parityBossForm = forms.get(parityBoss.formId)!;
+  const catalogue = { forms, moves };
+  const now = Date.UTC(2026, 11, 1, 12);
+  const cases: Array<{
+    formId: string;
+    config: PartyConfig;
+    expected: { fast: string; charged: string; dps: number };
+  }> = [
+    { formId: 'garchomp', config: presetConfig('party_of_3', {}, 'windy'), expected: { fast: 'MUD_SHOT', charged: 'OUTRAGE', dps: 32.94 } },
+    { formId: 'metagross', config: presetConfig('remote_lobby_of_6', {}, 'windy'), expected: { fast: 'FURY_CUTTER', charged: 'METEOR_MASH', dps: 19.5 } },
+    { formId: 'venusaur', config: presetConfig('duo', { megaFormId: 'venusaur_mega' }, 'sunny'), expected: { fast: 'VINE_WHIP', charged: 'SOLAR_BEAM', dps: 36 } },
+    { formId: 'magnezone', config: presetConfig('solo'), expected: { fast: 'METAL_SOUND', charged: 'WILD_CHARGE', dps: 15.14 } },
+  ];
+
+  for (const { formId, config, expected } of cases) {
+    it(`picks the same moves and DPS for ${formId} in the same lobby`, () => {
+      const form = forms.get(formId)!;
+      // The full ranking and dedupe path is covered by the raid intel tests
+      // above; scoping here keeps these fixtures from competing with the
+      // suite's timing budgets.
+      const parityForms = new Map([[form.id, form]]);
+      const mega = config.lobby.megaFormId ? forms.get(config.lobby.megaFormId) : undefined;
+      if (mega) parityForms.set(mega.id, mega);
+
+      const result = buildParty({ box: [owned({ formId })], boss: parityBoss, config, catalogue, now });
+      const slot = result.slots.find((candidate) => candidate.formId === formId);
+      expect(slot).toBeDefined();
+
+      const rows = topCounters({
+        forms: parityForms,
+        moves,
+        boss: parityBoss,
+        bossForm: parityBossForm,
+        lobby: config.lobby,
+        limit: parityForms.size,
+      });
+      const row = rows.find((candidate) => candidate.form.id === formId);
+      expect(row).toBeDefined();
+
+      expect(row!.fast.id).toBe(expected.fast);
+      expect(row!.charged.id).toBe(expected.charged);
+      expect(row!.fast.id).toBe(slot!.fastMove);
+      expect(row!.charged.id).toBe(slot!.chargedMove);
+      expect(slot!.dps).toBe(expected.dps);
+      expect(Math.round(row!.dps * 100) / 100).toBe(expected.dps);
+    });
+  }
+
+  it('keeps the party pre-mega pick and the counter boosted pick in a generic mega lobby', () => {
+    const formId = 'bulbasaur';
+    const form = forms.get(formId)!;
+    const config = presetConfig('solo', { megaFormId: 'beedrill_mega' });
+    const parityForms = new Map([
+      [form.id, form],
+      ['beedrill_mega', forms.get('beedrill_mega')!],
+    ]);
+
+    const result = buildParty({ box: [owned({ formId })], boss: parityBoss, config, catalogue, now });
+    const slot = result.slots.find((candidate) => candidate.formId === formId);
+    expect(slot).toBeDefined();
+
+    const rows = topCounters({
+      forms: parityForms,
+      moves,
+      boss: parityBoss,
+      bossForm: parityBossForm,
+      lobby: config.lobby,
+      limit: parityForms.size,
+    });
+    const row = rows.find((candidate) => candidate.form.id === formId);
+    expect(row).toBeDefined();
+
+    expect(slot!.fastMove).toBe('VINE_WHIP');
+    expect(slot!.chargedMove).toBe('POWER_WHIP');
+    expect(slot!.dps).toBe(9.47);
+    expect(row!.fast.id).toBe('VINE_WHIP');
+    expect(row!.charged.id).toBe('SLUDGE_BOMB');
+    expect(Math.round(row!.dps * 100) / 100).toBe(10);
   });
 });
