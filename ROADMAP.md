@@ -46,7 +46,7 @@ happens if I tap, and what is it based on?*
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, local relay / optional Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 422 tests / 58 files, typecheck, web 408.8 KiB gzip (420 cap), native 4.06/2.94 MB gate |
+| Quality | 425 tests / 58 files, typecheck, web 409.8 KiB gzip (420 cap), native 4.06/2.94 MB gate |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console |
 
 ### Shipped in the 1.0 social build (8 December 2026)

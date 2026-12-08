@@ -4,7 +4,7 @@ import { nativeBundleChecks } from './native-bundle-budget';
 
 const budget = PERFORMANCE_BUDGETS.native;
 const MB = 1_000_000;
-const CURRENT = { hbcBytes: 4_044_552, jsBytes: 2_930_977 };
+const CURRENT = { hbcBytes: 4_051_848, jsBytes: 2_934_551 };
 
 describe('nativeBundleChecks', () => {
   it('keeps the intended current ceilings', () => {

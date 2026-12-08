@@ -174,6 +174,54 @@ describe('Meetups screen', () => {
     expect(container?.textContent).toContain('Add to the board');
   });
 
+  it('seeds a new meetup poll with the host’s RSVP', async () => {
+    const settings = defaultSettings();
+    settings.meetups = [
+      {
+        id: 'meetup:one',
+        title: 'Saturday Safari',
+        place: 'City Park',
+        startsAt: NOW + 2 * 60 * 60_000,
+        durationMinutes: 60,
+        capacity: 20,
+        note: '',
+        hostName: 'Rosa',
+        rsvp: 'maybe',
+        roomId: null,
+        roomCode: null,
+        createdAt: NOW,
+        reminderAt: null,
+      },
+    ];
+    const createRoom = vi.fn(async () => ({ id: 'room:new', inviteCode: 'NEW123' }));
+    appState.current = context({ settings });
+    chatState.current = {
+      messages: [],
+      rooms: [],
+      identity: { id: 'local' },
+      selectRoom: vi.fn(),
+      createRoom,
+      updateRoom: vi.fn(),
+      updateCard: vi.fn(),
+      postToRoom: vi.fn(async () => null),
+    };
+    await render(<MeetupsScreen />);
+
+    await clickLabel('Open room & poll');
+
+    expect(createRoom).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initialCard: expect.objectContaining({
+          kind: 'poll',
+          options: expect.arrayContaining([
+            expect.objectContaining({ votes: [] }),
+            expect.objectContaining({ votes: ['local'] }),
+          ]),
+        }),
+      }),
+    );
+  });
+
   it('rejects a rolled date instead of writing a plan', async () => {
     await render(<MeetupsScreen />);
     const inputs = [...(container?.querySelectorAll('input') ?? [])] as HTMLInputElement[];

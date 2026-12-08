@@ -15,7 +15,7 @@ import {
   withMeetup,
   type Meetup,
 } from '../src/meetups';
-import { openTeamUpLobbies, TEAM_UP_TTL_MS, teamUpCard } from '../src/teamUp';
+import { openTeamUpLobbies, ownedTeamUpListings, TEAM_UP_TTL_MS, teamUpCard } from '../src/teamUp';
 
 const NOW = Date.UTC(2026, 11, 8, 12);
 const MINUTE = 60_000;
@@ -207,6 +207,21 @@ describe('Team Up board', () => {
     );
     const olderOpen = message('older-open', raid({ roomCode: 'ABC123' }), NOW - 10_000);
     expect(openTeamUpLobbies([newerFull, olderOpen], 'room:code-teamup', NOW)).toEqual([]);
+  });
+
+  it('drops an older open copy when the host published a completed replacement', () => {
+    const completed = message('completed', raid({ roomCode: 'ABC123', status: 'done' }), NOW);
+    const open = message('open', raid({ roomCode: 'ABC123' }), NOW - 10_000);
+    expect(openTeamUpLobbies([completed, open], 'room:code-teamup', NOW)).toEqual([]);
+  });
+
+  it('finds this device’s listings after a reload and keeps the newest copy', () => {
+    const mineOld = { ...message('mine-old', raid({ roomCode: 'ABC123' }), NOW - 10_000), authorId: 'local' };
+    const mineNew = { ...message('mine-new', raid({ roomCode: 'ABC123' }), NOW), authorId: 'local' };
+    const other = { ...message('other', raid({ roomCode: 'OTHR12' }), NOW), authorId: 'remote' };
+    expect(ownedTeamUpListings([mineOld, other, mineNew], 'room:code-teamup', 'local')).toEqual([
+      expect.objectContaining({ messageId: 'mine-new', roomCode: 'ABC123' }),
+    ]);
   });
 
   it('keeps the newest card per room and respects the limit', () => {

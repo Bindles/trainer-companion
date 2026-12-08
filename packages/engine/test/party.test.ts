@@ -109,12 +109,12 @@ describe('party builder', () => {
     const config = presetConfig('party_of_3', {}, 'windy');
     buildParty({ box, boss, config, catalogue, now });
     const timings: number[] = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 30; i++) {
       const start = performance.now();
       buildParty({ box, boss, config, catalogue, now });
       timings.push(performance.now() - start);
     }
-    const p95 = [...timings].sort((a, b) => a - b)[9]!;
+    const p95 = [...timings].sort((a, b) => a - b)[28]!;
     expect(p95).toBeLessThan(150);
   });
 

@@ -14,6 +14,39 @@ export interface TeamUpLobby {
   createdAt: number;
 }
 
+export interface OwnedTeamUpListing {
+  card: RaidCard;
+  roomCode: string;
+  messageId: string;
+  createdAt: number;
+}
+
+/** Listings this device published, including ones restored from storage. */
+export function ownedTeamUpListings(
+  messages: ChatMessage[],
+  boardRoomId: string,
+  authorId: string,
+): OwnedTeamUpListing[] {
+  const seen = new Set<string>();
+  return messages
+    .filter(
+      (message) =>
+        message.roomId === boardRoomId &&
+        message.deletedAt === null &&
+        message.authorId === authorId &&
+        message.card?.kind === 'raid' &&
+        (message.card.roomCode ?? '').length === 6,
+    )
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .flatMap((message) => {
+      if (message.card?.kind !== 'raid') return [];
+      const roomCode = (message.card.roomCode ?? '').toUpperCase();
+      if (seen.has(roomCode)) return [];
+      seen.add(roomCode);
+      return [{ card: message.card, roomCode, messageId: message.id, createdAt: message.createdAt }];
+    });
+}
+
 /** Publishing never mutates the card the host's room already shows. */
 export function teamUpCard(card: RaidCard, roomCode: string): RaidCard {
   return { ...card, roomCode: roomCode.toUpperCase().slice(0, 12) };

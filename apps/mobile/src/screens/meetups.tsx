@@ -53,7 +53,7 @@ function defaultDraft(): { date: string; time: string } {
 
 export function MeetupsScreen() {
   const { settings, setSetting, tr, language, now, showNotice } = useApp();
-  const { rooms, messages, createRoom, selectRoom, updateRoom, updateCard } = useChat();
+  const { rooms, messages, identity, createRoom, selectRoom, updateRoom, updateCard } = useChat();
   const { back, selectTab } = useNav();
   const meetups = settings.meetups;
   const next = nextMeetup(meetups, now);
@@ -194,6 +194,35 @@ export function MeetupsScreen() {
     setSetting('meetups', updateMeetup(meetups, id, patch));
   };
 
+  const setRsvp = (meetup: Meetup, rsvp: MeetupRsvp) => {
+    persist(meetup.id, { rsvp });
+    if (!meetup.roomId) return;
+    const poll = messages
+      .filter(
+        (message) =>
+          message.roomId === meetup.roomId &&
+          message.deletedAt === null &&
+          message.card?.kind === 'poll',
+      )
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (poll?.card?.kind !== 'poll') return;
+    const optionIndex = RSVPS.findIndex((entry) => entry.id === rsvp);
+    const optionId = poll.card.options[optionIndex]?.id;
+    if (!optionId) return;
+    void updateCard(poll, {
+      ...poll.card,
+      options: poll.card.options.map((option) => ({
+        ...option,
+        votes:
+          option.id === optionId
+            ? option.votes.includes(identity.id)
+              ? option.votes
+              : [...option.votes, identity.id]
+            : option.votes.filter((id) => id !== identity.id),
+      })),
+    });
+  };
+
   const share = async (meetup: Meetup) => {
     const text = meetupInvite(meetup, formatDate(meetup.startsAt, language), {
       title: tr('Meetup', 'ミートアップ'),
@@ -215,21 +244,38 @@ export function MeetupsScreen() {
   const openRoom = async (meetup: Meetup) => {
     const existing = meetup.roomId ? rooms.find((room) => room.id === meetup.roomId) : null;
     if (existing) {
+      const poll = messages
+        .filter(
+          (message) =>
+            message.roomId === existing.id &&
+            message.deletedAt === null &&
+            message.card?.kind === 'poll',
+        )
+        .sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (poll?.card?.kind === 'poll') {
+        const question = tr(`Coming to ${meetup.title}?`, `${meetup.title}に参加しますか？`);
+        if (poll.card.question !== question) {
+          void updateCard(poll, { ...poll.card, question });
+        }
+      }
       selectRoom(existing.id);
       selectTab('chat');
       return;
     }
     setBusyId(meetup.id);
     try {
+      const poll = createPollCard(
+        tr(`Coming to ${meetup.title}?`, `${meetup.title}に参加しますか？`),
+        [tr('Going', '参加'), tr('Maybe', '未定'), tr("Can't make it", '不参加')],
+      );
+      const rsvpIndex = RSVPS.findIndex((entry) => entry.id === meetup.rsvp);
+      if (poll.options[rsvpIndex]) poll.options[rsvpIndex]!.votes = [identity.id];
       const room = await createRoom({
         name: `Meetup · ${meetup.title}`,
         topic: `${formatDate(meetup.startsAt, language)} · ${meetup.place}`,
         kind: 'general',
         accent: settings.chat.accent,
-        initialCard: createPollCard(
-          tr(`Coming to ${meetup.title}?`, `${meetup.title}に参加しますか？`),
-          [tr('Going', '参加'), tr('Maybe', '未定'), tr("Can't make it", '不参加')],
-        ),
+        initialCard: poll,
       });
       if (!room) {
         showNotice(tr('Could not open a room.', 'ルームを開けませんでした。'), 'danger');
@@ -396,7 +442,7 @@ export function MeetupsScreen() {
             busy={busyId === meetup.id}
             language={language}
             tr={tr}
-            onRsvp={(rsvp) => persist(meetup.id, { rsvp })}
+            onRsvp={(rsvp) => setRsvp(meetup, rsvp)}
             onShare={() => void share(meetup)}
             onEdit={() => startEdit(meetup)}
             onRoom={() => void openRoom(meetup)}

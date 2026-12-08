@@ -32,6 +32,7 @@ import {
   roomIdForCode,
   unreadCounts,
 } from './flows';
+import { TEAM_UP_CODE } from '../teamUp';
 
 interface SendMessageInput {
   body: string;
@@ -95,7 +96,7 @@ function newMessageId(): string {
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
-  const { chat, settings, saveChatRoom, saveChatMessage } = useApp();
+  const { chat, settings, setSetting, saveChatRoom, saveChatMessage } = useApp();
   const { profile, client: supabaseClient } = useAuth();
   // A configured project is not usable until the lazy auth client is present.
   // Signed-out Chat stays local instead of advertising a relay it cannot join.
@@ -272,6 +273,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const handleLiveEvent = useRef<(event: LiveEvent) => void>(() => undefined);
+  const refreshTeamUpListingRef = useRef<(message: ChatMessage) => Promise<void>>(async () => undefined);
   handleLiveEvent.current = (event: LiveEvent) => {
     if (event.type === 'message' && event.message) {
       if (!isRelayedMessage(event.message) || (event.room && !isRelayedRoom(event.room))) return;
@@ -303,14 +305,20 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const message = chatRef.current.messages.find((entry) => entry.id === event.messageId);
       if (!message) return;
       const next = mergeLiveRaidJoin(message, event.userId, event.name ?? '', event.joined);
-      if (next) void saveChatMessage(next);
+      if (next) {
+        void saveChatMessage(next);
+        if (message.authorId === identityRef.current.id) void refreshTeamUpListingRef.current(next);
+      }
       return;
     }
     if (event.type === 'raid-ready') {
       const message = chatRef.current.messages.find((entry) => entry.id === event.messageId);
       if (!message) return;
       const next = mergeLiveRaidReady(message, event.userId, event.ready);
-      if (next) void saveChatMessage(next);
+      if (next) {
+        void saveChatMessage(next);
+        if (message.authorId === identityRef.current.id) void refreshTeamUpListingRef.current(next);
+      }
       return;
     }
     if (event.type === 'raid-status') {
@@ -479,6 +487,31 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [identity, saveChatMessage, saveChatRoom],
   );
 
+  /** A host's status change becomes a fresh board snapshot for remote joiners. */
+  const refreshTeamUpListing = useCallback(
+    async (message: ChatMessage) => {
+      if (message.authorId !== identity.id || message.card?.kind !== 'raid') return;
+      const roomCode = (message.card.roomCode ?? '').toUpperCase();
+      if (roomCode.length !== 6) return;
+      const board = chatRef.current.rooms.find(
+        (room) => room.inviteCode.toUpperCase() === TEAM_UP_CODE,
+      );
+      if (!board) return;
+      const listed = chatRef.current.messages.some(
+        (entry) =>
+          entry.roomId === board.id &&
+          entry.deletedAt === null &&
+          entry.authorId === identity.id &&
+          entry.card?.kind === 'raid' &&
+          (entry.card.roomCode ?? '').toUpperCase() === roomCode,
+      );
+      if (!listed) return;
+      await postToRoom(board, { body: '', card: message.card });
+    },
+    [identity.id, postToRoom],
+  );
+  refreshTeamUpListingRef.current = refreshTeamUpListing;
+
   const sendMessage = useCallback(
     async (input: SendMessageInput): Promise<ChatMessage | null> => {
       const room = chatRef.current.rooms.find((entry) => entry.id === activeRoomIdRef.current);
@@ -532,7 +565,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       };
       await saveChatRoom(room);
       await saveChatMessage(welcome);
-      const cardMessage: ChatMessage | null = input.initialCard
+      const initialCard: ChatCard | null = input.initialCard
+        ? input.initialCard.kind === 'raid'
+          ? { ...input.initialCard, roomCode: inviteCode }
+          : input.initialCard
+        : null;
+      const cardMessage: ChatMessage | null = initialCard
         ? {
             id: newMessageId(),
             roomId: room.id,
@@ -546,7 +584,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             deletedAt: null,
             replyToId: null,
             reactions: [],
-            card: input.initialCard,
+            card: initialCard,
             pinned: false,
             kind: 'text',
           }
@@ -650,8 +688,23 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         optionId,
         userId: identity.id,
       });
+      // A meetup room's poll is the shared RSVP; keep the local plan in step.
+      if (next.card?.kind === 'poll') {
+        const optionIndex = next.card.options.findIndex((option) => option.id === optionId);
+        const rsvp = optionIndex === 0 ? 'yes' : optionIndex === 1 ? 'maybe' : optionIndex === 2 ? 'no' : null;
+        const voted = next.card.options[optionIndex]?.votes.includes(identity.id) ?? false;
+        const meetup = settings.meetups.find((entry) => entry.roomId === message.roomId);
+        if (rsvp && voted && meetup && meetup.rsvp !== rsvp) {
+          setSetting(
+            'meetups',
+            settings.meetups.map((entry) =>
+              entry.id === meetup.id ? { ...entry, rsvp } : entry,
+            ),
+          );
+        }
+      }
     },
-    [identity.id, saveChatMessage],
+    [identity.id, saveChatMessage, setSetting, settings.meetups],
   );
 
   const joinRaid = useCallback(
@@ -669,8 +722,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // Explicit intent: a duplicate delivery must not toggle the member out.
         joined: next.card?.kind === 'raid' && next.card.joined.includes(identity.id),
       });
+      await refreshTeamUpListing(next);
     },
-    [identity.id, identity.name, saveChatMessage],
+    [identity.id, identity.name, refreshTeamUpListing, saveChatMessage],
   );
 
   const setRaidReady = useCallback(
@@ -690,8 +744,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         userId: identity.id,
         ready,
       });
+      await refreshTeamUpListing(next);
     },
-    [identity.id, saveChatMessage],
+    [identity.id, refreshTeamUpListing, saveChatMessage],
   );
 
   const setRaidStatus = useCallback(
@@ -706,8 +761,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         messageId: message.id,
         status,
       });
+      await refreshTeamUpListing(next);
     },
-    [saveChatMessage],
+    [refreshTeamUpListing, saveChatMessage],
   );
 
   const setTradeStatus = useCallback(

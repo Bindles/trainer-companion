@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { raidMembers, raidStatusOf, type ChatMessage, type ChatRoom, type RaidStatus } from '../chat/types';
 import { createRaidCard, isRoomCode, normalizeRoomCode, parseInvite } from '../chat/flows';
-import { openTeamUpLobbies, teamUpCard, TEAM_UP_CODE } from '../teamUp';
+import { openTeamUpLobbies, ownedTeamUpListings, teamUpCard, TEAM_UP_CODE } from '../teamUp';
 import { useChat } from '../chat/ChatProvider';
 import { LivePill, RoomGlyph } from './chat/parts';
 import { useApp } from '../store';
@@ -68,6 +68,7 @@ export function RaidHubScreen() {
   const {
     rooms,
     messages,
+    identity,
     status,
     peers,
     relayConfigured,
@@ -107,6 +108,10 @@ export function RaidHubScreen() {
   const lobbies = useMemo(
     () => (boardRoom ? openTeamUpLobbies(messages, boardRoom.id, now) : []),
     [boardRoom, messages, now],
+  );
+  const myListings = useMemo(
+    () => (boardRoom ? ownedTeamUpListings(messages, boardRoom.id, identity.id) : []),
+    [boardRoom, identity.id, messages],
   );
   const activeRooms = useMemo(
     () =>
@@ -254,8 +259,8 @@ export function RaidHubScreen() {
     }
   };
 
-  const withdrawBoard = async () => {
-    if (!hosted || !boardRoom) return;
+  const withdrawBoard = async (roomCode: string) => {
+    if (!boardRoom || !roomCode) return;
     setBusy(true);
     try {
       const listings = messages
@@ -264,12 +269,15 @@ export function RaidHubScreen() {
             message.roomId === boardRoom.id &&
             message.deletedAt === null &&
             message.card?.kind === 'raid' &&
-            (message.card.roomCode ?? '').toUpperCase() === hosted.room.inviteCode,
+            message.authorId === identity.id &&
+            (message.card.roomCode ?? '').toUpperCase() === roomCode.toUpperCase(),
         );
       // Every republish is a new message. Remove them all, or an older copy
       // reappears as soon as the newest one is tombstoned.
       for (const listing of listings) await deleteMessage(listing.id);
-      setHosted((current) => (current ? { ...current, listed: false } : current));
+      setHosted((current) =>
+        current && current.room.inviteCode === roomCode ? { ...current, listed: false } : current,
+      );
       showNotice(
         listings.length > 0
           ? tr('Lobby removed from the Team Up board.', 'Team Upボードからロビーを削除しました。')
@@ -556,7 +564,7 @@ export function RaidHubScreen() {
               {hosted.listed ? (
                 <Button
                   label={busy ? tr('Removing…', '削除中…') : tr('Remove from Team Up board', 'Team Upボードから削除')}
-                  onPress={() => void withdrawBoard()}
+                  onPress={() => void withdrawBoard(hosted.room.inviteCode)}
                   variant="ghost"
                   disabled={busy}
                 />
@@ -681,6 +689,33 @@ export function RaidHubScreen() {
               })
             )}
           </Card>
+          {myListings.length > 0 ? (
+            <Card>
+              <Text variant="caption" color={colors.muted}>{tr('YOUR BOARD LISTINGS', 'あなたの掲載')}</Text>
+              {myListings.map((listing) => {
+                const card = listing.card?.kind === 'raid' ? listing.card : null;
+                const roomCode = (card?.roomCode ?? '').toUpperCase();
+                if (!card) return null;
+                return (
+                  <View key={listing.messageId} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text variant="small" style={{ fontWeight: '800' }} numberOfLines={1}>{card.bossName}</Text>
+                      <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }} numberOfLines={1}>
+                        {roomCode} · {raidMembers(card).length}/{card.slots}
+                      </Text>
+                    </View>
+                    <Chip
+                      label={busy ? tr('Removing…', '削除中…') : tr('Remove', '取り下げ')}
+                      onPress={() => void withdrawBoard(roomCode)}
+                    />
+                  </View>
+                );
+              })}
+              <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+                {tr('These stay manageable after a reload. Withdrawing clears every copy of the listing.', '再読み込み後も管理できます。取り下げると同じ掲載のコピーをすべて削除します。')}
+              </Text>
+            </Card>
+          ) : null}
         </>
       )}
 
