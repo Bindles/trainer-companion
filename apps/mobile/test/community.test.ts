@@ -15,7 +15,7 @@ import {
   withMeetup,
   type Meetup,
 } from '../src/meetups';
-import { openTeamUpLobbies, teamUpCard } from '../src/teamUp';
+import { openTeamUpLobbies, TEAM_UP_TTL_MS, teamUpCard } from '../src/teamUp';
 
 const NOW = Date.UTC(2026, 11, 8, 12);
 const MINUTE = 60_000;
@@ -163,6 +163,35 @@ describe('Team Up board', () => {
       message('otherroom', raid({ roomCode: 'OTHR12' }), NOW, 'room:other'),
     ];
     expect(openTeamUpLobbies(board, 'room:code-teamup', NOW).map((entry) => entry.roomCode)).toEqual(['ABC123']);
+  });
+
+  it('uses the live host card so a completed or full lobby leaves the board', () => {
+    const hostRoom = 'room:code-abc123';
+    const board = [message('board', raid({ roomCode: 'ABC123', hostRoomId: hostRoom }), NOW)];
+    const done = message('done', raid({ roomCode: 'ABC123', status: 'done' }), NOW + 1_000, hostRoom);
+    expect(openTeamUpLobbies([...board, done], 'room:code-teamup', NOW + 2_000)).toEqual([]);
+
+    const full = message(
+      'full',
+      raid({
+        roomCode: 'ABC123',
+        slots: 1,
+        joined: ['a'],
+        members: [{ id: 'a', name: 'A', ready: false }],
+      }),
+      NOW + 1_000,
+      hostRoom,
+    );
+    expect(openTeamUpLobbies([...board, full], 'room:code-teamup', NOW + 2_000)).toEqual([]);
+  });
+
+  it('expires a board listing after six hours even if the room stays open', () => {
+    const stale = message(
+      'stale',
+      raid({ roomCode: 'ABC123' }),
+      NOW - TEAM_UP_TTL_MS - 1,
+    );
+    expect(openTeamUpLobbies([stale], 'room:code-teamup', NOW)).toEqual([]);
   });
 
   it('keeps the newest card per room and respects the limit', () => {

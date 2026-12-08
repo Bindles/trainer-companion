@@ -53,7 +53,7 @@ function defaultDraft(): { date: string; time: string } {
 
 export function MeetupsScreen() {
   const { settings, setSetting, tr, language, now, showNotice } = useApp();
-  const { rooms, createRoom, selectRoom } = useChat();
+  const { rooms, createRoom, selectRoom, updateRoom } = useChat();
   const { back, selectTab } = useNav();
   const meetups = settings.meetups;
   const next = nextMeetup(meetups, now);
@@ -61,6 +61,7 @@ export function MeetupsScreen() {
   const past = pastMeetups(meetups, now);
   const initial = useMemo(defaultDraft, []);
   const [showForm, setShowForm] = useState(meetups.length === 0);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [place, setPlace] = useState('');
   const [date, setDate] = useState(initial.date);
@@ -72,7 +73,38 @@ export function MeetupsScreen() {
   const [showPast, setShowPast] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const create = () => {
+  const resetDraft = () => {
+    setEditingId(null);
+    setTitle('');
+    setPlace('');
+    setDate(initial.date);
+    setTime(initial.time);
+    setDuration(60);
+    setCapacity('20');
+    setNote('');
+    setError('');
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    resetDraft();
+  };
+
+  const startEdit = (meetup: Meetup) => {
+    const parts = meetupDateParts(meetup.startsAt);
+    setEditingId(meetup.id);
+    setTitle(meetup.title);
+    setPlace(meetup.place);
+    setDate(parts.date);
+    setTime(parts.time);
+    setDuration(meetup.durationMinutes);
+    setCapacity(String(meetup.capacity));
+    setNote(meetup.note);
+    setError('');
+    setShowForm(true);
+  };
+
+  const save = async () => {
     const startsAt = parseMeetupStart(date, time);
     const cleanTitle = title.trim().slice(0, 60);
     const cleanPlace = place.trim().slice(0, 80);
@@ -86,6 +118,42 @@ export function MeetupsScreen() {
     }
     if (startsAt < now - 60_000) {
       setError(tr('That time has already passed.', 'その時刻は過ぎています。'));
+      return;
+    }
+    const existing = editingId ? meetups.find((entry) => entry.id === editingId) : null;
+    if (editingId && !existing) {
+      setError(tr('That meetup no longer exists.', 'そのミートアップはすでにありません。'));
+      return;
+    }
+    if (existing) {
+      const reminderCleared = Boolean(existing.reminderAt) && existing.startsAt !== startsAt;
+      if (reminderCleared) await cancelReminder(`meetup:${existing.id}`);
+      setSetting(
+        'meetups',
+        updateMeetup(meetups, existing.id, {
+          title: cleanTitle,
+          place: cleanPlace,
+          startsAt,
+          durationMinutes: duration,
+          capacity: Math.min(200, Math.max(0, Number(capacity) || 0)),
+          note: note.trim().slice(0, 160),
+          ...(reminderCleared ? { reminderAt: null } : {}),
+        }),
+      );
+      const room = existing.roomId ? rooms.find((entry) => entry.id === existing.roomId) : null;
+      if (room) {
+        await updateRoom(room, {
+          name: `Meetup · ${cleanTitle}`,
+          topic: `${formatDate(startsAt, language)} · ${cleanPlace}`,
+        });
+      }
+      showNotice(
+        reminderCleared
+          ? tr('Meetup updated. The reminder was cleared because the time changed.', 'ミートアップを更新しました。時刻が変わったためリマインダーは解除されました。')
+          : tr('Meetup updated.', 'ミートアップを更新しました。'),
+        reminderCleared ? 'info' : 'success',
+      );
+      closeForm();
       return;
     }
     const meetup: Meetup = {
@@ -104,11 +172,7 @@ export function MeetupsScreen() {
       reminderAt: null,
     };
     setSetting('meetups', withMeetup(meetups, meetup));
-    setTitle('');
-    setPlace('');
-    setNote('');
-    setError('');
-    setShowForm(false);
+    closeForm();
     showNotice(tr('Meetup planned. Open a room when you are ready to share it.', 'ミートアップを計画しました。共有するときにルームを開いてください。'), 'success');
   };
 
@@ -237,14 +301,21 @@ export function MeetupsScreen() {
         )}
         <Button
           label={showForm ? tr('Close planner', 'プランナーを閉じる') : tr('Plan a meetup', 'ミートアップを計画')}
-          onPress={() => setShowForm((value) => !value)}
+          onPress={() => {
+            if (showForm) {
+              closeForm();
+            } else {
+              setEditingId(null);
+              setShowForm(true);
+            }
+          }}
           variant="secondary"
         />
       </Card>
 
       {showForm ? (
         <Card>
-          <Text variant="caption" color={colors.accent}>{tr('NEW MEETUP', '新しいミートアップ')}</Text>
+          <Text variant="caption" color={colors.accent}>{editingId ? tr('EDIT MEETUP', 'ミートアップを編集') : tr('NEW MEETUP', '新しいミートアップ')}</Text>
           <Input label={tr('Title', 'タイトル')} value={title} onChangeText={setTitle} maxLength={60} placeholder={tr('Saturday Safari', '土曜サファリ')} />
           <Input label={tr('Place', '場所')} value={place} onChangeText={setPlace} maxLength={80} placeholder={tr('City Park, north gate', '中央公園 北門')} />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -281,7 +352,11 @@ export function MeetupsScreen() {
             placeholder={tr('Bring a charged phone and water', '充電と水分を忘れずに')}
           />
           {error ? <Text variant="caption" color={colors.danger} style={{ textTransform: 'none' }}>{error}</Text> : null}
-          <Button label={tr('Add to the board', 'ボードに追加')} onPress={create} disabled={!title.trim() || !place.trim()} />
+          <Button
+            label={editingId ? tr('Save changes', '変更を保存') : tr('Add to the board', 'ボードに追加')}
+            onPress={() => void save()}
+            disabled={!title.trim() || !place.trim()}
+          />
           <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
             {tr('Local plan first. Open its room to bring other trainers in.', 'まずは端末内の予定。ルームを開くと他のトレーナーを招待できます。')}
           </Text>
@@ -296,7 +371,7 @@ export function MeetupsScreen() {
           icon="✦"
           title={tr('Nothing planned yet', 'まだ予定はありません')}
           body={tr('A meetup is a title, a place and a time. Share it as an invite, or open a room for a live RSVP poll.', 'ミートアップはタイトル・場所・時間だけ。招待として共有するか、ルームでライブ投票を開けます。')}
-          action={!showForm ? <Button label={tr('Plan the first one', '最初の予定を作る')} onPress={() => setShowForm(true)} /> : undefined}
+          action={!showForm ? <Button label={tr('Plan the first one', '最初の予定を作る')} onPress={() => { setEditingId(null); setShowForm(true); }} /> : undefined}
         />
       ) : (
         upcoming.map((meetup) => (
@@ -309,6 +384,7 @@ export function MeetupsScreen() {
             tr={tr}
             onRsvp={(rsvp) => persist(meetup.id, { rsvp })}
             onShare={() => void share(meetup)}
+            onEdit={() => startEdit(meetup)}
             onRoom={() => void openRoom(meetup)}
             onRemind={() => void remind(meetup)}
             onDelete={() => void remove(meetup)}
@@ -367,6 +443,7 @@ function MeetupCard({
   past,
   onRsvp,
   onShare,
+  onEdit,
   onRoom,
   onRemind,
   onDelete,
@@ -379,6 +456,7 @@ function MeetupCard({
   past?: boolean;
   onRsvp: (rsvp: MeetupRsvp) => void;
   onShare: () => void;
+  onEdit?: () => void;
   onRoom: () => void;
   onRemind: () => void;
   onDelete: () => void;
@@ -434,6 +512,7 @@ function MeetupCard({
       ) : null}
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
         <Chip label={tr('Share invite', '招待を共有')} onPress={onShare} />
+        {!past && onEdit ? <Chip label={tr('Edit', '編集')} onPress={onEdit} /> : null}
         <Chip label={busy ? tr('Opening…', '開いています…') : meetup.roomId ? tr('Open room', 'ルームを開く') : tr('Open room & poll', 'ルームと投票を開く')} onPress={onRoom} />
         {!past ? (
           <Chip label={meetup.reminderAt ? tr('Reminder on', 'リマインダーON') : tr('Remind me', 'リマインダー')} selected={Boolean(meetup.reminderAt)} onPress={onRemind} />

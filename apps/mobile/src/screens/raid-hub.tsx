@@ -3,7 +3,6 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { raidMembers, raidStatusOf, type ChatMessage, type ChatRoom, type RaidStatus } from '../chat/types';
 import { createRaidCard, isRoomCode, normalizeRoomCode, parseInvite } from '../chat/flows';
 import { openTeamUpLobbies, teamUpCard, TEAM_UP_CODE } from '../teamUp';
-import type { FriendEntry } from '../settings';
 import { useChat } from '../chat/ChatProvider';
 import { LivePill, RoomGlyph } from './chat/parts';
 import { useApp } from '../store';
@@ -32,6 +31,7 @@ type HubMode = 'host' | 'join';
 interface HostedLobby {
   room: ChatRoom;
   invite: string;
+  listed: boolean;
 }
 
 function formatTrainerCode(code: string): string {
@@ -75,6 +75,7 @@ export function RaidHubScreen() {
     createRoom,
     openRoomByCode,
     postToRoom,
+    deleteMessage,
     selectRoom,
   } = useChat();
 
@@ -95,8 +96,6 @@ export function RaidHubScreen() {
   const [joinError, setJoinError] = useState('');
   const [busy, setBusy] = useState(false);
   const [hosted, setHosted] = useState<HostedLobby | null>(null);
-  const [friendName, setFriendName] = useState('');
-  const [friendCode, setFriendCode] = useState('');
   const [publishBoard, setPublishBoard] = useState(false);
   const [boardRoom, setBoardRoom] = useState<ChatRoom | null>(null);
 
@@ -110,7 +109,16 @@ export function RaidHubScreen() {
     [boardRoom, messages, now],
   );
   const activeRooms = useMemo(
-    () => rooms.filter((room) => room.kind === 'raid' && !room.archived).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6),
+    () =>
+      rooms
+        .filter(
+          (room) =>
+            room.kind === 'raid' &&
+            !room.archived &&
+            room.inviteCode.toUpperCase() !== TEAM_UP_CODE,
+        )
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, 6),
     [rooms],
   );
 
@@ -214,15 +222,18 @@ export function RaidHubScreen() {
         return;
       }
       const lobby = { room, invite: buildInvite(room) };
-      setHosted(lobby);
       let listed = false;
       if (publishBoard) {
         const board = await ensureBoard();
         listed = Boolean(
           board &&
-            (await postToRoom(board, { body: '', card: teamUpCard(card, room.inviteCode) })),
+              (await postToRoom(board, {
+                body: '',
+                card: teamUpCard(card, room.inviteCode, room.id),
+              })),
         );
       }
+      setHosted({ ...lobby, listed });
       const copied = await copyText(lobby.invite);
       const missingCode = normalizedCode.length !== 12;
       showNotice(
@@ -241,6 +252,32 @@ export function RaidHubScreen() {
           listed ? 'success' : 'warning',
         );
       }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const withdrawBoard = async () => {
+    if (!hosted || !boardRoom) return;
+    setBusy(true);
+    try {
+      const listing = messages
+        .filter(
+          (message) =>
+            message.roomId === boardRoom.id &&
+            message.deletedAt === null &&
+            message.card?.kind === 'raid' &&
+            (message.card.roomCode ?? '').toUpperCase() === hosted.room.inviteCode,
+        )
+        .sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (listing) await deleteMessage(listing.id);
+      setHosted((current) => (current ? { ...current, listed: false } : current));
+      showNotice(
+        listing
+          ? tr('Lobby removed from the Team Up board.', 'Team Upボードからロビーを削除しました。')
+          : tr('That listing was already gone.', 'その掲載はすでにありません。'),
+        'info',
+      );
     } finally {
       setBusy(false);
     }
@@ -295,63 +332,18 @@ export function RaidHubScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedCode]);
 
-  const addFriend = () => {
-    const code = friendCode.replace(/\D/g, '').slice(0, 12);
-    const name = friendName.trim().slice(0, 28);
-    if (code.length !== 12 || !name) {
-      showNotice(tr('A name and a 12-digit trainer code are needed.', '名前と12桁のトレーナーコードが必要です。'), 'warning');
-      return;
-    }
-    if (friends.some((friend) => friend.trainerCode === code)) {
-      showNotice(tr('That trainer is already in your raid circle.', 'そのトレーナーはすでにレイド仲間にいます。'), 'info');
-      return;
-    }
-    const friend: FriendEntry = {
-      id: `friend:${code}`,
-      name,
-      trainerCode: code,
-      team: 'none',
-      note: '',
-      addedAt: Date.now(),
-      lastRoomId: null,
-    };
-    setSetting('social', { ...settings.social, friends: [friend, ...friends].slice(0, 100) });
-    setFriendName('');
-    setFriendCode('');
-    showNotice(tr(`${name} added to your raid circle.`, `${name}をレイド仲間に追加しました。`), 'success');
-  };
-
-  const removeFriend = (friend: FriendEntry) => {
-    setSetting('social', { ...settings.social, friends: friends.filter((entry) => entry.id !== friend.id) });
-  };
-
-  const copyFriendCode = async (friend: FriendEntry) => {
-    const ok = await copyText(friend.trainerCode);
-    showNotice(
-      ok
-        ? tr(`${friend.name}’s trainer code copied.`, `${friend.name}のトレーナーコードをコピーしました。`)
-        : tr('Clipboard unavailable.', 'クリップボードを使えません。'),
-      ok ? 'success' : 'warning',
-    );
-  };
-
-  const messageFriend = (friend: FriendEntry) => {
-    const room = friend.lastRoomId ? rooms.find((entry) => entry.id === friend.lastRoomId) : undefined;
-    if (!room) {
-      showNotice(tr('No shared room yet. Raid together once and the room stays in Chat.', '共有ルームはまだありません。一度一緒にレイドするとルームがチャットに残ります。'), 'info');
-      return;
-    }
-    selectRoom(room.id);
-    selectTab('chat');
-  };
-
   const recentRaids = useMemo(() => {
     const candidates = messages
       .filter(
         (message) =>
           message.card?.kind === 'raid' &&
           message.deletedAt === null &&
-          rooms.some((room) => room.id === message.roomId && room.kind === 'raid'),
+          rooms.some(
+            (room) =>
+              room.id === message.roomId &&
+              room.kind === 'raid' &&
+              room.inviteCode.toUpperCase() !== TEAM_UP_CODE,
+          ),
       )
       .sort((a, b) => b.createdAt - a.createdAt);
     const seen = new Set<string>();
@@ -563,6 +555,14 @@ export function RaidHubScreen() {
                   style={{ flex: 1 }}
                 />
               </View>
+              {hosted.listed ? (
+                <Button
+                  label={busy ? tr('Removing…', '削除中…') : tr('Remove from Team Up board', 'Team Upボードから削除')}
+                  onPress={() => void withdrawBoard()}
+                  variant="ghost"
+                  disabled={busy}
+                />
+              ) : null}
               <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
                 {hosted.invite.split('\n').slice(0, 4).join(' · ')}
               </Text>
@@ -674,7 +674,7 @@ export function RaidHubScreen() {
                     <View style={{ flex: 1, gap: 1 }}>
                       <Text variant="small" style={{ fontWeight: '800' }} numberOfLines={1}>{lobby.card.bossName}</Text>
                       <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }} numberOfLines={1}>
-                        {lobby.card.hostName || tr('Raid host', 'レイドホスト')} · {lobby.card.slots} {tr('slots', '枠')} · {startsIn === 0 ? tr('now', '今') : `${startsIn}m`}
+                        {lobby.card.hostName || tr('Raid host', 'レイドホスト')} · {raidMembers(lobby.card).length}/{lobby.card.slots} · {startsIn === 0 ? tr('now', '今') : `${startsIn}m`}
                       </Text>
                     </View>
                     <Chip label={tr('Join', '参加')} onPress={() => void joinWith(lobby.roomCode, lobby.card.trainerCode)} />
@@ -706,52 +706,13 @@ export function RaidHubScreen() {
       <Card>
         <Text variant="small" color={colors.muted}>
           {tr(
-            'Trainer codes you keep after a raid. Saved on this device — tap a code to copy it, or reopen the room you shared.',
-            'レイド後に残すトレーナーコードです。端末内に保存され、コードをタップでコピー、共有したルームを開けます。',
+            'Trainer codes you keep after a raid live in the Trainer Network. Share your card, add a trainer and reopen a room from one place; nothing here is uploaded.',
+            'レイド後に残すトレーナーコードはトレーナーネットワークにあります。カードの共有・追加・ルームを開く操作をひとつにまとめ、どこにもアップロードしません。',
           )}
         </Text>
-        {friends.length === 0 ? (
-          <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-            {tr('No one yet. Save the host from a finished raid card, or add a code below.', 'まだいません。完了したレイドカードからホストを保存するか、下にコードを追加してください。')}
-          </Text>
-        ) : (
-          friends.slice(0, 8).map((friend) => (
-            <View key={friend.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <Text variant="small" style={{ fontWeight: '700' }} numberOfLines={1}>{friend.name}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={tr('Copy trainer code', 'トレーナーコードをコピー')}
-                  onPress={() => void copyFriendCode(friend)}
-                  hitSlop={6}
-                >
-                  <Text variant="mono" color={colors.accent}>{formatTrainerCode(friend.trainerCode)}</Text>
-                </Pressable>
-              </View>
-              <Chip label={tr('Room', 'ルーム')} onPress={() => messageFriend(friend)} />
-              <Chip label={tr('Remove', '削除')} onPress={() => removeFriend(friend)} />
-            </View>
-          ))
-        )}
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <Input label={tr('Name', '名前')} value={friendName} onChangeText={setFriendName} maxLength={28} placeholder={tr('Rosa', 'ローザ')} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Input
-              label={tr('Trainer code', 'トレーナーコード')}
-              value={friendCode}
-              onChangeText={(value) => setFriendCode(value.replace(/\D/g, '').slice(0, 12))}
-              keyboardType="number-pad"
-              maxLength={12}
-              placeholder="123456789012"
-            />
-          </View>
-        </View>
         <Button
-          label={tr('Add to raid circle', 'レイド仲間に追加')}
-          onPress={addFriend}
-          disabled={friendCode.length !== 12 || !friendName.trim()}
+          label={tr('Open Trainer Network', 'トレーナーネットワークを開く')}
+          onPress={() => openTab('more', { name: 'friends', key: `friends:${Date.now()}` })}
           variant="secondary"
         />
       </Card>

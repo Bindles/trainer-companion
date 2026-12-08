@@ -1,7 +1,11 @@
+import { roomIdForCode } from './chat/flows';
 import { raidMembers, raidStatusOf, type ChatMessage, type RaidCard } from './chat/types';
 
 /** A fixed, deterministic room keeps the public board in sync without a server. */
 export const TEAM_UP_CODE = 'TEAMUP';
+
+/** A listing is a snapshot; hide it even if its room somehow never closes. */
+export const TEAM_UP_TTL_MS = 6 * 60 * 60_000;
 
 export interface TeamUpLobby {
   card: RaidCard;
@@ -11,14 +15,21 @@ export interface TeamUpLobby {
 }
 
 /** Publishing never mutates the card the host's room already shows. */
-export function teamUpCard(card: RaidCard, roomCode: string): RaidCard {
-  return { ...card, roomCode: roomCode.toUpperCase().slice(0, 12) };
+export function teamUpCard(card: RaidCard, roomCode: string, hostRoomId?: string | null): RaidCard {
+  return {
+    ...card,
+    roomCode: roomCode.toUpperCase().slice(0, 12),
+    ...(hostRoomId ? { hostRoomId } : {}),
+  };
 }
 
 /**
  * Reads the board as a joiner: only open lobbies with a room code that have not
- * started too long ago. One lobby per room code, newest card wins, so a host
- * republishing does not duplicate the row.
+ * started too long ago or outlived the six-hour listing. One lobby per room
+ * code, newest card wins, so a host republishing does not duplicate the row.
+ * The board copy is only the listing; when this device has the host room, its
+ * latest raid card supplies status, member count and slot count, so a completed
+ * or full lobby disappears without the host republishing.
  */
 export function openTeamUpLobbies(
   messages: ChatMessage[],
@@ -26,6 +37,20 @@ export function openTeamUpLobbies(
   now: number,
   limit = 6,
 ): TeamUpLobby[] {
+  const liveCards = new Map<string, ChatMessage>();
+  for (const message of messages) {
+    if (
+      message.roomId === boardRoomId ||
+      message.deletedAt !== null ||
+      message.card?.kind !== 'raid'
+    ) {
+      continue;
+    }
+    const previous = liveCards.get(message.roomId);
+    if (!previous || message.createdAt > previous.createdAt) {
+      liveCards.set(message.roomId, message);
+    }
+  }
   const seen = new Set<string>();
   const lobbies: TeamUpLobby[] = [];
   const ordered = messages
@@ -35,11 +60,14 @@ export function openTeamUpLobbies(
     if (message.card?.kind !== 'raid') continue;
     const roomCode = (message.card.roomCode ?? '').toUpperCase();
     if (roomCode.length !== 6 || seen.has(roomCode)) continue;
-    if (raidStatusOf(message.card) !== 'open') continue;
-    if (message.card.startsAt + 30 * 60_000 < now) continue;
-    if (raidMembers(message.card).length >= message.card.slots) continue;
+    if (now - message.createdAt > TEAM_UP_TTL_MS) continue;
+    const live = liveCards.get(message.card.hostRoomId ?? roomIdForCode(roomCode))?.card;
+    const card = live?.kind === 'raid' ? live : message.card;
+    if (raidStatusOf(card) !== 'open') continue;
+    if (card.startsAt + 30 * 60_000 < now) continue;
+    if (raidMembers(card).length >= card.slots) continue;
     seen.add(roomCode);
-    lobbies.push({ card: message.card, roomCode, messageId: message.id, createdAt: message.createdAt });
+    lobbies.push({ card, roomCode, messageId: message.id, createdAt: message.createdAt });
     if (lobbies.length >= limit) break;
   }
   return lobbies;

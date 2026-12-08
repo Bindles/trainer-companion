@@ -111,6 +111,24 @@ describe('Trainer Network screen', () => {
     expect(container?.textContent).toContain('Build your raid circle');
     expect(container?.textContent).toContain('NEW TRAINER');
   });
+
+  it('adds a trainer with a 12-digit code', async () => {
+    await render(<FriendsScreen />);
+    const inputs = [...(container?.querySelectorAll('input') ?? [])] as HTMLInputElement[];
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(inputs[0], 'Rosa');
+      inputs[0]?.dispatchEvent(new Event('input', { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(inputs[1], '123456789012');
+      inputs[1]?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await clickLabel('Add to circle');
+    expect(appState.current?.setSetting).toHaveBeenCalledWith(
+      'social',
+      expect.objectContaining({
+        friends: [expect.objectContaining({ name: 'Rosa', trainerCode: '123456789012' })],
+      }),
+    );
+  });
 });
 
 describe('Meetups screen', () => {
@@ -154,5 +172,78 @@ describe('Meetups screen', () => {
     expect(container?.textContent).toContain('No meetup on the board.');
     expect(container?.textContent).toContain('NEW MEETUP');
     expect(container?.textContent).toContain('Add to the board');
+  });
+
+  it('rejects a rolled date instead of writing a plan', async () => {
+    await render(<MeetupsScreen />);
+    const inputs = [...(container?.querySelectorAll('input') ?? [])] as HTMLInputElement[];
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      set?.call(inputs[0], 'Saturday Safari');
+      inputs[0]?.dispatchEvent(new Event('input', { bubbles: true }));
+      set?.call(inputs[1], 'City Park');
+      inputs[1]?.dispatchEvent(new Event('input', { bubbles: true }));
+      set?.call(inputs[2], '2026-02-31');
+      inputs[2]?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await clickLabel('Add to the board');
+    expect(container?.textContent).toContain('Use a real date');
+    expect(appState.current?.setSetting).not.toHaveBeenCalled();
+  });
+
+  it('edits a plan in place without losing its room', async () => {
+    const settings = defaultSettings();
+    settings.meetups = [
+      {
+        id: 'meetup:one',
+        title: 'Saturday Safari',
+        place: 'City Park',
+        startsAt: NOW + 2 * 60 * 60_000,
+        durationMinutes: 60,
+        capacity: 20,
+        note: '',
+        hostName: 'Rosa',
+        rsvp: 'yes',
+        roomId: 'room:one',
+        roomCode: 'ABC123',
+        createdAt: NOW,
+        reminderAt: null,
+      },
+    ];
+    const updateRoom = vi.fn(async () => undefined);
+    appState.current = context({ settings });
+    chatState.current = {
+      messages: [],
+      rooms: [{ id: 'room:one', inviteCode: 'ABC123' }],
+      selectRoom: vi.fn(),
+      createRoom: vi.fn(async () => null),
+      updateRoom,
+      postToRoom: vi.fn(async () => null),
+    };
+    await render(<MeetupsScreen />);
+
+    await clickLabel('Edit');
+    expect(container?.textContent).toContain('EDIT MEETUP');
+    expect(container?.textContent).toContain('Save changes');
+
+    const input = container?.querySelector('input') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'Sunday Safari');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await clickLabel('Save changes');
+
+    expect(appState.current?.setSetting).toHaveBeenCalledWith(
+      'meetups',
+      [
+        expect.objectContaining({
+          id: 'meetup:one',
+          title: 'Sunday Safari',
+          roomId: 'room:one',
+          roomCode: 'ABC123',
+        }),
+      ],
+    );
+    expect(updateRoom).toHaveBeenCalled();
   });
 });

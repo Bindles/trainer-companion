@@ -640,7 +640,7 @@ export const MessageBubble = React.memo(function MessageBubble({
             accessibilityLabel={tr('Message actions', 'メッセージ操作')}
             onPress={onOpenActions}
             hitSlop={8}
-            style={{ paddingHorizontal: 4 }}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -14 }}
           >
             <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 14 }}>
               ⋯

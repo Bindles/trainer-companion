@@ -25,7 +25,7 @@ export const PERFORMANCE_BUDGETS = {
      * one release bundle per platform, so this is the download-size gate for app
      * code. The caps are the measured current artifacts plus ~10 KB of platform
      * jitter, rounded up to 0.01 MB. The 1.0 social screens measured Android
-     * 4,040,724-byte HBC / 2,929,912-byte JS, so the gate is 4.06/2.94. Earlier
+     * 4,042,927-byte HBC / 2,930,354-byte JS, so the gate is 4.06/2.94. Earlier
      * gates were 3.82/2.76 (Quick Find + checklist) and 3.79/2.73; the issue's
      * 3.78/2.66 were the older baseline.
      */
