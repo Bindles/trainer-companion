@@ -35,6 +35,8 @@ export interface RaidCard {
   /** Optional host details used by the Raid Hub. Older cards simply omit them. */
   hostName?: string | null;
   trainerCode?: string | null;
+  /** The host room's code, used by the public Team Up board. */
+  roomCode?: string | null;
   remote?: boolean;
   /** Names and ready state for the people in the lobby. */
   members?: RaidMember[];

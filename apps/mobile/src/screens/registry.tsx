@@ -48,4 +48,6 @@ export {
   TradeShelfScreen,
   SearchBuilderScreen,
   EventChecklistsScreen,
+  FriendsScreen,
+  MeetupsScreen,
 } from './group-rest';

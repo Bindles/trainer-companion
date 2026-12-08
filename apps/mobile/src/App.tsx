@@ -35,6 +35,8 @@ import {
   DexEntryScreen,
   DexScreen,
   EventChecklistsScreen,
+  FriendsScreen,
+  MeetupsScreen,
   InboundPartyModal,
   OnboardingModal,
   PokemonScreen,
@@ -114,6 +116,10 @@ function RouteView({ route }: { route: Route }) {
       return <SearchBuilderScreen />;
     case 'eventChecklists':
       return <EventChecklistsScreen />;
+    case 'friends':
+      return <FriendsScreen />;
+    case 'meetups':
+      return <MeetupsScreen />;
   }
 }
 

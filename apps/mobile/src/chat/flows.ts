@@ -440,6 +440,10 @@ function isRelayedCard(value: unknown): value is ChatCard {
         }));
     const statusOk =
       card.status === undefined || ['open', 'started', 'done'].includes(String(card.status));
+    const roomCodeOk =
+      card.roomCode === undefined ||
+      card.roomCode === null ||
+      (typeof card.roomCode === 'string' && card.roomCode.length <= 12);
     return (
       typeof card.bossName === 'string' &&
       typeof card.startsAt === 'number' &&
@@ -448,7 +452,8 @@ function isRelayedCard(value: unknown): value is ChatCard {
       typeof card.note === 'string' &&
       (card.partyId === null || typeof card.partyId === 'string') &&
       membersOk &&
-      statusOk
+      statusOk &&
+      roomCodeOk
     );
   }
   if (card.kind === 'trade') {

@@ -368,6 +368,7 @@ export function portableCloudSettings(settings: Settings): Settings {
     social: { friends: [] },
     hunts: [],
     eventChecklistDone: [],
+    meetups: [],
   });
   return {
     ...portable,
@@ -378,6 +379,7 @@ export function portableCloudSettings(settings: Settings): Settings {
     // list into this device.
     hunts: [],
     eventChecklistDone: [],
+    meetups: [],
   };
 }
 
@@ -516,6 +518,7 @@ export function backupToPortableSnapshot(
       social: { friends: current.settings.social?.friends ?? [] },
       hunts: current.settings.hunts ?? [],
       eventChecklistDone: current.settings.eventChecklistDone ?? [],
+      meetups: current.settings.meetups ?? [],
     }),
   };
 }

@@ -469,7 +469,7 @@ export function DataScreen() {
   const removeAll = async () => {
     const ok = await confirmAction(
       tr('Delete all local data?', 'ローカルデータをすべて削除？'),
-      tr('Your box, saved parties, scan history and chat messages will be removed. The catalogue and settings stay. Export a backup first if you need one.', 'ボックス・保存パーティ・スキャン履歴・チャットメッセージを削除します。カタログと設定は残ります。必要なら先にバックアップしてください。'),
+      tr('Your box, saved parties, scan history, chat, trainer circle, meetups and local settings will be removed. The catalogue stays. Export a backup first if you need one.', 'ボックス・保存パーティ・スキャン履歴・チャット・レイド仲間・ミートアップ・ローカル設定を削除します。カタログは残ります。必要なら先にバックアップしてください。'),
       tr('Delete everything', 'すべて削除'),
     );
     if (ok) {
@@ -578,7 +578,7 @@ export function DataScreen() {
 
       <Card style={{ borderColor: colors.danger, borderWidth: 1.5 }}>
         <Text variant="heading" color={colors.danger}>{tr('Delete everything', 'すべて削除')}</Text>
-        <Text variant="small" color={colors.muted}>{tr('Removes the box, parties, scans and chat from this device. The catalogue and settings stay, so the app still works offline.', 'ボックス・パーティ・スキャン・チャットを端末から削除します。カタログと設定は残るため、アプリはオフラインで動作します。')}</Text>
+        <Text variant="small" color={colors.muted}>{tr('Removes the box, parties, scans, chat, trainer circle, meetups and local settings from this device. The catalogue stays, so the app still works offline.', 'ボックス・パーティ・スキャン・チャット・レイド仲間・ミートアップ・ローカル設定を端末から削除します。カタログは残るため、アプリはオフラインで動作します。')}</Text>
         <Button label={tr('Delete all local data', 'ローカルデータをすべて削除')} onPress={removeAll} variant="danger" />
       </Card>
 

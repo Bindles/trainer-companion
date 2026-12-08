@@ -3,6 +3,7 @@ import type { ChatAccent, ChatBubble, ChatDensity, ChatRoomKind } from './chat/t
 import { DEFAULT_AUTO_SCAN_SETTINGS, type AutoScanSettings } from './auto/autoScan';
 import { sanitizeHunts, type HuntTarget } from './hunts';
 import { sanitizeChecklistDone } from './event-checklist';
+import { sanitizeMeetups, type Meetup } from './meetups';
 
 export type Language = 'en' | 'ja';
 
@@ -51,6 +52,8 @@ export interface FriendEntry {
   note: string;
   addedAt: number;
   lastRoomId: string | null;
+  /** Pinned to the top of the trainer network. Older rows omit it. */
+  favorite?: boolean;
 }
 
 export interface SavedCupTeam {
@@ -120,6 +123,8 @@ export interface Settings {
   hunts: HuntTarget[];
   /** Manual event-checklist checks; local, like hunts. */
   eventChecklistDone: string[];
+  /** Community plans made on this device; never uploaded. */
+  meetups: Meetup[];
 }
 
 const ACCENTS: ChatAccent[] = ['moss', 'violet', 'gold', 'ocean', 'rose'];
@@ -177,6 +182,7 @@ function sanitizeFriends(value: unknown): FriendEntry[] {
       note: String(record.note ?? '').slice(0, 60),
       addedAt: Number(record.addedAt) || 0,
       lastRoomId: typeof record.lastRoomId === 'string' && record.lastRoomId ? record.lastRoomId : null,
+      favorite: record.favorite === true,
     });
     if (friends.length >= 100) break;
   }
@@ -251,6 +257,7 @@ export function defaultSettings(): Settings {
     naming: { ...DEFAULT_NAMING_SETTINGS },
     hunts: [],
     eventChecklistDone: [],
+    meetups: [],
   };
 }
 
@@ -315,5 +322,6 @@ export function mergeSettings(value: Partial<Settings> | null | undefined): Sett
     },
     hunts: sanitizeHunts(value.hunts),
     eventChecklistDone: sanitizeChecklistDone(value.eventChecklistDone),
+    meetups: sanitizeMeetups(value.meetups),
   };
 }

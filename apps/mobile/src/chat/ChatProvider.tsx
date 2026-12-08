@@ -63,11 +63,17 @@ interface ChatContextValue {
   typingNames: string[];
   unread: Record<string, number>;
   selectRoom: (id: string) => void;
-  openRoomByCode: (code: string) => Promise<ChatRoom | null>;
+
   closeRoom: () => void;
   createRoom: (input: CreateRoomInput) => Promise<ChatRoom | null>;
   updateRoom: (room: ChatRoom, patch: Partial<ChatRoom>) => Promise<void>;
   sendMessage: (input: SendMessageInput) => Promise<ChatMessage | null>;
+  /** Post without changing the open room (used by the public Team Up board). */
+  postToRoom: (room: ChatRoom, input: SendMessageInput) => Promise<ChatMessage | null>;
+  openRoomByCode: (
+    code: string,
+    options?: { select?: boolean; name?: string; topic?: string; kind?: ChatRoomKind },
+  ) => Promise<ChatRoom | null>;
   editMessage: (id: string, body: string) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
   togglePin: (message: ChatMessage) => Promise<void>;
@@ -159,7 +165,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   );
 
   const openRoomByCode = useCallback(
-    async (code: string): Promise<ChatRoom | null> => {
+    async (
+      code: string,
+      options?: { select?: boolean; name?: string; topic?: string; kind?: ChatRoomKind },
+    ): Promise<ChatRoom | null> => {
       const normalized = normalizeRoomCode(code);
       if (!isRoomCode(normalized)) return null;
       let room =
@@ -169,12 +178,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (!room) {
         // A code room has a deterministic ID, so a second device can create the
         // same room without a server handing out room IDs.
+        const kind = options?.kind ?? settings.chat.defaultRoomKind;
         room = createCodeRoom(
           normalized,
-          settings.chat.defaultRoomKind,
+          kind,
           settings.chat.accent,
           Date.now(),
         );
+        if (options?.name) {
+          room = {
+            ...room,
+            name: options.name.trim().slice(0, 42) || room.name,
+            topic: options.topic?.trim().slice(0, 100) || room.topic,
+            icon: roomKindInfo(kind).icon,
+          };
+        }
         const welcome: ChatMessage = {
           id: newMessageId(),
           roomId: room.id,
@@ -203,8 +221,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // host's real room name with "Room ABC123" on every join. The hello
         // below asks the host to send its real metadata instead.
       }
-      setActiveRoomId(room.id);
-      void markRead(room);
+      if (options?.select !== false) {
+        setActiveRoomId(room.id);
+        void markRead(room);
+      }
       // Ask any peer already in this code room for its metadata and recent
       // messages. Without a peer this is a harmless broadcast.
       relayRef.current?.send({ type: 'code-hello', code: normalized, requesterId: identity.id });
@@ -424,10 +444,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [activeRoomId, identity.id, identity.name, status]);
 
-  const sendMessage = useCallback(
-    async (input: SendMessageInput): Promise<ChatMessage | null> => {
-      const room = chatRef.current.rooms.find((entry) => entry.id === activeRoomIdRef.current);
-      if (!room) return null;
+  const postToRoom = useCallback(
+    async (room: ChatRoom, input: SendMessageInput): Promise<ChatMessage | null> => {
       const body = input.body.trim();
       if (!body && !input.card) return null;
       const createdAt = Date.now();
@@ -457,6 +475,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       return message;
     },
     [identity, saveChatMessage, saveChatRoom],
+  );
+
+  const sendMessage = useCallback(
+    async (input: SendMessageInput): Promise<ChatMessage | null> => {
+      const room = chatRef.current.rooms.find((entry) => entry.id === activeRoomIdRef.current);
+      if (!room) return null;
+      return postToRoom(room, input);
+    },
+    [postToRoom],
   );
 
   const createRoom = useCallback(
@@ -721,6 +748,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     createRoom,
     updateRoom,
     sendMessage,
+    postToRoom,
     editMessage,
     deleteMessage,
     togglePin,

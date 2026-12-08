@@ -101,3 +101,5 @@ export const HuntBoardScreen = lazyScreen('rest', 'HuntBoardScreen');
 export const TradeShelfScreen = lazyScreen('rest', 'TradeShelfScreen');
 export const SearchBuilderScreen = lazyScreen('rest', 'SearchBuilderScreen');
 export const EventChecklistsScreen = lazyScreen('rest', 'EventChecklistsScreen');
+export const FriendsScreen = lazyScreen('rest', 'FriendsScreen');
+export const MeetupsScreen = lazyScreen('rest', 'MeetupsScreen');

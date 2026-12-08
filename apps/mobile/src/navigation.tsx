@@ -40,7 +40,9 @@ export type Route =
   | { name: 'huntBoard'; key: string }
   | { name: 'tradeShelf'; key: string }
   | { name: 'searchBuilder'; key: string }
-  | { name: 'eventChecklists'; key: string };
+  | { name: 'eventChecklists'; key: string }
+  | { name: 'friends'; key: string }
+  | { name: 'meetups'; key: string };
 
 export type ModalRoute =
   | { name: 'scan'; key: string; batch?: boolean }

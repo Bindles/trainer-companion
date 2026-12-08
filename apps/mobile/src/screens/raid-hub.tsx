@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { raidMembers, raidStatusOf, type ChatMessage, type ChatRoom, type RaidStatus } from '../chat/types';
 import { createRaidCard, isRoomCode, normalizeRoomCode, parseInvite } from '../chat/flows';
+import { openTeamUpLobbies, teamUpCard, TEAM_UP_CODE } from '../teamUp';
 import type { FriendEntry } from '../settings';
 import { useChat } from '../chat/ChatProvider';
 import { LivePill, RoomGlyph } from './chat/parts';
@@ -63,7 +64,7 @@ export function RaidHubScreen() {
     now,
     showNotice,
   } = useApp();
-  const { route, back, push, selectTab } = useNav();
+  const { route, back, push, openTab, selectTab } = useNav();
   const {
     rooms,
     messages,
@@ -73,6 +74,7 @@ export function RaidHubScreen() {
     relayReady,
     createRoom,
     openRoomByCode,
+    postToRoom,
     selectRoom,
   } = useChat();
 
@@ -95,16 +97,44 @@ export function RaidHubScreen() {
   const [hosted, setHosted] = useState<HostedLobby | null>(null);
   const [friendName, setFriendName] = useState('');
   const [friendCode, setFriendCode] = useState('');
+  const [publishBoard, setPublishBoard] = useState(false);
+  const [boardRoom, setBoardRoom] = useState<ChatRoom | null>(null);
 
   const boss = available.find((entry) => entry.id === bossId) ?? available[0];
   const form = boss ? forms.get(boss.formId) : undefined;
   const normalizedCode = trainerCode.replace(/\D/g, '').slice(0, 12);
   const parsedInvite = useMemo(() => parseInvite(joinText), [joinText]);
   const friends = settings.social.friends;
+  const lobbies = useMemo(
+    () => (boardRoom ? openTeamUpLobbies(messages, boardRoom.id, now) : []),
+    [boardRoom, messages, now],
+  );
   const activeRooms = useMemo(
     () => rooms.filter((room) => room.kind === 'raid' && !room.archived).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6),
     [rooms],
   );
+
+  const ensureBoard = async (): Promise<ChatRoom | null> => {
+    if (boardRoom) return boardRoom;
+    const room = await openRoomByCode(TEAM_UP_CODE, {
+      select: false,
+      name: 'Team Up board',
+      topic: 'Open raid lobbies shared on this relay. No queue, no archive.',
+      kind: 'raid',
+    });
+    if (room) setBoardRoom(room);
+    return room;
+  };
+
+  useEffect(() => {
+    // Do not create a public room for someone who only hosts privately. It is
+    // created when they open Join, or when they explicitly publish a lobby.
+    if (mode !== 'join' || boardRoom) return;
+    void ensureBoard();
+    // The board is a fixed code room: create it once, then let ChatProvider
+    // merge relay messages like any other room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardRoom, mode]);
 
   const buildInvite = (room: ChatRoom) => {
     const name = form ? (language === 'ja' ? form.nameJa : form.nameEn) : 'Raid';
@@ -185,6 +215,14 @@ export function RaidHubScreen() {
       }
       const lobby = { room, invite: buildInvite(room) };
       setHosted(lobby);
+      let listed = false;
+      if (publishBoard) {
+        const board = await ensureBoard();
+        listed = Boolean(
+          board &&
+            (await postToRoom(board, { body: '', card: teamUpCard(card, room.inviteCode) })),
+        );
+      }
       const copied = await copyText(lobby.invite);
       const missingCode = normalizedCode.length !== 12;
       showNotice(
@@ -195,6 +233,14 @@ export function RaidHubScreen() {
             : tr('Lobby created. Open it to share the code.', 'ロビーを作成しました。コードを共有してください。'),
         missingCode ? 'warning' : copied ? 'success' : 'info',
       );
+      if (publishBoard) {
+        showNotice(
+          listed
+            ? tr('Lobby listed on the Team Up board.', 'ロビーをTeam Upボードに掲載しました。')
+            : tr('Lobby created, but the Team Up board could not be updated.', 'ロビーは作成しましたが、Team Upボードを更新できませんでした。'),
+          listed ? 'success' : 'warning',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -478,6 +524,17 @@ export function RaidHubScreen() {
               maxLength={90}
               placeholder={tr('Please be online and ready', 'オンラインで待機してください')}
             />
+            <Chip
+              label={tr('List on Team Up board', 'Team Upボードに掲載')}
+              selected={publishBoard}
+              onPress={() => setPublishBoard((value) => !value)}
+            />
+            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+              {tr(
+                'Opt in to publish this lobby to the shared board. Anyone on this relay can see the boss, host and room code. No queue or archive.',
+                'このロビーを共有ボードに掲載します。このリレーの誰でもボス・ホスト・ルームコードを見られます。キューや保管庫はありません。',
+              )}
+            </Text>
             <Button
               label={busy ? tr('Creating lobby…', 'ロビー作成中…') : tr('Create lobby & copy invite', 'ロビー作成＆招待コピー')}
               onPress={() => void host()}
@@ -595,10 +652,55 @@ export function RaidHubScreen() {
           <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
             {tr('Raid rooms are normal chat rooms: they keep the card, party plan and conversation together.', 'レイドルームは通常のチャットルームです。カード・パーティ計画・会話をひとつに保ちます。')}
           </Text>
+
+          <SectionTitle action={<Text variant="caption" color={colors.faint}>{lobbies.length}</Text>}>
+            {tr('Team Up board', 'Team Upボード')}
+          </SectionTitle>
+          <Card>
+            <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>
+              {relayReady
+                ? tr('Open lobbies shared on this relay. Join takes you to the host room and copies their code.', 'このリレーで共有されているロビー。参加するとホストのルームを開き、コードをコピーします。')
+                : tr('Local board only: the optional relay is not connected, so other devices cannot publish here yet.', 'ローカルボードのみ：任意のリレーが未接続のため、他の端末はまだ掲載できません。')}
+            </Text>
+            {lobbies.length === 0 ? (
+              <Text variant="small" color={colors.muted}>
+                {tr('No open lobbies yet. Host one above with “List on Team Up board”.', 'まだロビーはありません。上でボード掲載をオンにしてホストしてください。')}
+              </Text>
+            ) : (
+              lobbies.map((lobby) => {
+                const startsIn = Math.max(0, Math.floor((lobby.card.startsAt - now) / 60_000));
+                return (
+                  <View key={lobby.messageId} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text variant="small" style={{ fontWeight: '800' }} numberOfLines={1}>{lobby.card.bossName}</Text>
+                      <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }} numberOfLines={1}>
+                        {lobby.card.hostName || tr('Raid host', 'レイドホスト')} · {lobby.card.slots} {tr('slots', '枠')} · {startsIn === 0 ? tr('now', '今') : `${startsIn}m`}
+                      </Text>
+                    </View>
+                    <Chip label={tr('Join', '参加')} onPress={() => void joinWith(lobby.roomCode, lobby.card.trainerCode)} />
+                  </View>
+                );
+              })
+            )}
+          </Card>
         </>
       )}
 
-      <SectionTitle action={<Text variant="caption" color={colors.faint}>{friends.length}</Text>}>
+      <SectionTitle
+        action={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Text variant="caption" color={colors.faint}>{friends.length}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('Manage trainer network', 'トレーナーネットワークを管理')}
+              onPress={() => openTab('more', { name: 'friends', key: `friends:${Date.now()}` })}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="caption" color={colors.accent}>{tr('MANAGE', '管理')}</Text>
+            </Pressable>
+          </View>
+        }
+      >
         {tr('Raid circle', 'レイド仲間')}
       </SectionTitle>
       <Card>

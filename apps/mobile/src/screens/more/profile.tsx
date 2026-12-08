@@ -10,6 +10,8 @@ import { copyText } from '../../platform/clipboard';
 import { CHAT_ACCENTS } from '../../chat/types';
 import { chatPalette } from '../../chat/palette';
 import { useNav } from '../../navigation';
+import { formatDate } from '../../format';
+import { nextMeetup } from '../../meetups';
 import { colors, spacing, typeColors, typeName } from '../../theme';
 import { ChatAvatar } from '../chat/parts';
 
@@ -27,9 +29,10 @@ const TEAMS = [
 ] as const;
 
 export function ProfileTab() {
-  const { settings, setSetting, tr, language, showNotice } = useApp();
+  const { settings, setSetting, tr, language, now, showNotice } = useApp();
   const { profile } = useAuth();
-  const { openAccount } = useNav();
+  const { openAccount, push } = useNav();
+  const nextPlan = nextMeetup(settings.meetups, now);
   const local = settings.profile;
   const palette = chatPalette(local.avatarAccent);
   const team = TEAMS.find((entry) => entry.id === local.team) ?? TEAMS[3];
@@ -176,6 +179,23 @@ export function ProfileTab() {
         />
       </Card>
 
+      <SectionTitle>{tr('Community', 'コミュニティ')}</SectionTitle>
+      <Card>
+        <CommunityRow
+          label={tr('Trainer Network', 'トレーナーネットワーク')}
+          value={`${settings.social.friends.length} ${tr('saved', '人')}`}
+          onPress={() => push({ name: 'friends', key: `friends:${Date.now()}` })}
+        />
+        <CommunityRow
+          label={tr('Meetups', 'ミートアップ')}
+          value={nextPlan ? formatDate(nextPlan.startsAt, language) : tr('none planned', '予定なし')}
+          onPress={() => push({ name: 'meetups', key: `meetups:${Date.now()}` })}
+        />
+        <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+          {tr('Both stay on this device until you copy an invite.', 'どちらも招待をコピーするまで端末内に残ります。')}
+        </Text>
+      </Card>
+
       <SectionTitle>{tr('Team and favourite', 'チームとお気に入り')}</SectionTitle>
       <Card>
         <Text variant="caption" color={colors.muted}>{tr('TEAM', 'チーム')}</Text>
@@ -233,5 +253,26 @@ export function ProfileTab() {
         <Button label={tr('Open account dashboard', 'アカウントダッシュボードを開く')} onPress={openAccount} variant="secondary" />
       </Card>
     </>
+  );
+}
+
+function CommunityRow({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        minHeight: 44,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text variant="body" style={{ flex: 1 }}>{label}</Text>
+      <Text variant="small" color={colors.muted} numberOfLines={1}>{value}</Text>
+      <Text variant="heading" color={colors.faint}>›</Text>
+    </Pressable>
   );
 }

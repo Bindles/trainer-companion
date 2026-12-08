@@ -247,6 +247,26 @@ const PAGES: readonly PageDefinition[] = [
     keywords: 'event checklist tasks progress today イベント チェックリスト タスク 進捗',
     order: 19,
   },
+  {
+    id: 'page:friends',
+    kind: 'page',
+    en: 'Trainer Network',
+    ja: 'トレーナーネットワーク',
+    detailEn: 'Trainer card, raid circle and saved codes',
+    detailJa: 'トレーナーカード・レイド仲間・保存コード',
+    keywords: 'friends trainer code raid circle card 仲間 トレーナーコード フレンド',
+    order: 20,
+  },
+  {
+    id: 'page:meetups',
+    kind: 'page',
+    en: 'Meetups',
+    ja: 'ミートアップ',
+    detailEn: 'Plan local play, RSVP and invite the circle',
+    detailJa: '地域の集まりを計画・参加表明・招待',
+    keywords: 'meetup community event rsvp plan invite ミートアップ コミュニティ 参加',
+    order: 21,
+  },
 ];
 
 const TYPE_LABELS: Record<Language, Record<TypeName, string>> = {

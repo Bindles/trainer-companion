@@ -72,6 +72,10 @@ export function routePath(route: Route, tab?: TabKey): string {
       return '/tools/search';
     case 'eventChecklists':
       return '/tools/events';
+    case 'friends':
+      return '/friends';
+    case 'meetups':
+      return '/meetups';
     case 'raidHub':
       return route.code ? `/join/${encodeURIComponent(route.code)}` : '/raid-hub';
     default:
@@ -144,6 +148,12 @@ export function parsePath(pathname: string, key: (name: string) => string): Pars
   }
   if (path === '/tools/events') {
     return { tab: 'more', route: { name: 'eventChecklists', key: key('eventChecklists') } };
+  }
+  if (path === '/friends') {
+    return { tab: 'more', route: { name: 'friends', key: key('friends') } };
+  }
+  if (path === '/meetups') {
+    return { tab: 'more', route: { name: 'meetups', key: key('meetups') } };
   }
   if (path === '/raid-hub') {
     return { tab: 'raids', route: { name: 'raidHub', key: key('raidHub') } };

@@ -55,6 +55,10 @@ export function quickFindAction(
       return route('more', { name: 'pro', key: `pro:${stamp}` });
     case 'page:tools':
       return route('more', { name: 'tools', key: `tools:${stamp}` });
+    case 'page:friends':
+      return route('more', { name: 'friends', key: `friends:${stamp}` });
+    case 'page:meetups':
+      return route('more', { name: 'meetups', key: `meetups:${stamp}` });
     case 'page:catch-check':
       return route('more', { name: 'catchCheck', key: `catchCheck:${stamp}` });
     case 'page:hunt-board':

@@ -13,6 +13,7 @@ import { colors, spacing } from '../theme';
 import { scheduleReminder, cancelReminder } from '../platform/notifications';
 import { eventPhase, eventPhaseInk, eventPhaseLabel } from '../event-phase';
 import { useEventChecklists } from '../use-event-checklists';
+import { nextMeetup } from '../meetups';
 import {
   gettingStartedComplete,
   gettingStartedDoneCount,
@@ -26,6 +27,7 @@ import { openGettingStartedTarget } from '../onboarding/openTarget';
 export function TodayScreen() {
   const { bundle, today, box, parties, settings, setSetting, now, stale, staleReason, freshnessSeconds, tr, language, online, showNotice, refreshBundle } = useApp();
   const { summary: checklist } = useEventChecklists();
+  const nextPlan = nextMeetup(settings.meetups, now);
   const { profile } = useAuth();
   const nav = useNav();
   const { openScan, openBoss, openEvent, openAccount, openTab, push } = nav;
@@ -391,6 +393,25 @@ export function TodayScreen() {
           );
         })
       )}
+
+      {nextPlan ? (
+        <Card
+          onPress={() => openTab('more', { name: 'meetups', key: `meetups:${Date.now()}` })}
+          accessibilityLabel={`${tr('Next meetup', '次のミートアップ')}: ${nextPlan.title}`}
+          style={{ borderColor: colors.accent, borderWidth: 1.5 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Text variant="caption" color={colors.accent}>{tr('NEXT MEETUP', '次のミートアップ')}</Text>
+            <View style={{ flex: 1 }} />
+            <Text variant="caption" color={colors.faint}>{countdown(Math.max(0, Math.floor((nextPlan.startsAt - now) / 1000)), language)}</Text>
+          </View>
+          <Text variant="heading" numberOfLines={1}>{nextPlan.title}</Text>
+          <Text variant="small" color={colors.muted} numberOfLines={1}>{formatDate(nextPlan.startsAt, language)} · {nextPlan.place}</Text>
+          <Text variant="caption" color={colors.accent}>
+            {nextPlan.rsvp === 'yes' ? tr('YOU ARE GOING', '参加予定') : nextPlan.rsvp === 'maybe' ? tr('MAYBE', '未定') : tr('NOT GOING', '不参加')} · {tr('OPEN MEETUPS', 'ミートアップを開く')}
+          </Text>
+        </Card>
+      ) : null}
 
       <Card style={{ backgroundColor: colors.surfaceAlt }}>
         <Text variant="caption" color={colors.muted}>

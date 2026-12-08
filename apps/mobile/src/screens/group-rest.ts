@@ -19,3 +19,5 @@ export { HuntBoardScreen } from './tools/hunts';
 export { TradeShelfScreen } from './tools/trade';
 export { SearchBuilderScreen } from './tools/search';
 export { EventChecklistsScreen } from './tools/event-checklists';
+export { FriendsScreen } from './friends';
+export { MeetupsScreen } from './meetups';
