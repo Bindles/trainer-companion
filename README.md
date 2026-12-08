@@ -33,7 +33,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 402 engine/scanner/mobile tests
+npm test                 # builds the bundle, then 403 engine/scanner/mobile tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -473,7 +473,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- 402 offline tests across 56 files, including known CP values, OCR text/bar sampling,
+- 403 offline tests across 56 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
   machine), 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
@@ -536,11 +536,11 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 - Shell error boundary: a screen render error now shows a selectable message
   and a Try again reset instead of a blank page. The boundary itself was not
   triggered in the browser pass.
-- Field Kit and event checklists: 8 model tests and 14 Field Kit screen tests
+- Field Kit and event checklists: 8 model tests and 15 Field Kit screen tests
   cover auto-completed catches, Hunt Board hunts, manual checks, the 400-key
   cap, stale/offline status and backup stripping. The deployed preview rendered
   the checklist, kept a manual check across a reload, and matched Today's two
-  LIVE PAUSED / two UPCOMING statuses. Web JS stayed at 398.3/400 KiB gzip with
+  LIVE PAUSED / two UPCOMING statuses. Web JS stayed at 398.5/400 KiB gzip with
   9/9 budgets passing.
 - Bundle validation: every form/move/boss/event/cup reference resolves.
 - Mobile typecheck and Vite production build; admin typecheck and static export.

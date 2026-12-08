@@ -17,7 +17,7 @@ import {
 import { colors, spacing } from '../../theme';
 import { countdown, formatDate } from '../../format';
 import { checklistKey, toggleChecklistDone, type EventChecklist, type EventChecklistItem } from '../../event-checklist';
-import type { EventPhase } from '../../event-phase';
+import { eventPhaseLabel, type EventPhase } from '../../event-phase';
 import { useEventChecklists } from '../../use-event-checklists';
 
 type ChecklistFilter = 'all' | 'live' | 'upcoming';
@@ -72,7 +72,9 @@ export function EventChecklistsScreen() {
   const liveCount = checklists.filter((row) => row.status === 'live' || row.status === 'paused').length;
   const next = ordered.find((row) => row.status === 'upcoming');
   const nextSeconds = next ? Math.max(0, Math.floor((next.event.startsAt - now) / 1000)) : 0;
-  const allClear = summary.events > 0 && summary.complete === summary.events;
+  const trackable = checklists.filter((row) => row.status !== 'ended');
+  const cleared = trackable.filter((row) => row.total > 0 && row.done === row.total).length;
+  const allClear = trackable.length > 0 && cleared === trackable.length;
   const visible = ordered.filter((row) =>
     filter === 'all'
       ? true
@@ -88,14 +90,7 @@ export function EventChecklistsScreen() {
     setSetting('eventChecklistDone', next);
   };
 
-  const phaseName = (status: EventPhase) =>
-    status === 'live'
-      ? tr('LIVE', '開催中')
-      : status === 'paused'
-        ? tr('LIVE PAUSED', '開催表示を一時停止')
-        : status === 'upcoming'
-          ? tr('UPCOMING', '予定')
-          : tr('ENDED', '終了');
+  const phaseName = (status: EventPhase) => eventPhaseLabel(status, tr);
   const name = (row: EventChecklist) => (language === 'ja' ? row.event.nameJa : row.event.nameEn);
   const when = (row: EventChecklist) => {
     const seconds = Math.max(0, Math.floor(((row.status === 'upcoming' ? row.event.startsAt : row.event.endsAt) - now) / 1000));
@@ -113,7 +108,7 @@ export function EventChecklistsScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text variant="caption" color={colors.neonSoft}>{tr('EVENT COCKPIT', 'イベント管制')}</Text>
           <View style={{ flex: 1 }} />
-          <Text variant="caption" color={colors.nightMuted}>{summary.events} {summary.events === 1 ? tr('EVENT', '件') : tr('EVENTS', '件')}</Text>
+          <Text variant="caption" color={colors.nightMuted}>{trackable.length} {trackable.length === 1 ? tr('EVENT', '件') : tr('EVENTS', '件')}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md }}>
           <Text variant="display" color={colors.nightText} style={{ fontSize: 40, lineHeight: 42 }}>
@@ -124,7 +119,7 @@ export function EventChecklistsScreen() {
               {summary.done}/{summary.items} {tr('tasks done', '項目完了')}
             </Text>
             <Text variant="caption" color={colors.nightMuted} style={{ textTransform: 'none' }}>
-              {summary.complete} {tr('of', '／')} {summary.events} {tr('events cleared', 'イベント完了')}
+              {cleared} {tr('of', '／')} {trackable.length} {tr('events cleared', 'イベント完了')}
             </Text>
           </View>
         </View>

@@ -11,7 +11,7 @@ import { Button, Callout, Card, Chip, Divider, EmptyState, ProgressBar, Screen, 
 import { countdown, formatDate, formatDay, freshness } from '../format';
 import { colors, spacing } from '../theme';
 import { scheduleReminder, cancelReminder } from '../platform/notifications';
-import { eventPhase } from '../event-phase';
+import { eventPhase, eventPhaseInk, eventPhaseLabel } from '../event-phase';
 import { useEventChecklists } from '../use-event-checklists';
 import {
   gettingStartedComplete,
@@ -373,10 +373,8 @@ export function TodayScreen() {
           return (
             <Card key={event.id} onPress={() => openEvent(event.id)} accessibilityLabel={event.nameEn}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: phase === 'live' ? colors.accent : phase === 'paused' ? colors.warn : colors.faint }} />
-                <Text variant="caption" color={phase === 'live' ? colors.accent : phase === 'paused' ? colors.warn : colors.muted}>
-                  {phase === 'ended' ? tr('ENDED', '終了') : phase === 'upcoming' ? tr('UPCOMING', '予定') : phase === 'paused' ? tr('LIVE PAUSED', 'ライブ停止中') : tr('LIVE', '開催中')}
-                </Text>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: eventPhaseInk(phase) }} />
+                <Text variant="caption" color={eventPhaseInk(phase)}>{eventPhaseLabel(phase, tr)}</Text>
                 <View style={{ flex: 1 }} />
                 <Text variant="caption" color={colors.faint}>
                   {phase === 'live' ? countdown(endsInSeconds, language) : phase === 'upcoming' ? countdown(startsInSeconds, language) : formatDate(event.endsAt, language)}
@@ -482,10 +480,8 @@ function EventBody({
       ) : null}
       <Card>
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: phase === 'live' ? colors.accent : colors.warn }} />
-          <Text variant="caption" color={phase === 'live' ? colors.accent : colors.warn}>
-            {phase === 'ended' ? tr('ENDED', '終了') : phase === 'upcoming' ? tr('UPCOMING', '予定') : phase === 'paused' ? tr('LIVE PAUSED', 'ライブ停止中') : tr('LIVE NOW', '開催中')}
-          </Text>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: eventPhaseInk(phase) }} />
+          <Text variant="caption" color={eventPhaseInk(phase)}>{eventPhaseLabel(phase, tr)}</Text>
           <View style={{ flex: 1 }} />
           <Text variant="small" color={colors.muted}>
             {phase === 'paused' ? formatDate(event.startsAt, language) : phase === 'live' ? countdown(endsIn, language) : phase === 'upcoming' ? countdown(startsIn, language) : formatDate(event.endsAt, language)}

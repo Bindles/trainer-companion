@@ -319,6 +319,29 @@ describe('Field Kit screens', () => {
     expect(container?.textContent).toContain('LIVE PAUSED');
   });
 
+  it('celebrates a cleared board when every current event is complete', async () => {
+    const snover = bundle.forms.find((form) => form.dex === 459 && form.released && form.id === 'snover');
+    expect(snover).toBeTruthy();
+    const event = {
+      ...todayEvents[0]!.event,
+      featuredFormIds: [snover!.id],
+      featuredBossIds: [],
+      bonuses: [],
+    };
+    appState.current = context({
+      box: [owned({ formId: snover!.id })],
+      today: {
+        ...(appState.current?.today as Record<string, unknown>),
+        events: [{ ...todayEvents[0]!, event }],
+      },
+    });
+    await render(<EventChecklistsScreen />);
+
+    expect(container?.textContent).toContain('Every event cleared');
+    expect(container?.textContent).toContain('CLEARED');
+    expect(container?.textContent).toContain('1 of 1 events cleared');
+  });
+
   it('shares one checklist summary and pause state', async () => {
     appState.current = context({
       today: { ...(appState.current?.today as Record<string, unknown>), stale: true },
