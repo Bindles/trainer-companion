@@ -346,7 +346,11 @@ export function TodayScreen() {
                 {checklist.done}/{checklist.items} {tr('CHECKLISTS', 'チェックリスト')}
               </Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => openTab('raids')}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openTab('raids')}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
               <Text variant="caption" color={colors.accent}>
                 {tr('BOSS LIST', 'ボス一覧')}
               </Text>

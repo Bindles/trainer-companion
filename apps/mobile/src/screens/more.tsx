@@ -38,6 +38,7 @@ import { stopAutoCapture } from '../native/autoCapture';
 import { clearFailures, exportFailures, failureSummary, listFailures, type OcrFailureRecord } from '../ocr/failures';
 import { ProfileTab } from './more/profile';
 import { CustomizeTab } from './more/customize';
+import { useEventChecklists } from '../use-event-checklists';
 
 const WEATHERS = Object.keys(WEATHER_LABEL) as Weather[];
 type MoreSection = 'profile' | 'customize' | 'settings';
@@ -46,6 +47,7 @@ export function SettingsScreen() {
   const { settings, setSetting, setLanguage, tr, language, pro, bundle, entitlement, showNotice } = useApp();
   const { profile } = useAuth();
   const { push, openModal, openAccount, selectTab } = useNav();
+  const { summary: checklistSummary } = useEventChecklists();
   const [section, setSection] = useState<MoreSection>('profile');
   const notifications = settings.notifications;
 
@@ -122,7 +124,7 @@ export function SettingsScreen() {
         />
         <RowLink
           label={tr('Event Checklists', 'イベントチェックリスト')}
-          value={tr('local progress', '端末内の進捗')}
+          value={`${checklistSummary.done}/${checklistSummary.items} ${tr('done', '完了')}`}
           onPress={() => push({ name: 'eventChecklists', key: `eventChecklists:${Date.now()}` })}
         />
         <RowLink
