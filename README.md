@@ -33,7 +33,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 421 engine/scanner/mobile tests
+npm test                 # builds the bundle, then 422 engine/scanner/mobile tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -99,8 +99,9 @@ title, place, strict local date/time (rolled dates and malformed times are
 rejected), capacity, duration and an optional note; RSVP is Going / Maybe /
 Can't. It can schedule a 30-minute local notification, share a plain-text invite,
 and open a normal chat room with a three-option RSVP poll. A plan is editable in
-place; changing its time clears a pending reminder, and an existing room takes
-the new title/date/place in its name and topic. Upcoming and past plans are
+place; editing clears a pending reminder so it cannot fire with the old title,
+an existing room takes the new title/date/place in its name and topic, and its
+poll question follows the new title. Upcoming and past plans are
 separate, the board is capped at 30 sanitized plans, and the next plan appears
 on Today and in More → Profile → Community. Plans and RSVPs remain on the
 device; sharing an invite or opening a room is the explicit way to send them.
@@ -379,7 +380,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 420 KiB total app JS (408.6
+`npm run perf:budget` gates these numbers in CI: 420 KiB total app JS (408.8
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -395,8 +396,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup parses the shell and Today only — 214.3 KiB of
-the 408.6 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup parses the shell and Today only — 214.4 KiB of
+the 408.8 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (raids, chat, settings, account, data, scans, types, dex entry,
@@ -512,7 +513,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- 421 offline tests across 58 files, including known CP values, OCR text/bar sampling,
+- 422 offline tests across 58 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
   machine), 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
@@ -556,9 +557,9 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   errors. An Android `expo export` contained only the Hermes bundle and
   metadata, with no OCR, Tesseract or language-pack files, and the no-env web
   build opens Account directly on the local dashboard.
-- Native bundle gate: `npm run perf:native` exported Android **4,042,927-byte**
-  HBC / **2,930,354-byte** JS and iOS **4,030,735-byte** HBC /
-  **2,922,316-byte** JS, all under the raised 4.06/2.94 MB caps. A synthetic 13%
+- Native bundle gate: `npm run perf:native` exported Android **4,044,552-byte**
+  HBC / **2,930,977-byte** JS and iOS **4,032,629-byte** HBC /
+  **2,922,939-byte** JS, all under the raised 4.06/2.94 MB caps. A synthetic 13%
   increase in either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
   Japanese names, dex numbers, exact-over-prefix ordering, multi-word forms,
@@ -578,7 +579,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 - Shell error boundary: a screen render error now shows a selectable message
   and a Try again reset instead of a blank page. The boundary itself was not
   triggered in the browser pass.
-- Trainer Network, Meetups and the Team Up board: 18 model/screen tests (11
+- Trainer Network, Meetups and the Team Up board: 19 model/screen tests (12
   community and 7 screen tests) cover the circle cap/favourites/add, meetup
   parsing/RSVP/invite/edit validation, restore preservation, live board
   status/full/TTL and room-code relay validation. The browser pass at 390 px and
@@ -587,7 +588,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   it, marked it complete (the board row disappeared), withdrew a listing, and
   checked the Today next-meetup card, 44×44 chat action target, no nested
   controls and More rows, with no horizontal overflow. Web JS measured
-  408.6/420 KiB gzip with 9/9 budgets passing.
+  408.8/420 KiB gzip with 9/9 budgets passing.
 - Field Kit and event checklists: 8 model tests and 15 Field Kit screen tests
   cover auto-completed catches, Hunt Board hunts, manual checks, the 400-key
   cap, stale/offline status and backup stripping. The deployed preview rendered

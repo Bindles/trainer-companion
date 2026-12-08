@@ -28,7 +28,7 @@ const RSVPS: MeetupRsvp[] = ['yes', 'maybe', 'no'];
 
 export function meetupState(meetup: Meetup, now: number): 'upcoming' | 'live' | 'past' {
   if (meetup.startsAt > now) return 'upcoming';
-  return meetup.startsAt + meetup.durationMinutes * 60_000 > now ? 'live' : 'past';
+  return meetupEndsAt(meetup) > now ? 'live' : 'past';
 }
 
 export function meetupEndsAt(meetup: Meetup): number {

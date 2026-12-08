@@ -38,8 +38,9 @@ shows the message and a reset without touching the local repository.
 trainer card, a 100-trainer cap, search/team/favourite filters, inline editing
 and suggestions from recent raid hosts. `src/meetups.ts` and
 `screens/meetups.tsx` own local plans: strict date parsing, RSVP, in-place
-editing, a 30-minute reminder through `platform/notifications`, invite text and
-an ordinary chat room with an RSVP poll. `src/teamUp.ts` filters the Raid Hub
+editing (which clears the reminder and refreshes the room/poll title), a
+30-minute reminder through `platform/notifications`, invite text and an ordinary
+chat room with an RSVP poll. `src/teamUp.ts` filters the Raid Hub
 board to open, recent, joinable lobby cards, stamps a host card with its room
 code and resolves the live host card when this device has it.
 

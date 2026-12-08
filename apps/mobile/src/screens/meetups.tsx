@@ -53,7 +53,7 @@ function defaultDraft(): { date: string; time: string } {
 
 export function MeetupsScreen() {
   const { settings, setSetting, tr, language, now, showNotice } = useApp();
-  const { rooms, createRoom, selectRoom, updateRoom } = useChat();
+  const { rooms, messages, createRoom, selectRoom, updateRoom, updateCard } = useChat();
   const { back, selectTab } = useNav();
   const meetups = settings.meetups;
   const next = nextMeetup(meetups, now);
@@ -126,7 +126,7 @@ export function MeetupsScreen() {
       return;
     }
     if (existing) {
-      const reminderCleared = Boolean(existing.reminderAt) && existing.startsAt !== startsAt;
+      const reminderCleared = Boolean(existing.reminderAt);
       if (reminderCleared) await cancelReminder(`meetup:${existing.id}`);
       setSetting(
         'meetups',
@@ -146,10 +146,24 @@ export function MeetupsScreen() {
           name: `Meetup · ${cleanTitle}`,
           topic: `${formatDate(startsAt, language)} · ${cleanPlace}`,
         });
+        const poll = messages
+          .filter(
+            (message) =>
+              message.roomId === room.id &&
+              message.deletedAt === null &&
+              message.card?.kind === 'poll',
+          )
+          .sort((a, b) => b.createdAt - a.createdAt)[0];
+        if (poll?.card?.kind === 'poll') {
+          await updateCard(poll, {
+            ...poll.card,
+            question: tr(`Coming to ${cleanTitle}?`, `${cleanTitle}に参加しますか？`),
+          });
+        }
       }
       showNotice(
         reminderCleared
-          ? tr('Meetup updated. The reminder was cleared because the time changed.', 'ミートアップを更新しました。時刻が変わったためリマインダーは解除されました。')
+          ? tr('Meetup updated. The reminder was cleared because the plan changed.', 'ミートアップを更新しました。予定が変わったためリマインダーは解除されました。')
           : tr('Meetup updated.', 'ミートアップを更新しました。'),
         reminderCleared ? 'info' : 'success',
       );

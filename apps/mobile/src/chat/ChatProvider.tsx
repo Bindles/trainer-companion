@@ -75,6 +75,8 @@ interface ChatContextValue {
     options?: { select?: boolean; name?: string; topic?: string; kind?: ChatRoomKind },
   ) => Promise<ChatRoom | null>;
   editMessage: (id: string, body: string) => Promise<void>;
+  /** Replace a card's payload, e.g. a meetup poll question after the plan changes. */
+  updateCard: (message: ChatMessage, card: ChatCard) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
   togglePin: (message: ChatMessage) => Promise<void>;
   react: (message: ChatMessage, emoji: string) => Promise<void>;
@@ -563,7 +565,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const updateRoom = useCallback(
     async (room: ChatRoom, patch: Partial<ChatRoom>) => {
-      await saveChatRoom({ ...room, ...patch, updatedAt: Date.now() });
+      const next = { ...room, ...patch, updatedAt: Date.now() };
+      await saveChatRoom(next);
+      // Room title/topic changes (a meetup edit) should not stay on one device.
+      // relayRoom strips local read/pin/mute state before it leaves.
+      relayRef.current?.send({ type: 'room', room: relayRoom(next) });
     },
     [saveChatRoom],
   );
@@ -584,6 +590,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const trimmed = body.trim();
       if (!trimmed) return;
       await updateMessage(message, { body: trimmed.slice(0, 1200), editedAt: Date.now() });
+    },
+    [identity.id, updateMessage],
+  );
+
+  const updateCard = useCallback(
+    async (message: ChatMessage, card: ChatCard) => {
+      if (message.authorId !== identity.id) return;
+      await updateMessage(message, { card, editedAt: Date.now() });
     },
     [identity.id, updateMessage],
   );
@@ -750,6 +764,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     sendMessage,
     postToRoom,
     editMessage,
+    updateCard,
     deleteMessage,
     togglePin,
     react,

@@ -37,8 +37,6 @@ export interface RaidCard {
   trainerCode?: string | null;
   /** The host room's code, used by the public Team Up board. */
   roomCode?: string | null;
-  /** The host room's local ID, so a listing can resolve live join/status state even when the room ID is random. */
-  hostRoomId?: string | null;
   remote?: boolean;
   /** Names and ready state for the people in the lobby. */
   members?: RaidMember[];

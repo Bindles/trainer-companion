@@ -16,6 +16,7 @@ import { chatPalette } from '../../chat/palette';
 import { chatStatusCopy, useChat } from '../../chat/ChatProvider';
 import { useApp } from '../../store';
 import { copyText } from '../../platform/clipboard';
+import { makeFriendEntry, withFriendEntry } from '../../friends';
 import { confirmAction } from '../../platform/confirm';
 import { Button, Chip, Input, Text } from '../../components/ui';
 import { colors, radius, spacing } from '../../theme';
@@ -131,28 +132,18 @@ export function ChatRoomView() {
       if (message.card?.kind !== 'raid') return;
       const code = (message.card.trainerCode ?? '').replace(/\D/g, '');
       const name = (message.card.hostName ?? '').trim() || tr('Raid host', 'レイドホスト');
-      if (code.length !== 12) {
+      const friend = makeFriendEntry({ name, trainerCode: code, lastRoomId: room?.id ?? null });
+      if (!friend) {
         showNotice(tr('This card has no host trainer code yet.', 'このカードにはまだホストのトレーナーコードがありません。'), 'warning');
         return;
       }
-      if (settings.social.friends.some((friend) => friend.trainerCode === code)) {
+      if (settings.social.friends.some((existing) => existing.trainerCode === friend.trainerCode)) {
         showNotice(tr('Already in your raid circle.', 'すでにレイド仲間にいます。'), 'info');
         return;
       }
       setSetting('social', {
         ...settings.social,
-        friends: [
-          {
-            id: `friend:${code}`,
-            name,
-            trainerCode: code,
-            team: 'none' as const,
-            note: '',
-            addedAt: Date.now(),
-            lastRoomId: room?.id ?? null,
-          },
-          ...settings.social.friends,
-        ].slice(0, 100),
+        friends: withFriendEntry(settings.social.friends, friend),
       });
       void copyText(code);
       showNotice(

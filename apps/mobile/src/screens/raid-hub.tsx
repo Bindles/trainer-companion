@@ -227,10 +227,7 @@ export function RaidHubScreen() {
         const board = await ensureBoard();
         listed = Boolean(
           board &&
-              (await postToRoom(board, {
-                body: '',
-                card: teamUpCard(card, room.inviteCode, room.id),
-              })),
+              (await postToRoom(board, { body: '', card: teamUpCard(card, room.inviteCode) })),
         );
       }
       setHosted({ ...lobby, listed });
@@ -261,19 +258,20 @@ export function RaidHubScreen() {
     if (!hosted || !boardRoom) return;
     setBusy(true);
     try {
-      const listing = messages
+      const listings = messages
         .filter(
           (message) =>
             message.roomId === boardRoom.id &&
             message.deletedAt === null &&
             message.card?.kind === 'raid' &&
             (message.card.roomCode ?? '').toUpperCase() === hosted.room.inviteCode,
-        )
-        .sort((a, b) => b.createdAt - a.createdAt)[0];
-      if (listing) await deleteMessage(listing.id);
+        );
+      // Every republish is a new message. Remove them all, or an older copy
+      // reappears as soon as the newest one is tombstoned.
+      for (const listing of listings) await deleteMessage(listing.id);
       setHosted((current) => (current ? { ...current, listed: false } : current));
       showNotice(
-        listing
+        listings.length > 0
           ? tr('Lobby removed from the Team Up board.', 'Team Upボードからロビーを削除しました。')
           : tr('That listing was already gone.', 'その掲載はすでにありません。'),
         'info',

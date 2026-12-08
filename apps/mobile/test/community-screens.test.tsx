@@ -211,13 +211,23 @@ describe('Meetups screen', () => {
       },
     ];
     const updateRoom = vi.fn(async () => undefined);
+    const updateCard = vi.fn(async () => undefined);
+    const poll = {
+      id: 'poll:one',
+      roomId: 'room:one',
+      createdAt: NOW,
+      deletedAt: null,
+      authorId: 'local',
+      card: { kind: 'poll', question: 'Coming to Saturday Safari?', options: [] },
+    };
     appState.current = context({ settings });
     chatState.current = {
-      messages: [],
+      messages: [poll],
       rooms: [{ id: 'room:one', inviteCode: 'ABC123' }],
       selectRoom: vi.fn(),
       createRoom: vi.fn(async () => null),
       updateRoom,
+      updateCard,
       postToRoom: vi.fn(async () => null),
     };
     await render(<MeetupsScreen />);
@@ -245,5 +255,9 @@ describe('Meetups screen', () => {
       ],
     );
     expect(updateRoom).toHaveBeenCalled();
+    expect(updateCard).toHaveBeenCalledWith(
+      poll,
+      expect.objectContaining({ question: 'Coming to Sunday Safari?' }),
+    );
   });
 });

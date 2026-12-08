@@ -4,7 +4,7 @@ import { useApp } from '../store';
 import { useChat } from '../chat/ChatProvider';
 import { useNav } from '../navigation';
 import type { FriendEntry, TeamId } from '../settings';
-import { formatTrainerCode, TEAM_INFO, teamInfo, trainerCardText } from '../friends';
+import { formatTrainerCode, makeFriendEntry, TEAM_INFO, teamInfo, trainerCardText, withFriendEntry } from '../friends';
 import { ChatAvatar } from './chat/parts';
 import {
   Button,
@@ -88,30 +88,23 @@ export function FriendsScreen() {
   const saveFriends = (next: FriendEntry[]) => setSetting('social', { ...settings.social, friends: next });
 
   const add = (entry: { name: string; code: string; team: TeamId; note: string; roomId?: string | null }) => {
-    const trainerCode = normalizeCode(entry.code);
-    const trainerName = entry.name.trim().slice(0, 28);
-    if (trainerCode.length !== 12 || !trainerName) {
+    const friend = makeFriendEntry({
+      name: entry.name,
+      trainerCode: entry.code,
+      team: entry.team,
+      note: entry.note,
+      lastRoomId: entry.roomId,
+    });
+    if (!friend) {
       showNotice(tr('A name and a 12-digit trainer code are needed.', '名前と12桁のトレーナーコードが必要です。'), 'warning');
       return false;
     }
-    if (friends.some((friend) => friend.trainerCode === trainerCode)) {
+    if (friends.some((existing) => existing.trainerCode === friend.trainerCode)) {
       showNotice(tr('That trainer is already in your circle.', 'そのトレーナーはすでにレイド仲間にいます。'), 'info');
       return false;
     }
-    saveFriends([
-      {
-        id: `friend:${trainerCode}`,
-        name: trainerName,
-        trainerCode,
-        team: entry.team,
-        note: entry.note.trim().slice(0, 60),
-        addedAt: Date.now(),
-        lastRoomId: entry.roomId ?? null,
-        favorite: false,
-      },
-      ...friends,
-    ].slice(0, 100));
-    showNotice(tr(`${trainerName} added to your circle.`, `${trainerName}をレイド仲間に追加しました。`), 'success');
+    saveFriends(withFriendEntry(friends, friend));
+    showNotice(tr(`${friend.name} added to your circle.`, `${friend.name}をレイド仲間に追加しました。`), 'success');
     return true;
   };
 

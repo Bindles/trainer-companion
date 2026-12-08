@@ -15,12 +15,8 @@ export interface TeamUpLobby {
 }
 
 /** Publishing never mutates the card the host's room already shows. */
-export function teamUpCard(card: RaidCard, roomCode: string, hostRoomId?: string | null): RaidCard {
-  return {
-    ...card,
-    roomCode: roomCode.toUpperCase().slice(0, 12),
-    ...(hostRoomId ? { hostRoomId } : {}),
-  };
+export function teamUpCard(card: RaidCard, roomCode: string): RaidCard {
+  return { ...card, roomCode: roomCode.toUpperCase().slice(0, 12) };
 }
 
 /**
@@ -60,13 +56,15 @@ export function openTeamUpLobbies(
     if (message.card?.kind !== 'raid') continue;
     const roomCode = (message.card.roomCode ?? '').toUpperCase();
     if (roomCode.length !== 6 || seen.has(roomCode)) continue;
+    // The newest listing for a room decides; an older open copy must not
+    // resurrect after the newest copy is full, started or expired.
+    seen.add(roomCode);
     if (now - message.createdAt > TEAM_UP_TTL_MS) continue;
-    const live = liveCards.get(message.card.hostRoomId ?? roomIdForCode(roomCode))?.card;
+    const live = liveCards.get(roomIdForCode(roomCode))?.card;
     const card = live?.kind === 'raid' ? live : message.card;
     if (raidStatusOf(card) !== 'open') continue;
     if (card.startsAt + 30 * 60_000 < now) continue;
     if (raidMembers(card).length >= card.slots) continue;
-    seen.add(roomCode);
     lobbies.push({ card, roomCode, messageId: message.id, createdAt: message.createdAt });
     if (lobbies.length >= limit) break;
   }
