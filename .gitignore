@@ -16,3 +16,5 @@ apps/admin/public/meta.json
 apps/admin/public/bundle.v1.json
 apps/mobile/ios/
 apps/mobile/android/
+
+apps/mobile/deploy/worker.js

@@ -30,3 +30,5 @@ jobs:
       # Fresh-install browser checks against the same build: onboarding, Quick
       # Find, tab URLs, an invalid invite and no horizontal scroll at 320 px.
       - run: npm run e2e
+      # Two real tabs: stale-write rejection, fallback ownership and recovery.
+      - run: npm run e2e:tabs

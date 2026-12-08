@@ -38,6 +38,17 @@ export interface RepositorySnapshot extends PortableSnapshot {
   chat: ChatState;
 }
 
+export interface RepositoryOptions {
+  /** Called after this repository reloads a newer snapshot following a stale write. */
+  onExternalChange?: (snapshot: RepositorySnapshot) => void;
+  /** A dirty fallback could not be applied automatically and is still stored. */
+  onFallbackConflict?: (count: number) => void;
+  /** This save lost a revision race; the edit was not applied. */
+  onStaleWrite?: (error: Error) => void;
+  /** Both the primary store and its emergency fallback rejected a write. */
+  onStorageFailure?: (error: Error) => void;
+}
+
 export interface CatalogCounts {
   forms: number;
   moves: number;
@@ -49,7 +60,7 @@ export interface CatalogCounts {
 }
 
 export interface Repository {
-  readonly kind: 'sqlite' | 'memory';
+  readonly kind: 'sqlite' | 'indexeddb' | 'memory';
   load(): Promise<RepositorySnapshot>;
   savePokemon(mon: OwnedPokemon): Promise<void>;
   savePokemonMany(mons: OwnedPokemon[]): Promise<void>;
@@ -74,6 +85,8 @@ export interface Repository {
    */
   replacePortable(build: (current: PortableSnapshot) => PortableSnapshot): Promise<PortableSnapshot>;
   exportSnapshot(): Promise<RepositorySnapshot>;
+  /** Retry the pending in-memory snapshot after a write failure. */
+  retry?(): Promise<boolean>;
   catalogCounts(): Promise<CatalogCounts>;
   sizeBytes(): Promise<number>;
   close(): Promise<void>;

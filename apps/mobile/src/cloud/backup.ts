@@ -363,12 +363,21 @@ export function summarizeCloudBackup(data: CloudBackupData): CloudBackupSummary 
  * never the local raid circle.
  */
 export function portableCloudSettings(settings: Settings): Settings {
-  const portable = mergeSettings({ ...settings, social: { friends: [] } });
+  const portable = mergeSettings({
+    ...settings,
+    social: { friends: [] },
+    hunts: [],
+    eventChecklistDone: [],
+  });
   return {
     ...portable,
     // localId identifies this device's chat identity. It is not portable and is
     // always kept from the restoring device, so the payload carries no value.
     profile: { ...portable.profile, localId: '' },
+    // Hunt targets are a local wishlist; a restore must not merge someone else's
+    // list into this device.
+    hunts: [],
+    eventChecklistDone: [],
   };
 }
 
@@ -505,6 +514,8 @@ export function backupToPortableSnapshot(
         localId: current.settings.profile.localId,
       },
       social: { friends: current.settings.social?.friends ?? [] },
+      hunts: current.settings.hunts ?? [],
+      eventChecklistDone: current.settings.eventChecklistDone ?? [],
     }),
   };
 }

@@ -42,6 +42,11 @@ describe('quickFindAction', () => {
       tab: 'battle',
       route: { name: 'types', key: 'types:7' },
     });
+    expect(quickFindAction({ id: 'page:event-checklists', kind: 'page' }, 7)).toEqual({
+      type: 'route',
+      tab: 'more',
+      route: { name: 'eventChecklists', key: 'eventChecklists:7' },
+    });
   });
 
   it('maps the action and the optional account dashboard', () => {

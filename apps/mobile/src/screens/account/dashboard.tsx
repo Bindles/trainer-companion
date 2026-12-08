@@ -29,11 +29,11 @@ export function Dashboard() {
     showNotice,
   } = useApp();
   const { back, push, openScan, selectTab } = useNav();
-  const { configured, profile, signOut, exitPreview, error, clearError } = useAuth();
+  const { configured, profile, signOut, exitPreview, error, clearError, method } = useAuth();
   const person = profile ?? DEMO_PROFILE;
   const isPreview = !profile;
   const [busy, setBusy] = useState(false);
-  const errorCopy = error ? authErrorCopy(error.code, tr) : null;
+  const errorCopy = error ? authErrorCopy(error.code, tr, method) : null;
 
   useEffect(() => {
     void refreshStorage();
@@ -342,20 +342,27 @@ export function Dashboard() {
       <Card>
         <AccountRow label={tr('Sign-in', 'サインイン')} value={isPreview ? tr('Preview', 'プレビュー') : providerLabel(person.provider)} />
         <AccountRow label={tr('Email', 'メール')} value={person.email ?? tr('Not added', '未追加')} />
-        <AccountRow
-          label={tr('Member since', '登録日')}
-          value={person.createdAt ? formatDate(person.createdAt, language) : tr('Preview session', 'プレビューセッション')}
-        />
+        {method === 'freebuff' ? null : (
+          <AccountRow
+            label={tr('Member since', '登録日')}
+            value={person.createdAt ? formatDate(person.createdAt, language) : tr('Preview session', 'プレビューセッション')}
+          />
+        )}
         <AccountRow
           label={tr('Last sign-in', '最終サインイン')}
           value={person.lastSignInAt ? formatDate(person.lastSignInAt, language) : '—'}
         />
         <AccountRow label={tr('Data location', 'データの場所')} value={tr('This device', 'この端末')} />
         <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-          {tr(
-            'Signing in links an identity. No collection data is uploaded unless you explicitly save a cloud backup; the dashboard is computed from this device.',
-            'サインインは身元の連携です。クラウドバックアップを明示的に保存しない限り、コレクションのデータはアップロードされません。ダッシュボードは端末内で計算されます。',
-          )}
+          {method === 'freebuff'
+            ? tr(
+                'Signing in links a Freebuff identity. Your collection and dashboard stay on this device; this build does not upload collection data.',
+                'サインインはFreebuffの身元連携です。コレクションとダッシュボードはこの端末に残り、このビルドはコレクションをアップロードしません。',
+              )
+            : tr(
+                'Signing in links an identity. No collection data is uploaded unless you explicitly save a cloud backup; the dashboard is computed from this device.',
+                'サインインは身元の連携です。クラウドバックアップを明示的に保存しない限り、コレクションのデータはアップロードされません。ダッシュボードは端末内で計算されます。',
+              )}
         </Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
           <Button
@@ -372,7 +379,7 @@ export function Dashboard() {
             <Button label={tr('Sign out', 'サインアウト')} onPress={() => void doSignOut()} variant="secondary" loading={busy} style={{ flex: 1 }} />
           )}
         </View>
-        {!isPreview ? (
+        {!isPreview && method !== 'freebuff' ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tr('Sign out on every device', 'すべての端末からサインアウト')}
@@ -399,7 +406,9 @@ export function Dashboard() {
         ) : null}
       </Card>
 
-      <CloudBackupCard />
+      {/* Freebuff is identity-only in this build; do not offer a Supabase
+          backup card that can never be configured here. */}
+      {method === 'freebuff' ? null : <CloudBackupCard />}
 
       <SectionTitle>{tr('Quick actions', 'クイックアクション')}</SectionTitle>
       <View style={styles.quickGrid}>

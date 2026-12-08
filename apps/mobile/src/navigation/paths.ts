@@ -60,6 +60,18 @@ export function routePath(route: Route, tab?: TabKey): string {
       return '/data';
     case 'pro':
       return '/pro';
+    case 'tools':
+      return '/tools';
+    case 'catchCheck':
+      return '/tools/catch';
+    case 'huntBoard':
+      return '/tools/hunts';
+    case 'tradeShelf':
+      return '/tools/trade';
+    case 'searchBuilder':
+      return '/tools/search';
+    case 'eventChecklists':
+      return '/tools/events';
     case 'raidHub':
       return route.code ? `/join/${encodeURIComponent(route.code)}` : '/raid-hub';
     default:
@@ -117,6 +129,22 @@ export function parsePath(pathname: string, key: (name: string) => string): Pars
 
   if (path === '/data') return { tab: 'more', route: { name: 'data', key: key('data') } };
   if (path === '/pro') return { tab: 'more', route: { name: 'pro', key: key('pro') } };
+  if (path === '/tools') return { tab: 'more', route: { name: 'tools', key: key('tools') } };
+  if (path === '/tools/catch') {
+    return { tab: 'more', route: { name: 'catchCheck', key: key('catchCheck') } };
+  }
+  if (path === '/tools/hunts') {
+    return { tab: 'more', route: { name: 'huntBoard', key: key('huntBoard') } };
+  }
+  if (path === '/tools/trade') {
+    return { tab: 'more', route: { name: 'tradeShelf', key: key('tradeShelf') } };
+  }
+  if (path === '/tools/search') {
+    return { tab: 'more', route: { name: 'searchBuilder', key: key('searchBuilder') } };
+  }
+  if (path === '/tools/events') {
+    return { tab: 'more', route: { name: 'eventChecklists', key: key('eventChecklists') } };
+  }
   if (path === '/raid-hub') {
     return { tab: 'raids', route: { name: 'raidHub', key: key('raidHub') } };
   }

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Switch, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, RefreshControl, ScrollView, Switch, View } from 'react-native';
 import { WEATHER_BOOSTED_TYPES, type GameEvent } from '@pt/engine';
 import { useApp } from '../store';
 import { useAuth } from '../auth/AuthProvider';
@@ -11,6 +11,8 @@ import { Button, Callout, Card, Chip, Divider, EmptyState, ProgressBar, Screen, 
 import { countdown, formatDate, formatDay, freshness } from '../format';
 import { colors, spacing } from '../theme';
 import { scheduleReminder, cancelReminder } from '../platform/notifications';
+import { eventPhase } from '../event-phase';
+import { useEventChecklists } from '../use-event-checklists';
 import {
   gettingStartedComplete,
   gettingStartedDoneCount,
@@ -23,10 +25,30 @@ import { openGettingStartedTarget } from '../onboarding/openTarget';
 
 export function TodayScreen() {
   const { bundle, today, box, parties, settings, setSetting, now, stale, staleReason, freshnessSeconds, tr, language, online, showNotice, refreshBundle } = useApp();
+  const { summary: checklist } = useEventChecklists();
   const { profile } = useAuth();
   const nav = useNav();
   const { openScan, openBoss, openEvent, openAccount, openTab, push } = nav;
   const [refreshing, setRefreshing] = useState(false);
+  // On the web, paint the top of Today first and let the event/privacy cards
+  // arrive on the next idle turn. The app-ready marker is after the first
+  // commit, so this is the difference between a fast screen and a long first
+  // render on a slow phone. Native keeps the full screen eagerly.
+  const [showRest, setShowRest] = useState(Platform.OS !== 'web');
+
+  useEffect(() => {
+    if (showRest || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const idle = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    if (typeof idle.requestIdleCallback === 'function') {
+      const handle = idle.requestIdleCallback(() => setShowRest(true), { timeout: 800 });
+      return () => idle.cancelIdleCallback?.(handle);
+    }
+    const timer = window.setTimeout(() => setShowRest(true), 50);
+    return () => window.clearTimeout(timer);
+  }, [showRest]);
 
   const suggestions = today.suggestions.slice(0, 3);
   const weather = settings.weather;
@@ -309,13 +331,27 @@ export function TodayScreen() {
         </ScrollView>
       )}
 
+      {showRest ? (
+        <>
       <SectionTitle
         action={
-          <Pressable accessibilityRole="button" onPress={() => openTab('raids')}>
-            <Text variant="caption" color={colors.accent}>
-              {tr('BOSS LIST', 'ボス一覧')}
-            </Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${tr('Event checklists', 'イベントチェックリスト')} ${checklist.done}/${checklist.items}`}
+              onPress={() => push({ name: 'eventChecklists', key: `eventChecklists:${Date.now()}` })}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="caption" color={colors.accent}>
+                {checklist.done}/{checklist.items} {tr('CHECKLISTS', 'チェックリスト')}
+              </Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => openTab('raids')}>
+              <Text variant="caption" color={colors.accent}>
+                {tr('BOSS LIST', 'ボス一覧')}
+              </Text>
+            </Pressable>
+          </View>
         }
       >
         {tr('Events', 'イベント')}
@@ -328,27 +364,30 @@ export function TodayScreen() {
           </Text>
         </Card>
       ) : (
-        today.events.slice(0, 4).map(({ event, live, endsInSeconds, startsInSeconds }) => (
-          <Card key={event.id} onPress={() => openEvent(event.id)} accessibilityLabel={event.nameEn}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: live ? colors.accent : colors.faint }} />
-              <Text variant="caption" color={live ? colors.accent : colors.muted}>
-                {stale ? tr('LIVE PAUSED', 'ライブ停止中') : live ? tr('LIVE', '開催中') : event.startsAt > now ? tr('UPCOMING', '予定') : tr('ENDED', '終了')}
+        today.events.slice(0, 4).map(({ event, endsInSeconds, startsInSeconds }) => {
+          const phase = eventPhase(event, now, stale || !online);
+          return (
+            <Card key={event.id} onPress={() => openEvent(event.id)} accessibilityLabel={event.nameEn}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: phase === 'live' ? colors.accent : phase === 'paused' ? colors.warn : colors.faint }} />
+                <Text variant="caption" color={phase === 'live' ? colors.accent : phase === 'paused' ? colors.warn : colors.muted}>
+                  {phase === 'ended' ? tr('ENDED', '終了') : phase === 'upcoming' ? tr('UPCOMING', '予定') : phase === 'paused' ? tr('LIVE PAUSED', 'ライブ停止中') : tr('LIVE', '開催中')}
+                </Text>
+                <View style={{ flex: 1 }} />
+                <Text variant="caption" color={colors.faint}>
+                  {phase === 'live' ? countdown(endsInSeconds, language) : phase === 'upcoming' ? countdown(startsInSeconds, language) : formatDate(event.endsAt, language)}
+                </Text>
+              </View>
+              <Text variant="heading">{language === 'ja' ? event.nameJa : event.nameEn}</Text>
+              <Text variant="small" color={colors.muted} numberOfLines={2}>
+                {event.bonuses.slice(0, 2).join(' · ')}
               </Text>
-              <View style={{ flex: 1 }} />
-              <Text variant="caption" color={colors.faint}>
-                {stale ? formatDate(event.endsAt, language) : live ? countdown(endsInSeconds, language) : event.startsAt > now ? countdown(startsInSeconds, language) : formatDate(event.endsAt, language)}
+              <Text variant="small" color={colors.muted}>
+                {formatDate(event.startsAt, language)} — {formatDate(event.endsAt, language)}
               </Text>
-            </View>
-            <Text variant="heading">{language === 'ja' ? event.nameJa : event.nameEn}</Text>
-            <Text variant="small" color={colors.muted} numberOfLines={2}>
-              {event.bonuses.slice(0, 2).join(' · ')}
-            </Text>
-            <Text variant="small" color={colors.muted}>
-              {formatDate(event.startsAt, language)} — {formatDate(event.endsAt, language)}
-            </Text>
-          </Card>
-        ))
+            </Card>
+          );
+        })
       )}
 
       <Card style={{ backgroundColor: colors.surfaceAlt }}>
@@ -359,6 +398,8 @@ export function TodayScreen() {
           {tr('Your collection never leaves this device unless you export it. No account is needed for anything on this screen.', 'エクスポートしない限り、コレクションが端末外に出ることはありません。この画面の機能にアカウントは不要です。')}
         </Text>
       </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }
@@ -390,9 +431,9 @@ function EventBody({
   reminder: boolean;
   setReminder: (value: boolean) => void;
 }) {
-  const { bundle, forms, box, tr, language, now, stale, staleReason } = useApp();
+  const { bundle, forms, box, tr, language, now, online, stale, staleReason } = useApp();
   const { back, openBoss } = useNav();
-  const live = !stale && event.startsAt <= now && event.endsAt >= now;
+  const phase = eventPhase(event, now, stale || !online);
   const startsIn = Math.max(0, Math.floor((event.startsAt - now) / 1000));
   const endsIn = Math.max(0, Math.floor((event.endsAt - now) / 1000));
   const sample = bundle.meta.sampleRotation === true;
@@ -428,7 +469,7 @@ function EventBody({
   };
 
   return (
-    <Screen title={language === 'ja' ? event.nameJa : event.nameEn} subtitle={stale ? tr('Live paused', 'ライブ停止中') : live ? tr('Live now', '開催中') : event.startsAt > now ? countdown(startsIn, language) : tr('Ended', '終了')} onBack={back}>
+    <Screen title={language === 'ja' ? event.nameJa : event.nameEn} subtitle={phase === 'paused' ? tr('Live paused', 'ライブ停止中') : phase === 'live' ? tr('Live now', '開催中') : phase === 'upcoming' ? countdown(startsIn, language) : tr('Ended', '終了')} onBack={back}>
       <StaleBanner reason={staleReason} />
       {sample ? (
         <Callout tone="info" title={tr('Sample rotation', 'サンプルローテーション')}>
@@ -437,13 +478,13 @@ function EventBody({
       ) : null}
       <Card>
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: live ? colors.accent : colors.warn }} />
-          <Text variant="caption" color={live ? colors.accent : colors.warn}>
-            {stale ? tr('LIVE PAUSED', 'ライブ停止中') : live ? tr('LIVE NOW', '開催中') : event.startsAt > now ? tr('UPCOMING', '予定') : tr('ENDED', '終了')}
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: phase === 'live' ? colors.accent : colors.warn }} />
+          <Text variant="caption" color={phase === 'live' ? colors.accent : colors.warn}>
+            {phase === 'ended' ? tr('ENDED', '終了') : phase === 'upcoming' ? tr('UPCOMING', '予定') : phase === 'paused' ? tr('LIVE PAUSED', 'ライブ停止中') : tr('LIVE NOW', '開催中')}
           </Text>
           <View style={{ flex: 1 }} />
           <Text variant="small" color={colors.muted}>
-            {stale ? formatDate(event.startsAt, language) : live ? countdown(endsIn, language) : countdown(startsIn, language)}
+            {phase === 'paused' ? formatDate(event.startsAt, language) : phase === 'live' ? countdown(endsIn, language) : phase === 'upcoming' ? countdown(startsIn, language) : formatDate(event.endsAt, language)}
           </Text>
         </View>
         <Text variant="body">{formatDate(event.startsAt, language)} — {formatDate(event.endsAt, language)}</Text>

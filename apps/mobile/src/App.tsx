@@ -1,15 +1,19 @@
-import React, { Suspense, useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, StatusBar, StyleSheet, View } from 'react-native';
 import { AppProvider, useApp } from './store';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { accountProfilePatch, shouldSeedAccountProfile } from './auth/helpers';
 import { NavProvider, useNav, type Route, type TabKey } from './navigation';
-import { Button, NoticeBar, Screen, Text } from './components/ui';
+import { Button, Card, NoticeBar, Screen, Text } from './components/ui';
 import { AppErrorBoundary } from './components/error-boundary';
 import { colors, spacing } from './theme';
 import { parsePath } from './navigation/paths';
 import { ChatProvider, useChat } from './chat/ChatProvider';
 import { unreadTotal as sumUnread } from './chat/flows';
+import { downloadText } from './platform/download';
+import { copyText } from './platform/clipboard';
+import { shareText } from './platform/share';
+import type { StorageFailure } from './store';
 // Today is the first screen: keep it in the startup chunk so the default route
 // does not wait on a second request.
 import { EventScreen, TodayScreen } from './screens/today';
@@ -24,19 +28,25 @@ import {
   ChatScreen,
   CupCandidateScreen,
   CupsScreen,
+  CatchCheckScreen,
+  FieldKitScreen,
+  HuntBoardScreen,
   DataScreen,
   DexEntryScreen,
   DexScreen,
+  EventChecklistsScreen,
   InboundPartyModal,
   OnboardingModal,
   PokemonScreen,
   ProScreen,
   QuickFindModal,
   RaidHubScreen,
+  SearchBuilderScreen,
   SavedPartiesScreen,
   ScanModal,
   ScanVaultScreen,
   SettingsScreen,
+  TradeShelfScreen,
   TrashScreen,
   TriageScreen,
   TypeLabScreen,
@@ -92,6 +102,18 @@ function RouteView({ route }: { route: Route }) {
       return <DataScreen />;
     case 'pro':
       return <ProScreen />;
+    case 'tools':
+      return <FieldKitScreen />;
+    case 'catchCheck':
+      return <CatchCheckScreen />;
+    case 'huntBoard':
+      return <HuntBoardScreen />;
+    case 'tradeShelf':
+      return <TradeShelfScreen />;
+    case 'searchBuilder':
+      return <SearchBuilderScreen />;
+    case 'eventChecklists':
+      return <EventChecklistsScreen />;
   }
 }
 
@@ -173,21 +195,170 @@ function handleDeepLink(url: string, nav: ReturnType<typeof useNav>) {
   else nav.selectTab(parsed.tab);
 }
 
+function StorageRecoveryScreen({
+  failure,
+  error,
+  retry,
+  getRecoveryText,
+}: {
+  failure: StorageFailure | null;
+  error: string | null;
+  retry: () => Promise<boolean>;
+  getRecoveryText: () => Promise<string>;
+}) {
+  const { tr } = useApp();
+  const [busy, setBusy] = useState<'retry' | 'export' | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+
+  const retryNow = async () => {
+    setBusy('retry');
+    setStatus(null);
+    try {
+      const ok = await retry();
+      if (!ok) {
+        setStatus(
+          tr(
+            'The latest change is still not saved. Export a recovery file before closing this tab.',
+            '最新の変更はまだ保存されていません。このタブを閉じる前に復旧ファイルを書き出してください。',
+          ),
+        );
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportRecovery = async () => {
+    setBusy('export');
+    setStatus(null);
+    try {
+      const text = await getRecoveryText();
+      const filename = `trainer-companion-recovery-${new Date().toISOString().slice(0, 10)}.json`;
+      if (Platform.OS === 'web' && downloadText(filename, text, 'application/json')) {
+        setStatus(tr('Recovery file downloaded.', '復旧ファイルを書き出しました。'));
+      } else {
+        const copied = await copyText(text);
+        if (!copied) await shareText(text);
+        setStatus(
+          copied
+            ? tr('Recovery data copied to the clipboard.', '復旧データをクリップボードにコピーしました。')
+            : tr('Recovery data exported.', '復旧データを書き出しました。'),
+        );
+      }
+    } catch (reason) {
+      setStatus(
+        reason instanceof Error
+          ? reason.message
+          : tr('Recovery export failed.', '復旧ファイルの書き出しに失敗しました。'),
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Screen title={tr('Local storage needs attention', 'ローカルストレージを確認してください')}>
+      <Card>
+        <Text variant="heading">
+          {failure
+            ? tr('The latest change has not reached this device.', '最新の変更はまだ端末に保存されていません。')
+            : tr('The local database could not be opened.', 'ローカルデータベースを開けませんでした。')}
+        </Text>
+        <Text variant="body" color={colors.muted}>
+          {failure
+            ? tr(
+                'Your existing data has not been deleted. Retry saving, or export a recovery file before closing this tab.',
+                '既存のデータは削除されていません。再試行するか、このタブを閉じる前に復旧ファイルを書き出してください。',
+              )
+            : tr(
+                'Your existing data has not been deleted. Retry opening it, or export whatever is readable before closing this tab.',
+                '既存のデータは削除されていません。再試行するか、このタブを閉じる前に読み取れる範囲を書き出してください。',
+              )}
+        </Text>
+        <Text variant="small" color={colors.danger} selectable>
+          {failure?.message ?? error ?? tr('Local storage is unavailable.', 'ローカルストレージを利用できません。')}
+        </Text>
+        <Text variant="small" color={colors.muted}>
+          {tr(
+            'Keep the recovery file. If it contains a snapshot, import it from Data and storage after storage works again. Diagnostics-only files are never imported over your collection.',
+            '復旧ファイルは保管してください。スナップショットが含まれている場合は、ストレージが復旧したら「データとストレージ」からインポートできます。診断のみのファイルがコレクションへ上書きされることはありません。',
+          )}
+        </Text>
+        <Button
+          label={tr('Retry', '再試行')}
+          onPress={() => void retryNow()}
+          loading={busy === 'retry'}
+          disabled={busy !== null}
+        />
+        <Button
+          label={tr('Export recovery file', '復旧ファイルを書き出す')}
+          onPress={() => void exportRecovery()}
+          loading={busy === 'export'}
+          disabled={busy !== null}
+          variant="secondary"
+        />
+        {status ? (
+          <Text variant="small" color={colors.muted} selectable>
+            {status}
+          </Text>
+        ) : null}
+      </Card>
+    </Screen>
+  );
+}
+
 function Shell() {
-  const { loading, error, settings, setSetting, notice, dismissNotice, tr, reload, pendingAutoScan } = useApp();
+  const {
+    loading,
+    error,
+    settings,
+    setSetting,
+    notice,
+    dismissNotice,
+    tr,
+    reload,
+    storageFailure,
+    retryStorage,
+    getRecoveryText,
+    pendingAutoScan,
+  } = useApp();
   const { profile } = useAuth();
   const nav = useNav();
   const autoOpened = useRef(false);
   const seededAccount = useRef<string | null>(null);
 
+  // The static boot shell in index.html is replaced by this tree. This marker is
+  // the honest "usable" point for the startup lab: it fires only after the
+  // catalogue and repository have loaded, not when the pre-React skeleton paints.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || loading || error) return;
+    // Two frames: the first callback still runs before the frame is painted.
+    // The second runs after that paint, so the marker means the committed tree
+    // is actually on screen, not merely that React committed it.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        document.documentElement.dataset.appReady = '1';
+        performance.mark?.('tc:app-ready');
+        window.dispatchEvent(new Event('trainer-app-ready'));
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      delete document.documentElement.dataset.appReady;
+    };
+  }, [error, loading]);
+
   useEffect(() => {
-    if (loading || error || settings.onboardingDone || nav.modal || autoOpened.current) return;
+    // The account page is often the whole point of a shared or bookmarked link.
+    // Do not cover its sign-in button with the first-run tour; show the tour
+    // after the trainer moves on to a normal tab.
+    if (loading || error || settings.onboardingDone || nav.modal || nav.route.name === 'account' || autoOpened.current) return;
     autoOpened.current = true;
     nav.openModal({ name: 'onboarding', key: 'onboarding:first' });
     // A first launch that lands on /scan (or an invite) shows that modal first;
     // once it closes, first run still gets its onboarding instead of silently
     // losing it for the rest of the session.
-  }, [error, loading, nav.modal, nav.openModal, settings.onboardingDone]);
+  }, [error, loading, nav.modal, nav.openModal, nav.route.name, settings.onboardingDone]);
 
   // A one-tap provider sign-in should also name the trainer: fill the local
   // profile from the account once, and leave any edited name/handle alone.
@@ -274,12 +445,14 @@ function Shell() {
     );
   }
 
-  if (error) {
+  if (error || storageFailure) {
     return (
-      <Screen title={tr('Something went wrong', '問題が発生しました')}>
-        <Text variant="body" color={colors.danger}>{error}</Text>
-        <Button label={tr('Try again', '再試行')} onPress={() => void reload()} />
-      </Screen>
+      <StorageRecoveryScreen
+        failure={storageFailure}
+        error={error}
+        retry={storageFailure ? retryStorage : reload}
+        getRecoveryText={getRecoveryText}
+      />
     );
   }
 

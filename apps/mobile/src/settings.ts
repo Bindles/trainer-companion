@@ -1,6 +1,8 @@
 import { DEFAULT_NAMING_FORMAT, normalizeNamingFormat, type PartyPresetId, type TypeName, type Weather } from '@pt/engine';
 import type { ChatAccent, ChatBubble, ChatDensity, ChatRoomKind } from './chat/types';
 import { DEFAULT_AUTO_SCAN_SETTINGS, type AutoScanSettings } from './auto/autoScan';
+import { sanitizeHunts, type HuntTarget } from './hunts';
+import { sanitizeChecklistDone } from './event-checklist';
 
 export type Language = 'en' | 'ja';
 
@@ -114,6 +116,10 @@ export interface Settings {
   autoScan: AutoScanSettings;
   ocr: OcrSettings;
   naming: NamingSettings;
+  /** Local collector targets; never part of the box or a cloud backup. */
+  hunts: HuntTarget[];
+  /** Manual event-checklist checks; local, like hunts. */
+  eventChecklistDone: string[];
 }
 
 const ACCENTS: ChatAccent[] = ['moss', 'violet', 'gold', 'ocean', 'rose'];
@@ -243,6 +249,8 @@ export function defaultSettings(): Settings {
     autoScan: { ...DEFAULT_AUTO_SCAN_SETTINGS },
     ocr: { ...DEFAULT_OCR_SETTINGS },
     naming: { ...DEFAULT_NAMING_SETTINGS },
+    hunts: [],
+    eventChecklistDone: [],
   };
 }
 
@@ -305,5 +313,7 @@ export function mergeSettings(value: Partial<Settings> | null | undefined): Sett
       auto: naming.auto !== false,
       format: normalizeNamingFormat(naming.format),
     },
+    hunts: sanitizeHunts(value.hunts),
+    eventChecklistDone: sanitizeChecklistDone(value.eventChecklistDone),
   };
 }

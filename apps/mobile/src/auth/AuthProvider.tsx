@@ -11,6 +11,13 @@ import {
 } from './helpers';
 import { authConfigError, authConfigured, hasStoredAuth } from './session';
 import { signOutWithClient } from './sign-out';
+import {
+  freebuffAuthConfigured,
+  freebuffSignInUrl,
+  freebuffSignOut,
+  loadFreebuffSession,
+  profileFromFreebuffUser,
+} from './freebuff';
 
 export type AuthErrorCode =
   | 'not_configured'
@@ -24,8 +31,19 @@ export interface AuthError {
   detail?: string;
 }
 
+export type AuthMethod = 'none' | 'supabase' | 'freebuff';
+
+const AUTH_METHOD: AuthMethod = freebuffAuthConfigured
+  ? 'freebuff'
+  : authConfigured
+    ? 'supabase'
+    : 'none';
+
 interface AuthContextValue {
   configured: boolean;
+  /** Whether the Supabase client and its cloud backup are configured. */
+  cloudConfigured: boolean;
+  method: AuthMethod;
   loading: boolean;
   profile: AuthProfile | null;
   preview: boolean;
@@ -57,7 +75,7 @@ function detailFrom(error: unknown): string | undefined {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [client, setClient] = useState<SupabaseClient | null>(null);
-  const [loading, setLoading] = useState(Boolean(authConfigured));
+  const [loading, setLoading] = useState(AUTH_METHOD !== 'none');
   const [preview, setPreview] = useState(false);
   const [busyProvider, setBusyProvider] = useState<AuthProviderId | null>(null);
   const [error, setError] = useState<AuthError | null>(null);
@@ -73,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const ensureClient = useCallback(async (): Promise<SupabaseClient | null> => {
-    if (!authConfigured) return null;
+    if (AUTH_METHOD !== 'supabase') return null;
     // Imported here, not at module load: startup never evaluates Supabase or
     // the URL polyfill unless a persisted session exists or an account action
     // asks for the client. Let callers turn a chunk-load failure into the
@@ -85,7 +103,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!authConfigured) {
+    if (AUTH_METHOD !== 'freebuff') return;
+    let active = true;
+    setLoading(true);
+    void loadFreebuffSession()
+      .then((user) => {
+        if (!active) return;
+        setProfile(user ? profileFromFreebuffUser(user) : null);
+        setError(null);
+      })
+      .catch((sessionError) => {
+        if (!active) return;
+        setError({ code: 'session_failed', detail: detailFrom(sessionError) });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (AUTH_METHOD === 'freebuff') return;
+    if (AUTH_METHOD !== 'supabase') {
       setLoading(false);
       return;
     }
@@ -259,10 +300,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(
     async (provider: AuthProviderId) => {
       setError(null);
+      if (AUTH_METHOD === 'freebuff') {
+        setBusyProvider('freebuff');
+        try {
+          window.location.assign(freebuffSignInUrl('/account'));
+        } catch (redirectError) {
+          setError({ code: 'provider_failed', detail: detailFrom(redirectError) });
+          setBusyProvider(null);
+        }
+        return;
+      }
       if (!authConfigured) {
         setError({ code: 'not_configured', detail: authConfigError ?? undefined });
         return;
       }
+      if (provider === 'freebuff') {
+        setError({
+          code: 'provider_failed',
+          detail: 'Freebuff sign-in is not enabled for this build.',
+        });
+        return;
+      }
+      const supabaseProvider = provider;
       setBusyProvider(provider);
       try {
         const activeClient = client ?? (await ensureClient());
@@ -280,7 +339,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const redirectTo = oauthRedirectUrl();
         if (Platform.OS === 'web') {
           const { error: oauthError } = await activeClient.auth.signInWithOAuth({
-            provider,
+            provider: supabaseProvider,
             options: { redirectTo },
           });
           if (oauthError) throw oauthError;
@@ -288,7 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         const { data, error: oauthError } = await activeClient.auth.signInWithOAuth({
-          provider,
+          provider: supabaseProvider,
           options: { redirectTo, skipBrowserRedirect: true },
         });
         if (oauthError) throw oauthError;
@@ -321,6 +380,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(
     async (scope: 'local' | 'global' = 'local'): Promise<boolean> => {
+      if (AUTH_METHOD === 'freebuff') {
+        setError(null);
+        try {
+          await freebuffSignOut();
+          setProfile(null);
+          setPreview(false);
+          return true;
+        } catch (signOutFailure) {
+          setError({ code: 'sign_out_failed', detail: detailFrom(signOutFailure) });
+          return false;
+        }
+      }
       if (!authConfigured) {
         setProfile(null);
         setPreview(false);
@@ -362,7 +433,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearError = useCallback(() => setError(null), []);
 
   const value: AuthContextValue = {
-    configured: authConfigured,
+    configured: AUTH_METHOD !== 'none',
+    cloudConfigured: authConfigured,
+    method: AUTH_METHOD,
     loading,
     profile,
     preview,

@@ -1,0 +1,19 @@
+{
+  // Local Worker preview. The development Freebuff client is public and accepts
+  // any port on localhost; production values are injected by Sites at deploy.
+  "name": "trainer-companion-local",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "FREEBUFF_CLIENT_ID": "2ba1e430-e32c-4295-b3ab-6761bc9bc732",
+    "FREEBUFF_ISSUER": "https://freebuff.com/oidc",
+    "APP_ORIGIN": "http://localhost:3000"
+  }
+}

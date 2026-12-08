@@ -280,6 +280,34 @@ describe('cloud backup codec', () => {
     expect(decoded.data.settings.social.friends).toEqual([]);
   });
 
+  it('keeps the local hunt wishlist out of the cloud and preserves it on restore', () => {
+    const hunt = { dex: 25, variant: 'shiny' as const, found: false, addedAt: 1 };
+    const encoded = encode({ settings: { ...settings(), hunts: [hunt] } });
+    expect(encoded.envelope.data.settings.hunts).toEqual([]);
+
+    const current: PortableSnapshot = {
+      box: [],
+      parties: [],
+      settings: { ...settings(), hunts: [hunt] },
+    };
+    const restored = backupToPortableSnapshot(decodeCloudBackup(encoded.payload).data, current);
+    expect(restored.settings.hunts).toEqual([hunt]);
+  });
+
+  it('keeps event checklist progress local and preserves it on restore', () => {
+    const done = ['winter-event/bonus:0'];
+    const encoded = encode({ settings: { ...settings(), eventChecklistDone: done } });
+    expect(encoded.envelope.data.settings.eventChecklistDone).toEqual([]);
+
+    const current: PortableSnapshot = {
+      box: [],
+      parties: [],
+      settings: { ...settings(), eventChecklistDone: done },
+    };
+    const restored = backupToPortableSnapshot(decodeCloudBackup(encoded.payload).data, current);
+    expect(restored.settings.eventChecklistDone).toEqual(done);
+  });
+
   it('round-trips binary bytes through base64', () => {
     const bytes = Uint8Array.from({ length: 257 }, (_, index) => index % 256);
     expect(Array.from(base64ToBytes(bytesToBase64(bytes)))).toEqual(Array.from(bytes));

@@ -20,7 +20,9 @@ import {
   type TriageResult,
 } from '@pt/engine';
 import { SCREEN_PROFILES, type ScanResult, type ScreenProfile } from '@pt/scanner';
-import { createRepository } from './db';
+import { createRepository, readRecoverableState } from './db';
+import { buildRecoveryText } from './db/recovery';
+import { readRawPersisted, type Persisted } from './db/storage';
 import { loadCatalogue } from './data/catalogue';
 import { colors, spacing } from './theme';
 import type {
@@ -55,6 +57,11 @@ function namingRanks(form: Form, mon: Pick<OwnedPokemon, 'ivAtk' | 'ivDef' | 'iv
 }
 
 export type NoticeTone = 'info' | 'success' | 'warning' | 'danger';
+
+export interface StorageFailure {
+  message: string;
+  at: number;
+}
 
 interface Notice {
   message: string;
@@ -110,6 +117,9 @@ interface AppContextValue {
   notice: Notice | null;
   showNotice: (message: string, tone?: NoticeTone) => void;
   dismissNotice: () => void;
+  storageFailure: StorageFailure | null;
+  retryStorage: () => Promise<boolean>;
+  getRecoveryText: () => Promise<string>;
   pendingAutoScan: ScanResult | null;
   clearPendingAutoScan: () => void;
   bestRankFor: (mon: OwnedPokemon) => PvpRank | null;
@@ -117,7 +127,7 @@ interface AppContextValue {
   triageFor: (mon: OwnedPokemon) => TriageResult | null;
   speciesCountFor: (formId: string) => number;
   today: ReturnType<typeof buildToday>;
-  reload: () => Promise<void>;
+  reload: () => Promise<boolean>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -134,8 +144,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    globalThis.performance?.mark?.('tc:catalogue-effect');
     loadCatalogue()
       .then((loaded) => {
+        globalThis.performance?.mark?.('tc:catalogue-ready');
         if (!cancelled) setCatalogue(loaded);
       })
       .catch((error: unknown) => {
@@ -172,7 +184,40 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   const [online, setOnline] = useState(true);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingAutoScan, setPendingAutoScan] = useState<ScanResult | null>(null);
+  const [storageFailure, setStorageFailure] = useState<StorageFailure | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const storageFailureRef = useRef<StorageFailure | null>(null);
+  const staleWriteRef = useRef(0);
+  const staleSaveAtRef = useRef(0);
+
+  const showNotice = useCallback((message: string, tone: NoticeTone = 'info') => {
+    // A failed persistence callback runs before the save method returns. Do not
+    // let a screen's optimistic "Saved." overwrite the recovery screen.
+    if (storageFailureRef.current && tone === 'success') return;
+    if (tone === 'success' && Date.now() - staleSaveAtRef.current < 2000) return;
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice({ message, tone });
+    noticeTimer.current = setTimeout(() => setNotice(null), 3200);
+  }, []);
+
+  const handleStaleWrite = useCallback(() => {
+    staleWriteRef.current += 1;
+    staleSaveAtRef.current = Date.now();
+    showNotice(
+      'Another tab saved newer data. This edit was not saved; the latest version is shown. / 別のタブが新しいデータを保存しました。この編集は保存されていません。最新の状態を表示しています。',
+      'warning',
+    );
+  }, [showNotice]);
+
+  const failStorage = useCallback((error: Error) => {
+    const failure: StorageFailure = {
+      message: error.message || 'Local storage could not save the latest change.',
+      at: Date.now(),
+    };
+    storageFailureRef.current = failure;
+    setStorageFailure(failure);
+    setNotice(null);
+  }, []);
 
   const forms = useMemo(() => new Map(bundle.forms.map((f) => [f.id, f])), [bundle]);
   const moves = useMemo(() => new Map(bundle.moves.map((m) => [m.id, m])), [bundle]);
@@ -207,11 +252,32 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   const load = useCallback(async () => {
     try {
       setError(null);
-      const repository = await createRepository(bundle);
+      globalThis.performance?.mark?.('tc:repository-start');
+      const repository = await createRepository(bundle, {
+        onExternalChange: (next) => {
+          applySnapshot(next);
+          showNotice(
+            'Another tab saved newer data. The latest version was reloaded. / 別のタブが新しいデータを保存しました。最新の状態を読み込みました。',
+            'warning',
+          );
+        },
+        onFallbackConflict: (count) => {
+          showNotice(
+            `Another tab has unsaved changes (${count}) that could not be merged. They are still stored on this device. / 別のタブの未保存の変更（${count}件）は統合できませんでした。この端末に保存されています。`,
+            'warning',
+          );
+        },
+        onStaleWrite: handleStaleWrite,
+        onStorageFailure: failStorage,
+      });
       setRepo(repository);
+      globalThis.performance?.mark?.('tc:repository-created');
       const [snapshot, cachedProfiles] = await Promise.all([repository.load(), loadProfiles()]);
+      globalThis.performance?.mark?.('tc:repository-ready');
       applySnapshot(snapshot);
       setProfiles(cachedProfiles);
+      storageFailureRef.current = null;
+      setStorageFailure(null);
       // Storage stats are diagnostic, not part of the first usable frame. On the
       // web repository sizeBytes stringifies the whole collection; awaiting it
       // here kept the splash screen up for no user-visible benefit.
@@ -223,12 +289,54 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
         void repository.catalogCounts().then(setCatalogCounts).catch(() => undefined);
         void repository.sizeBytes().then(setStorageBytes).catch(() => undefined);
       }, 0);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open local storage');
+      return false;
     } finally {
       setLoading(false);
     }
-  }, [applySnapshot, bundle]);
+  }, [applySnapshot, bundle, failStorage, handleStaleWrite, showNotice]);
+
+  const retryStorage = useCallback(async (): Promise<boolean> => {
+    const active = repo;
+    if (active && storageFailureRef.current && active.retry) {
+      try {
+        const saved = await active.retry();
+        if (saved) {
+          storageFailureRef.current = null;
+          setStorageFailure(null);
+          setError(null);
+          showNotice('Local storage is saving again.', 'success');
+        }
+        return saved;
+      } catch {
+        return false;
+      }
+    }
+    return load();
+  }, [load, repo, showNotice]);
+
+  const getRecoveryText = useCallback(async (): Promise<string> => {
+    let snapshot: Persisted | RepositorySnapshot | null = null;
+    let rawSnapshot: string | null = null;
+    if (repo && !error) {
+      try {
+        snapshot = await repo.exportSnapshot();
+      } catch {
+        // Fall through to the raw storage reader.
+      }
+    }
+    if (!snapshot) {
+      rawSnapshot = readRawPersisted();
+      try {
+        snapshot = await readRecoverableState();
+      } catch {
+        // The diagnostics file is still useful when nothing is readable.
+      }
+    }
+    return buildRecoveryText(snapshot, error ?? storageFailure?.message ?? null, rawSnapshot);
+  }, [error, repo, storageFailure]);
 
   useEffect(() => {
     if (bundle.meta.schemaVersion !== 1) {
@@ -263,14 +371,22 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   }, [repo, settings]);
 
   useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const flush = (event: PageTransitionEvent) => {
+      // A bfcache entry keeps the same repository alive. Only a real unload
+      // should close it and drain any queued IndexedDB snapshot.
+      if (!event.persisted) void repo?.close();
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      void repo?.close();
+    };
+  }, [repo]);
+
+  useEffect(() => {
     void setAutoCaptureNotifications(settings.autoScan.notifications);
   }, [settings.autoScan.notifications]);
-
-  const showNotice = useCallback((message: string, tone: NoticeTone = 'info') => {
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    setNotice({ message, tone });
-    noticeTimer.current = setTimeout(() => setNotice(null), 3200);
-  }, []);
 
   const clearPendingAutoScan = useCallback(() => setPendingAutoScan(null), []);
   const recentAutoResults = useRef(new Map<string, number>());
@@ -469,7 +585,11 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     async (mon: OwnedPokemon) => {
       if (!repo) return;
       const next = { ...mon, updatedAt: Date.now() };
+      const staleAt = staleWriteRef.current;
       await repo.savePokemon(next);
+      // A stale save reloads the newer tab's snapshot through onExternalChange.
+      // Re-applying this row here would put the rejected edit back on screen.
+      if (staleWriteRef.current !== staleAt) return;
       setBox((prev) => prev.map((m) => (m.id === next.id ? next : m)));
       triageCache.clear();
     },
@@ -505,7 +625,9 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
         updatedAt: timestamp,
         deletedAt: null,
       };
+      const staleAt = staleWriteRef.current;
       if (repo) await repo.saveParty(party);
+      if (staleWriteRef.current !== staleAt) return party;
       setParties((prev) => (existing ? prev.map((p) => (p.id === party.id ? party : p)) : [party, ...prev]));
       return party;
     },
@@ -541,7 +663,9 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
 
   const importParty = useCallback(
     async (party: SavedParty) => {
+      const staleAt = staleWriteRef.current;
       if (repo) await repo.saveParty(party);
+      if (staleWriteRef.current !== staleAt) return;
       setParties((prev) => [party, ...prev]);
     },
     [repo],
@@ -611,6 +735,14 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     async (text: string) => {
       if (!repo) return;
       const parsed = JSON.parse(text) as Partial<RepositorySnapshot> & { format?: string };
+      if (parsed.format === 'trainer-companion-recovery') {
+        throw new Error(
+          tr(
+            'That is a recovery diagnostics file. It contains no snapshot, so importing it would erase the current collection.',
+            'これは復旧用の診断ファイルです。スナップショットが含まれていないため、インポートすると現在のコレクションが消去されます。',
+          ),
+        );
+      }
       const box = parsed.box;
       const parties = parsed.parties;
       if (!Array.isArray(box) || !Array.isArray(parties)) {
@@ -749,7 +881,9 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
         changed.push({ ...mon, nickname: name, updatedAt });
       }
       if (changed.length === 0) return 0;
+      const staleAt = staleWriteRef.current;
       await repo.savePokemonMany(changed);
+      if (staleWriteRef.current !== staleAt) return 0;
       const byId = new Map(changed.map((mon) => [mon.id, mon]));
       setBox((prev) => prev.map((mon) => byId.get(mon.id) ?? mon));
       return changed.length;
@@ -828,6 +962,9 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     notice,
     showNotice,
     dismissNotice: dismissNotice,
+    storageFailure,
+    retryStorage,
+    getRecoveryText,
     pendingAutoScan,
     clearPendingAutoScan,
     bestRankFor,

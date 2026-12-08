@@ -55,14 +55,14 @@ export function useCloudBackups(): CloudBackups {
     restoreCloudBackup,
     showNotice,
   } = useApp();
-  const { configured, profile, preview, client, ensureClient } = useAuth();
+  const { cloudConfigured, profile, preview, client, ensureClient } = useAuth();
   const [backups, setBackups] = useState<CloudBackupMeta[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<CloudBackupBusy>(null);
   const [error, setError] = useState<string | null>(null);
 
   const access = cloudBackupAccess({
-    configured,
+    configured: cloudConfigured,
     signedIn: Boolean(profile),
   });
   const profileId = profile?.id ?? null;

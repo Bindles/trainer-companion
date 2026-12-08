@@ -15,6 +15,12 @@ const GOOGLE_PROVIDER = {
   labelJa: 'Googleで続ける',
 };
 
+const FREEBUFF_PROVIDER = {
+  id: 'freebuff' as const,
+  label: 'Sign in with Freebuff',
+  labelJa: 'Freebuffでサインイン',
+};
+
 // Google is the single primary action on every platform. Apple and GitHub stay
 // available underneath, and the local app never waits for any of them.
 const OTHER_PROVIDERS: Array<{ id: AuthProviderId; label: string; labelJa: string }> = [
@@ -26,8 +32,9 @@ const OTHER_PROVIDERS: Array<{ id: AuthProviderId; label: string; labelJa: strin
 export function AuthGate() {
   const { tr } = useApp();
   const { back } = useNav();
-  const { busyProvider, error, signIn, enterPreview } = useAuth();
-  const errorCopy = error ? authErrorCopy(error.code, tr) : null;
+  const { busyProvider, error, signIn, enterPreview, method } = useAuth();
+  const isFreebuff = method === 'freebuff';
+  const errorCopy = error ? authErrorCopy(error.code, tr, method) : null;
 
   const localCta = (
     <Pressable
@@ -70,7 +77,15 @@ export function AuthGate() {
           {tr('Continue without an account', 'アカウントなしで続ける')}
         </Text>
         <Text variant="small" color={colors.muted}>
-          {tr('The app works signed out. Cloud backup is optional.', 'サインアウトでも使えます。クラウドバックアップは任意です。')}
+          {isFreebuff
+            ? tr(
+                'The app works signed out. Linking a Freebuff account is optional.',
+                'サインアウトでも使えます。Freebuffアカウントの連携は任意です。',
+              )
+            : tr(
+                'The app works signed out. Cloud backup is optional.',
+                'サインアウトでも使えます。クラウドバックアップは任意です。',
+              )}
         </Text>
       </View>
       <Text variant="heading" color={colors.faint}>
@@ -116,15 +131,20 @@ export function AuthGate() {
             {tr('Your archive, in focus.', '記録を、ひとつの視点へ。')}
           </Text>
           <Text variant="body" color={colors.nightMuted} style={{ marginTop: spacing.md, maxWidth: 370 }}>
-            {tr(
-              'Sign in with Google to link a trainer profile, open your dashboard and use optional cloud backup. Everything else works without an account.',
-              'Googleでサインインしてトレーナープロフィールを連携し、ダッシュボードと任意のクラウドバックアップを使えます。それ以外はアカウントなしで動作します。',
-            )}
+            {isFreebuff
+              ? tr(
+                  'Sign in with Freebuff to link a trainer profile and open your dashboard. Use Google, GitHub or Apple through one account. Everything else works without an account.',
+                  'Freebuffでサインインしてトレーナープロフィールを連携し、ダッシュボードを開けます。Google・GitHub・Appleをひとつのアカウントで使えます。それ以外はアカウントなしで動作します。',
+                )
+              : tr(
+                  'Sign in with Google to link a trainer profile, open your dashboard and use optional cloud backup. Everything else works without an account.',
+                  'Googleでサインインしてトレーナープロフィールを連携し、ダッシュボードと任意のクラウドバックアップを使えます。それ以外はアカウントなしで動作します。',
+                )}
           </Text>
           <View style={styles.heroTags}>
             <View style={styles.heroTag}>
               <Text variant="caption" color={colors.neonSoft} style={{ textTransform: 'none', fontSize: 10 }}>
-                {tr('Google one tap', 'Googleワンタップ')}
+                {isFreebuff ? tr('Freebuff account', 'Freebuffアカウント') : tr('Google one tap', 'Googleワンタップ')}
               </Text>
             </View>
             <View style={styles.heroTag}>
@@ -143,39 +163,57 @@ export function AuthGate() {
         <View style={styles.gateBody}>
           <View style={styles.gateSection}>
             <Text variant="caption" color={colors.muted}>
-              {tr('ONE-TAP SIGN-IN', 'ワンタップサインイン')}
+              {isFreebuff ? tr('ACCOUNT SIGN-IN', 'アカウントサインイン') : tr('ONE-TAP SIGN-IN', 'ワンタップサインイン')}
             </Text>
-            <ProviderButton
-              provider={GOOGLE_PROVIDER.id}
-              label={tr(GOOGLE_PROVIDER.label, GOOGLE_PROVIDER.labelJa)}
-              onPress={() => void signIn(GOOGLE_PROVIDER.id)}
-              busy={busyProvider === GOOGLE_PROVIDER.id}
-              disabled={Boolean(busyProvider)}
-              primary
-            />
+            {isFreebuff ? (
+              <ProviderButton
+                provider={FREEBUFF_PROVIDER.id}
+                label={tr(FREEBUFF_PROVIDER.label, FREEBUFF_PROVIDER.labelJa)}
+                onPress={() => void signIn(FREEBUFF_PROVIDER.id)}
+                busy={busyProvider === FREEBUFF_PROVIDER.id}
+                disabled={Boolean(busyProvider)}
+                primary
+              />
+            ) : (
+              <ProviderButton
+                provider={GOOGLE_PROVIDER.id}
+                label={tr(GOOGLE_PROVIDER.label, GOOGLE_PROVIDER.labelJa)}
+                onPress={() => void signIn(GOOGLE_PROVIDER.id)}
+                busy={busyProvider === GOOGLE_PROVIDER.id}
+                disabled={Boolean(busyProvider)}
+                primary
+              />
+            )}
             <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-              {tr(
-                'One click with Google. No password. You can still skip sign-in and use everything locally.',
-                'Googleでワンクリック。パスワード不要。サインインをスキップしても、すべてローカルで使えます。',
-              )}
+              {isFreebuff
+                ? tr(
+                    'No password. Freebuff handles Google, GitHub or Apple, and you can still skip sign-in and use everything locally.',
+                    'パスワード不要。FreebuffがGoogle・GitHub・Appleを処理します。サインインをスキップしても、すべてローカルで使えます。',
+                  )
+                : tr(
+                    'One click with Google. No password. You can still skip sign-in and use everything locally.',
+                    'Googleでワンクリック。パスワード不要。サインインをスキップしても、すべてローカルで使えます。',
+                  )}
             </Text>
           </View>
 
-          <View style={styles.gateSection}>
-            <Text variant="caption" color={colors.muted}>
-              {tr('OTHER WAYS', 'その他の方法')}
-            </Text>
-            {OTHER_PROVIDERS.map((provider) => (
-              <ProviderButton
-                key={provider.id}
-                provider={provider.id}
-                label={tr(provider.label, provider.labelJa)}
-                onPress={() => void signIn(provider.id)}
-                busy={busyProvider === provider.id}
-                disabled={Boolean(busyProvider)}
-              />
-            ))}
-          </View>
+          {!isFreebuff ? (
+            <View style={styles.gateSection}>
+              <Text variant="caption" color={colors.muted}>
+                {tr('OTHER WAYS', 'その他の方法')}
+              </Text>
+              {OTHER_PROVIDERS.map((provider) => (
+                <ProviderButton
+                  key={provider.id}
+                  provider={provider.id}
+                  label={tr(provider.label, provider.labelJa)}
+                  onPress={() => void signIn(provider.id)}
+                  busy={busyProvider === provider.id}
+                  disabled={Boolean(busyProvider)}
+                />
+              ))}
+            </View>
+          ) : null}
 
           {error && errorCopy ? (
             <Callout tone="danger" title={errorCopy.title}>
@@ -199,10 +237,15 @@ export function AuthGate() {
           </View>
 
           <Text variant="caption" color={colors.faint} align="center" style={{ textTransform: 'none', lineHeight: 17 }}>
-            {tr(
-              'Your account is optional. The free core loop, box, scans and parties work signed out. Cloud backup is a manual account action; signing in alone uploads no collection data. Trainer Companion never asks for a Pokémon GO or Niantic login.',
-              'アカウントは任意です。無料の基本機能・ボックス・スキャン・パーティはサインアウトでも使えます。クラウドバックアップは手動のアカウント機能で、サインインだけではコレクションのデータはアップロードされません。Trainer CompanionがポケモンGOやNianticのログインを求めることはありません。',
-            )}
+            {isFreebuff
+              ? tr(
+                  'Your Freebuff account is optional. The free core loop, box, scans and parties work signed out. Signing in links an identity; it does not upload the collection. Trainer Companion never asks for a Pokémon GO or Niantic login.',
+                  'Freebuffアカウントは任意です。無料の基本機能・ボックス・スキャン・パーティはサインアウトでも使えます。サインインは身元の連携で、コレクションはアップロードされません。Trainer CompanionがポケモンGOやNianticのログインを求めることはありません。',
+                )
+              : tr(
+                  'Your account is optional. The free core loop, box, scans and parties work signed out. Cloud backup is a manual account action; signing in alone uploads no collection data. Trainer Companion never asks for a Pokémon GO or Niantic login.',
+                  'アカウントは任意です。無料の基本機能・ボックス・スキャン・パーティはサインアウトでも使えます。クラウドバックアップは手動のアカウント機能で、サインインだけではコレクションのデータはアップロードされません。Trainer CompanionがポケモンGOやNianticのログインを求めることはありません。',
+                )}
           </Text>
         </View>
       </ScrollView>

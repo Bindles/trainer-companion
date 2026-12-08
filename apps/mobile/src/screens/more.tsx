@@ -99,6 +99,44 @@ export function SettingsScreen() {
         </View>
       </Card>
 
+      <SectionTitle
+        action={<Text variant="caption" color={colors.accent}>{tr('NEW', '新規')}</Text>}
+      >
+        {tr('Field Kit', 'フィールドキット')}
+      </SectionTitle>
+      <Card>
+        <RowLink
+          label={tr('All Field Kit tools', 'フィールドキット全ツール')}
+          value={tr('5 tools', '5ツール')}
+          onPress={() => push({ name: 'tools', key: `tools:${Date.now()}` })}
+        />
+        <RowLink
+          label={tr('Catch Check', '捕獲チェック')}
+          value={tr('CP → IVs', 'CP → 個体値')}
+          onPress={() => push({ name: 'catchCheck', key: `catchCheck:${Date.now()}` })}
+        />
+        <RowLink
+          label={tr('Hunt Board', 'ハントボード')}
+          value={tr('wishlist', 'ウィッシュリスト')}
+          onPress={() => push({ name: 'huntBoard', key: `huntBoard:${Date.now()}` })}
+        />
+        <RowLink
+          label={tr('Event Checklists', 'イベントチェックリスト')}
+          value={tr('local progress', '端末内の進捗')}
+          onPress={() => push({ name: 'eventChecklists', key: `eventChecklists:${Date.now()}` })}
+        />
+        <RowLink
+          label={tr('Trade Shelf', '交換シェルフ')}
+          value={tr('local offer', '端末内メモ')}
+          onPress={() => push({ name: 'tradeShelf', key: `tradeShelf:${Date.now()}` })}
+        />
+        <RowLink
+          label={tr('Search Builder', '検索ビルダー')}
+          value={tr('game strings', 'ゲーム検索')}
+          onPress={() => push({ name: 'searchBuilder', key: `searchBuilder:${Date.now()}` })}
+        />
+      </Card>
+
       <SectionTitle>{tr('Language', '言語')}</SectionTitle>
       <Segmented
         options={[

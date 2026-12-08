@@ -33,7 +33,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 319 engine/scanner/mobile tests
+npm test                 # builds the bundle, then 402 engine/scanner/mobile tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 ```
@@ -53,6 +53,27 @@ A first-run **Start here** card on Today tracks three real steps — scan a
 Pokémon, build a party, make the trainer card yours — and disappears once they
 are done or the trainer hides it. It is derived from local state, so scanning
 before opening Today never shows an unchecked step.
+
+### Field Kit and event checklists
+
+The **Field Kit** (`/tools`) keeps the between-battle jobs in one place without
+adding tabs: Catch Check (CP → possible IVs for wild, raid and shadow
+encounters), Hunt Board (shiny, hundo, lucky, XXL and XXS targets), Event
+Checklists, Trade Shelf (a local LF/FT offer from wants and spares) and Search
+Builder (a filter string for Pokémon GO's own search box). Each tool has a
+reloadable `/tools/...` URL, appears in Quick Find, and shares the same local
+box and catalogue as the core screens.
+
+**Event Checklists** (`/tools/events`) turns Today's events into short lists
+from the featured species, raids and bonuses. Catches already in the Box and
+hunts marked found on the Hunt Board tick themselves off; raid and bonus tasks
+are one-tap manual checks. Only manual checks are stored (bounded, sanitized
+event/item keys, 400 max), live/paused/upcoming/ended comes from the same clock
+as Today, and cloud backups strip checklist progress so restoring a snapshot
+never overwrites the device's own checks. The screen adds a cockpit summary
+(percent, active count, next countdown), All/Active/Upcoming filters,
+collapsible event cards with phase pills and cleared badges, and progress on
+the Field Kit card and Today's Events header.
 
 ### Auto IV (default scan mode)
 
@@ -94,6 +115,14 @@ npm --workspace @pt/mobile run web
 The browser harness uses a persistent in-browser repository seeded with a demo
 box. The shipping native app uses `expo-sqlite`; the screens talk to the same
 repository interface and cannot tell which one is underneath.
+
+Each web save is a revision compare-and-swap in IndexedDB. If another tab has
+already saved a newer revision, this tab reloads that snapshot instead of
+overwriting it (and says so in a notice). A failed IndexedDB write leaves a
+per-tab dirty fallback, so two tabs can fail without deleting each other's
+unsaved edit; the newest fallback is migrated on the next load. A stale or
+conflicting edit is retained and reported rather than silently deleted, and
+the browser test covers two failing tabs and concurrent saves.
 
 Native development builds:
 
@@ -438,9 +467,9 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- 319 offline tests across 46 files, including known CP values, OCR text/bar sampling,
-  2,000-box party p95 **50.7 ms**
-  against a 150 ms gate, 1,000 share-code round trips, a real six-Pokémon party
+- 402 offline tests across 56 files, including known CP values, OCR text/bar sampling,
+  2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
+  machine), 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
   sanity (Azumarill `0/15/15` at L45.5), triage guardrails, OAuth callback parsing,
   profile mapping, UTF-8-safe secure-storage chunking, interrupted-write cleanup,
@@ -501,6 +530,12 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 - Shell error boundary: a screen render error now shows a selectable message
   and a Try again reset instead of a blank page. The boundary itself was not
   triggered in the browser pass.
+- Field Kit and event checklists: 8 model tests and 14 Field Kit screen tests
+  cover auto-completed catches, Hunt Board hunts, manual checks, the 400-key
+  cap, stale/offline status and backup stripping. The deployed preview rendered
+  the checklist, kept a manual check across a reload, and matched Today's two
+  LIVE PAUSED / two UPCOMING statuses. Web JS stayed at 398.3/400 KiB gzip with
+  9/9 budgets passing.
 - Bundle validation: every form/move/boss/event/cup reference resolves.
 - Mobile typecheck and Vite production build; admin typecheck and static export.
 - Free-tier audit: nine Pro rows, no paywall in scanning or the party builder,
@@ -508,6 +543,11 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was not verified
 
+- **A human tap on the deployed event checklist was not observed.** The preview
+  automation delivered no pointer or key events, so interaction was driven with
+  DOM clicks; the handler, persistence, filters, collapse state and
+  accessibility attributes were verified, but a real finger tap and a
+  screen-reader pass are still worth doing.
 - **Native OCR and Auto IV have not been compiled or run on a device.**
   Tier 2 profile refresh, failure capture and calibration were unit-tested with
   in-memory storage and fake HTTP responses; no real profile endpoint or
@@ -597,6 +637,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 | `npm run perf:native` | Export the Android and iOS HBC and no-bytecode JS and enforce their native size ceilings |
 | `npm run perf:startup` | Measure cold and repeat startup in headless Chromium (part of `perf:budget`) |
 | `npm run e2e` | Fresh-install browser checks in Chromium: onboarding, Quick Find, tab URLs, an invalid invite, no horizontal scroll at 320 px (after `web:build`) |
+| `npm run e2e:tabs` | Two-tab Chromium check of the real web repository: stale writes, per-tab dirty fallbacks and newer-fallback recovery |
 | `npm run e2e:browserless` | The same checks on happy-dom, for hosts without Chromium; the 320 px scroll check reports as skipped because there is no layout engine. Without Chromium, plain `npm run e2e` exits 1 rather than reporting a pass |
 | `/ocr-bench.html` in the Vite harness | Local OCR accuracy gate with labels and per-field confusion |
 | `npm run audit:free` | Free-tier/Pro-boundary audit |

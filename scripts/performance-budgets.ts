@@ -37,10 +37,20 @@ export const PERFORMANCE_BUDGETS = {
   startup: {
     /**
      * Cold first contentful paint in headless Chromium: 1.6 Mbps down, 150 ms
-     * RTT, 4× CPU and an empty HTTP cache. Measured, not estimated, by
-     * `scripts/measure-startup.ts`; CI installs the browser for it.
+     * RTT, 4× CPU and an empty HTTP cache. This is now the static boot shell's
+     * paint, not the React tree; app-ready is gated separately. Measured, not
+     * estimated, by `scripts/measure-startup.ts`; CI installs the browser for it.
      */
-    coldFcpMs: 4_000,
+    coldFcpMs: 1_000,
+    /**
+     * Cold React shell + catalogue + repository ready, measured on the same run.
+     * This is the current full-app floor, not the ceiling: React DOM + React
+     * Native Web dominate the 207 KiB entry. `experiments/trainer-now` measures
+     * the dedicated one-screen shell at ~0.6 s cold with 27 KiB total. The
+     * enforced number is a regression guard around the observed 2.9–5.1 s
+     * range on a throttled runner, not a claim that this is the target.
+     */
+    coldAppReadyMs: 5_000,
     /** App JS (gzip, excluding the OCR runtime and the sw.js update check) downloaded before the first screen. */
     coldJsTransferKib: 230,
     /** Everything downloaded before the first screen, including the brotli catalogue payload. */
@@ -48,7 +58,20 @@ export const PERFORMANCE_BUDGETS = {
     /** Once the service worker has precached the build, a repeat visit downloads no app JS at all. */
     repeatJsTransferKib: 0,
     /** The repeat paint still parses and runs the app, so this only catches the precache being lost. */
-    repeatFcpMs: 2_500,
+    repeatFcpMs: 800,
+    /**
+     * Repeat app-ready; the catalogue and repository should come from local
+     * storage. Observed medians are ~0.6–1.5 s because the service worker
+     * still rehydrates every screen chunk; the Lite shell's repeat is ~0.2 s.
+     */
+    repeatAppReadyMs: 1_800,
+    /**
+     * Decoded CacheStorage footprint after the service worker warms, including
+     * the catalogue. This is not wire transfer: the browser fetches compressed
+     * assets and stores the decoded bodies. It catches a large chunk joining
+     * the precache without affecting the startup window.
+     */
+    precacheKib: 2_000,
   },
   scanner: {
     /**

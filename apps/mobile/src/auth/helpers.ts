@@ -1,4 +1,4 @@
-export type AuthProviderId = 'google' | 'apple' | 'github';
+export type AuthProviderId = 'google' | 'apple' | 'github' | 'freebuff';
 export type IdentityProvider = AuthProviderId | 'email' | 'unknown';
 export type AccountProvider = IdentityProvider | 'preview';
 
@@ -123,6 +123,8 @@ export function providerLabel(provider: IdentityProvider): string {
       return 'Apple';
     case 'github':
       return 'GitHub';
+    case 'freebuff':
+      return 'Freebuff';
     case 'email':
       return 'Email';
     default:

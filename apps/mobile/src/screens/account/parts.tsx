@@ -10,44 +10,60 @@ import { styles } from './styles';
 export function authErrorCopy(
   code: AuthErrorCode,
   tr: (en: string, ja: string) => string,
+  method: 'none' | 'supabase' | 'freebuff' = 'supabase',
 ): { title: string; body: string } {
   switch (code) {
     case 'not_configured':
       return {
         title: tr('Sign-in is not connected yet', 'サインインはまだ接続されていません'),
-        body: tr(
-          'Add the Supabase public URL and publishable key, then enable the provider in Supabase. The preview below works without them.',
-          'Supabaseの公開URLとpublishable keyを追加し、Supabaseでプロバイダを有効にしてください。下のプレビューはキーなしでも使えます。',
-        ),
+        body: tr('Sign-in is not configured in this build. The local app still works.', 'このビルドではサインインが設定されていません。ローカル機能は引き続き使えます。'),
       };
     case 'provider_failed':
       return {
         title: tr('The provider did not finish sign-in', 'プロバイダのサインインを完了できませんでした'),
-        body: tr(
-          'Check that this provider is enabled in Supabase and that the redirect URL is allowed. You can try again or explore the local preview.',
-          'Supabaseでこのプロバイダが有効で、リダイレクトURLが許可されているか確認してください。再試行するか、ローカルプレビューを使えます。',
-        ),
+        body:
+          method === 'freebuff'
+            ? tr(
+                'Freebuff did not finish the sign-in round trip. Try again, or continue without an account.',
+                'Freebuffのサインインを完了できませんでした。再試行するか、アカウントなしで続けてください。',
+              )
+            : tr(
+                'Check that this provider is enabled and that the redirect URL is allowed. You can try again or explore the local preview.',
+                'プロバイダが有効で、リダイレクトURLが許可されているか確認してください。再試行するか、ローカルプレビューを使えます。',
+              ),
       };
     case 'callback_failed':
       return {
         title: tr('The sign-in callback was not accepted', 'サインインのコールバックを受け付けられませんでした'),
         body: tr(
-          'The redirect returned without a usable session. Check the redirect allow-list and try again.',
-          'リダイレクトに有効なセッションがありません。許可リストを確認して再試行してください。',
+          'The redirect returned without a usable session. Try signing in again.',
+          'リダイレクトに有効なセッションがありません。もう一度サインインしてください。',
         ),
       };
     case 'session_failed':
       return {
         title: tr('Your saved session could not be read', '保存セッションを読み込めませんでした'),
-        body: tr(
-          'The local session may have expired or its secure storage is unavailable. Sign in again to continue.',
-          'ローカルセッションの期限切れ、または安全なストレージを利用できない可能性があります。再度サインインしてください。',
-        ),
+        body:
+          method === 'freebuff'
+            ? tr(
+                'The Freebuff session could not be loaded. Check your connection, then try again.',
+                'Freebuffセッションを読み込めませんでした。接続を確認して、もう一度お試しください。',
+              )
+            : tr(
+                'The local session may have expired or its secure storage is unavailable. Sign in again to continue.',
+                'ローカルセッションの期限切れ、または安全なストレージを利用できない可能性があります。再度サインインしてください。',
+              ),
       };
     case 'sign_out_failed':
       return {
         title: tr('Could not sign out', 'サインアウトできませんでした'),
-        body: tr('The local session stays active. Try again.', 'ローカルセッションは有効なままです。再試行してください。'),
+        body:
+          method === 'freebuff'
+            ? tr(
+                'The Freebuff session is still active. Check your connection and try again.',
+                'Freebuffセッションは有効なままです。接続を確認して再試行してください。',
+              )
+            : tr('The local session stays active. Try again.', 'ローカルセッションは有効なままです。再試行してください。'),
       };
   }
 }

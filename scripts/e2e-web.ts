@@ -3,13 +3,15 @@
  *
  * Each check opens a brand-new browser context with empty storage, so it starts
  * where a real first install does: the first-run onboarding sheet, nothing
- * saved. The five checks cover the paths a release most easily breaks without
- * a unit test seeing it:
+ * saved. The checks cover the paths a release most easily breaks without a
+ * unit test seeing it:
  *
  *   onboarding   first run opens and its action reaches Today
  *   quick-find   the field searches and a result navigates
  *   tabs         switching tabs writes each tab's own URL and keeps it
  *   invite       an invalid `/party/:code` link lands on Today, not a dead URL
+ *   storage      legacy localStorage migrates to IndexedDB and survives reload
+ *   fallback     a forced IndexedDB write failure is recovered on next load
  *   width        no horizontal scroll on any tab root at 320 px
  *
  * `npm run e2e` serves `apps/mobile/dist` the way a static host does (SPA
@@ -23,9 +25,9 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { APP_STATE_KEY, readWebFallback, readWebState } from './web-storage.js';
 
 const DIST = resolve(process.env.E2E_DIST ?? 'apps/mobile/dist');
-const APP_STATE_KEY = 'trainer-companion:v1';
 /** A phone-width viewport: the narrowest layout the app supports. */
 const NARROW = { width: 320, height: 720 };
 const TAB_ROOTS = ['/', '/box', '/raids', '/battle', '/chat', '/more'];
@@ -88,6 +90,8 @@ function attachConsole(page: Page, problems: string[]): void {
   });
 }
 
+
+
 /**
  * Wait until the page stops changing. A lazy screen keeps mutating the DOM
  * after load, so a fixed delay can measure the Suspense fallback and pass
@@ -123,6 +127,14 @@ async function waitForFreshInstall(page: Page): Promise<void> {
   await page.getByRole('dialog', { name: 'First run' }).waitFor({ timeout: 60_000 });
 }
 
+async function waitForAppReady(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => document.documentElement.dataset.appReady === '1',
+    undefined,
+    { timeout: 60_000 },
+  );
+}
+
 async function bypassOnboarding(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Not now/ }).click();
   await page.getByRole('dialog', { name: 'First run' }).waitFor({ state: 'detached' });
@@ -132,6 +144,8 @@ const checks: Array<{
   name: string;
   /** Needs a layout engine; only Chromium has one here. */
   needsLayout?: boolean;
+  /** Needs a real browser storage implementation, not happy-dom. */
+  needsBrowser?: boolean;
   run: (page: Page, origin: string) => Promise<void>;
 }> = [
   {
@@ -139,11 +153,8 @@ const checks: Array<{
     async run(page, origin) {
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
-      const count = await page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? '{}')?.settings?.onboardingDone,
-        APP_STATE_KEY,
-      );
-      check(count !== true, 'onboardingDone was already true on a fresh install');
+      const stored = await readWebState(page);
+      check(stored?.settings?.onboardingDone !== true, 'onboardingDone was already true on a fresh install');
       // The seeded sample box marks step 1 done, so a fresh install starts on
       // the party step; its primary action must navigate somewhere real. With
       // no boss in the cached day the party step points at the boss list.
@@ -262,22 +273,419 @@ const checks: Array<{
     },
   },
   {
+    name: 'Legacy localStorage migrates to IndexedDB and survives a favourite edit',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      let seed = await readWebState(page);
+      for (let attempt = 0; !seed?.box?.length && attempt < 20; attempt += 1) {
+        await page.waitForTimeout(50);
+        seed = await readWebState(page);
+      }
+      const first = seed?.box?.[0];
+      check(first?.id, 'the fresh app did not expose a demo Pokémon to use as a fixture');
+
+      // Use the app's own catalogue-backed demo record, then change only the
+      // fields this check reads. The legacy snapshot is the real migration path
+      // a returning trainer has after upgrading from the localStorage build.
+      const target = {
+        ...first,
+        id: 'e2e-idb-check',
+        nickname: 'IDB check',
+        cp: 1234,
+        flags: { ...(first.flags ?? {}), favourite: false },
+      };
+      const legacy = {
+        ...seed,
+        box: [target],
+        seeded: true,
+        settings: {
+          ...(seed?.settings ?? {}),
+          onboardingDone: true,
+          disclaimerAccepted: true,
+          profile: { ...(seed?.settings?.profile ?? {}), displayName: 'IDB Migration Check' },
+        },
+      };
+
+      const browser = page.context().browser();
+      check(browser, 'the E2E page has no owning browser');
+      const legacyContext = await browser.newContext({ viewport: NARROW, locale: 'en-US' });
+      try {
+        await legacyContext.addInitScript(
+          ({ key, state }) => {
+            try {
+              localStorage.setItem(key, JSON.stringify(state));
+            } catch {
+              // The check below reports a failed migration.
+            }
+          },
+          { key: APP_STATE_KEY, state: legacy },
+        );
+        const legacyPage = await legacyContext.newPage();
+        await legacyPage.goto(origin, { waitUntil: 'domcontentloaded' });
+        await waitForAppReady(legacyPage);
+
+        const migrated = await readWebState(legacyPage);
+        check(
+          migrated?.settings?.profile?.displayName === 'IDB Migration Check',
+          'legacy settings did not reach IndexedDB',
+        );
+        check(
+          migrated?.box?.some((entry) => entry.id === 'e2e-idb-check'),
+          'legacy box did not reach IndexedDB',
+        );
+        check(
+          (await legacyPage.evaluate((key) => localStorage.getItem(key), APP_STATE_KEY)) === null,
+          'the legacy localStorage snapshot was not removed after migration',
+        );
+
+        await legacyPage.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+        const row = legacyPage.getByRole('button', { name: /CP 1234/ });
+        await row.waitFor({ timeout: 30_000 });
+        await row.click();
+        await legacyPage.getByRole('button', { name: 'Edit', exact: true }).click();
+        await legacyPage.getByRole('button', { name: 'Favourite', exact: true }).click();
+        await legacyPage.getByRole('button', { name: 'Save changes', exact: true }).click();
+        await legacyPage.getByText('Saved.', { exact: true }).waitFor({ timeout: 10_000 });
+        await legacyPage.waitForTimeout(100);
+        const saved = await readWebState(legacyPage);
+        check(
+          saved?.box?.find((entry) => entry.id === 'e2e-idb-check')?.flags?.favourite === true,
+          'a UI save did not reach IndexedDB',
+        );
+
+        await legacyPage.reload({ waitUntil: 'domcontentloaded' });
+        await waitForAppReady(legacyPage);
+        const reloaded = await readWebState(legacyPage);
+        check(
+          reloaded?.box?.find((entry) => entry.id === 'e2e-idb-check')?.flags?.favourite === true,
+          'the saved flag did not survive reload',
+        );
+      } finally {
+        await legacyContext.close();
+      }
+    },
+  },
+  {
+    name: 'A failed IndexedDB write falls back and is recovered on reload',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+      const row = page.getByRole('button', { name: /CP \d+/ }).first();
+      await row.waitFor({ timeout: 30_000 });
+      await row.click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      const nickname = `Fallback ${Date.now()}`;
+      await page.getByPlaceholder('Optional').fill(nickname);
+
+      // Fail the IDB put itself, after the repository and its transactions have
+      // been working normally. The repository must keep a dirty localStorage
+      // fallback and prefer it on the next load.
+      await page.evaluate(() => {
+        IDBObjectStore.prototype.put = function () {
+          throw new Error('forced IndexedDB write failure');
+        };
+      });
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await page.getByText('Saved.', { exact: true }).waitFor({ timeout: 10_000 });
+      const fallback = await readWebFallback(page);
+      check(
+        fallback?.box?.some((mon) => mon.nickname === nickname),
+        'the failed write did not leave the edited collection in localStorage',
+      );
+      check(
+        (await page.evaluate(() => localStorage.getItem('trainer-companion:idb-dirty'))) === '1',
+        'the failed write did not mark the fallback dirty',
+      );
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await waitForAppReady(page);
+      const recovered = await readWebState(page);
+      check(
+        recovered?.box?.some((mon) => mon.nickname === nickname),
+        'the dirty fallback was not migrated back to IndexedDB on reload',
+      );
+      check(
+        (await page.evaluate(() => localStorage.getItem('trainer-companion:idb-dirty'))) === null,
+        'the recovered fallback was not cleared after migration',
+      );
+    },
+  },
+  {
+    name: 'A malformed localStorage snapshot is exported as diagnostics, not an empty backup',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
+        localStorage.setItem('trainer-companion:v1', '{}');
+      });
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 60_000 });
+      const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
+      await page.getByRole('button', { name: 'Export recovery file', exact: true }).click();
+      const download = await downloadPromise;
+      const path = await download.path();
+      check(path, 'the malformed-snapshot export did not produce a file');
+      const diagnostics = readFileSync(path, 'utf8');
+      check(
+        diagnostics.includes('trainer-companion-recovery') && !diagnostics.includes('trainer-companion-export'),
+        'a malformed snapshot was labeled as an importable backup',
+      );
+      check(diagnostics.includes('rawSnapshot'), 'the diagnostics did not preserve the unreadable raw value');
+    },
+  },
+  {
+    name: 'An unreadable localStorage-only database preserves data and offers recovery',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
+      });
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+      const row = page.getByRole('button', { name: /CP \d+/ }).first();
+      await row.waitFor({ timeout: 30_000 });
+      await row.click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      const nickname = `Local only ${Date.now()}`;
+      await page.getByPlaceholder('Optional').fill(nickname);
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await page.getByText('Saved.', { exact: true }).waitFor({ timeout: 10_000 });
+      const before = await page.evaluate(() => localStorage.getItem('trainer-companion:v1'));
+      check(before?.includes(nickname), 'the localStorage-only edit was not written');
+
+      await page.addInitScript(() => {
+        if (localStorage.getItem('trainer-companion:test-local-read-restored') === '1') return;
+        const originalGet = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key: string) {
+          if (key === 'trainer-companion:v1') throw new Error('forced localStorage read failure');
+          return originalGet.call(this, key);
+        };
+        (window as unknown as { __restoreLocalReadTest: () => void }).__restoreLocalReadTest = () => {
+          Storage.prototype.getItem = originalGet;
+          localStorage.setItem('trainer-companion:test-local-read-restored', '1');
+        };
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 60_000 });
+      await page.evaluate(() => {
+        (window as unknown as { __restoreLocalReadTest: () => void }).__restoreLocalReadTest();
+      });
+      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ state: 'detached', timeout: 60_000 });
+      await waitForAppReady(page);
+      const after = await page.evaluate(() => localStorage.getItem('trainer-companion:v1'));
+      check(after?.includes(nickname), 'retry seeded over the existing localStorage snapshot');
+    },
+  },
+  {
+    name: 'A readable fallback does not mask an unreadable database',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+      const row = page.getByRole('button', { name: /CP \d+/ }).first();
+      await row.waitFor({ timeout: 30_000 });
+      await row.click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      const nickname = `Masked ${Date.now()}`;
+      await page.getByPlaceholder('Optional').fill(nickname);
+      await page.evaluate(() => {
+        IDBObjectStore.prototype.put = function () {
+          throw new Error('forced IndexedDB write failure');
+        };
+      });
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await page.getByText('Saved.', { exact: true }).waitFor({ timeout: 10_000 });
+      check((await readWebFallback(page))?.box?.some((mon) => mon.nickname === nickname), 'fallback setup failed');
+
+      await page.addInitScript(() => {
+        const originalGet = IDBObjectStore.prototype.get;
+        IDBObjectStore.prototype.get = function () {
+          throw new Error('forced IndexedDB read failure');
+        };
+        (window as unknown as { __restoreReadTest: () => void }).__restoreReadTest = () => {
+          IDBObjectStore.prototype.get = originalGet;
+        };
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 60_000 });
+      const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
+      await page.getByRole('button', { name: 'Export recovery file', exact: true }).click();
+      const download = await downloadPromise;
+      const path = await download.path();
+      check(path, 'the fallback recovery export did not produce a file');
+      check(readFileSync(path, 'utf8').includes(nickname), 'the fallback recovery export lost the edit');
+
+      await page.evaluate(() => {
+        (window as unknown as { __restoreReadTest: () => void }).__restoreReadTest();
+      });
+      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ state: 'detached', timeout: 60_000 });
+      await waitForAppReady(page);
+      check(
+        (await readWebState(page))?.box?.some((mon) => mon.nickname === nickname),
+        'retry did not migrate the readable fallback after the database recovered',
+      );
+    },
+  },
+  {
+    name: 'Dual storage failure offers retry and a recovery export',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+      const row = page.getByRole('button', { name: /CP \d+/ }).first();
+      await row.waitFor({ timeout: 30_000 });
+      await row.click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      const nickname = `Recovery ${Date.now()}`;
+      await page.getByPlaceholder('Optional').fill(nickname);
+
+      await page.evaluate(() => {
+        const originalPut = IDBObjectStore.prototype.put;
+        const originalSet = Storage.prototype.setItem;
+        (window as unknown as { __restoreStorageTest: () => void }).__restoreStorageTest = () => {
+          IDBObjectStore.prototype.put = originalPut;
+          Storage.prototype.setItem = originalSet;
+        };
+        IDBObjectStore.prototype.put = function () {
+          throw new Error('forced IndexedDB write failure');
+        };
+        Storage.prototype.setItem = function () {
+          throw new Error('forced localStorage write failure');
+        };
+      });
+
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 10_000 });
+      check(
+        (await page.getByText('Saved.', { exact: true }).count()) === 0,
+        'the app still announced Saved after both stores rejected the write',
+      );
+      check(
+        (await page.getByRole('button', { name: 'Retry', exact: true }).count()) === 1,
+        'the recovery screen has no retry action',
+      );
+
+      const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
+      await page.getByRole('button', { name: 'Export recovery file', exact: true }).click();
+      const download = await downloadPromise;
+      const path = await download.path();
+      check(path, 'the recovery export did not produce a file');
+      const recovery = readFileSync(path, 'utf8');
+      check(recovery.includes(nickname), 'the recovery file did not contain the unsaved edit');
+      check(recovery.includes('trainer-companion-export'), 'the recovery file is not importable');
+
+      await page.evaluate(() => {
+        (window as unknown as { __restoreStorageTest: () => void }).__restoreStorageTest();
+      });
+      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ state: 'detached', timeout: 10_000 });
+      const saved = await readWebState(page);
+      check(
+        saved?.box?.some((mon) => mon.nickname === nickname),
+        'retry did not persist the in-memory edit after storage recovered',
+      );
+
+      await page.goto(origin + '/data', { waitUntil: 'domcontentloaded' });
+      await page.getByPlaceholder('Paste a Trainer Companion export here').fill(recovery);
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
+      await page.getByText('Import complete.', { exact: true }).waitFor({ timeout: 10_000 });
+      const imported = await readWebState(page);
+      check(
+        imported?.box?.some((mon) => mon.nickname === nickname),
+        'the exported recovery file could not be imported back',
+      );
+    },
+  },
+  {
+    name: 'An unreadable database offers retry and recovery instead of a dead end',
+    needsBrowser: true,
+    async run(page, origin) {
+      await page.addInitScript(() => {
+        localStorage.setItem('trainer-companion:backend', 'indexeddb');
+        if (localStorage.getItem('trainer-companion:test-db-restored') === '1') return;
+        const originalOpen = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function () {
+          throw new Error('forced unreadable database');
+        };
+        (window as unknown as { __restoreDatabaseTest: () => void }).__restoreDatabaseTest = () => {
+          IDBFactory.prototype.open = originalOpen;
+          localStorage.setItem('trainer-companion:test-db-restored', '1');
+        };
+      });
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 60_000 });
+      check(
+        (await page.getByText('Something went wrong', { exact: true }).count()) === 0,
+        'an unreadable database still rendered the old dead-end error screen',
+      );
+      check(
+        (await page.getByRole('button', { name: 'Retry', exact: true }).count()) === 1,
+        'the unreadable-database screen has no retry action',
+      );
+      check(
+        (await page.getByRole('button', { name: 'Export recovery file', exact: true }).count()) === 1,
+        'the unreadable-database screen has no export/recovery action',
+      );
+
+      const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
+      await page.getByRole('button', { name: 'Export recovery file', exact: true }).click();
+      const download = await downloadPromise;
+      const path = await download.path();
+      check(path, 'the unreadable-database export did not produce a file');
+      const diagnostics = readFileSync(path, 'utf8');
+      check(
+        diagnostics.includes('trainer-companion-recovery'),
+        'the unreadable-database export is not marked as diagnostics',
+      );
+
+      await page.evaluate(() => {
+        (window as unknown as { __restoreDatabaseTest: () => void }).__restoreDatabaseTest();
+      });
+      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByText('Local storage needs attention', { exact: true }).waitFor({ state: 'detached', timeout: 60_000 });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      await page.goto(origin + '/data', { waitUntil: 'domcontentloaded' });
+      const beforeImport = await readWebState(page);
+      await page.getByPlaceholder('Paste a Trainer Companion export here').fill(diagnostics);
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
+      await page.getByText(/recovery diagnostics file/).waitFor({ timeout: 10_000 });
+      const afterImport = await readWebState(page);
+      check(
+        afterImport?.box?.length === beforeImport?.box?.length &&
+          afterImport?.box?.every((mon, index) => mon.id === beforeImport?.box?.[index]?.id),
+        'rejecting the diagnostics file still changed the collection',
+      );
+    },
+  },
+  {
     name: 'No tab root scrolls horizontally at 320 px',
     needsLayout: true,
     async run(page, origin) {
-      for (const path of TAB_ROOTS) {
+      for (const [index, path] of TAB_ROOTS.entries()) {
         await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
-        // A fresh context opens the first-run sheet, and the tab bar is hidden
-        // while it is up; later roots in the same context have no sheet.
-        await page.waitForFunction(
-          () =>
-            Boolean(document.querySelector('[role="tab"]')) ||
-            Boolean(document.querySelector('[role="dialog"][aria-label="First run"]')),
-          undefined,
-          { timeout: 60_000 },
-        );
-        if (await page.locator('[role="dialog"][aria-label="First run"]').count()) await bypassOnboarding(page);
-        await page.waitForSelector('[role="tab"]', { timeout: 15_000 });
+        // The first root is the fresh-install state. Wait for the sheet itself
+        // rather than racing a transient count, then dismiss it; later roots
+        // share the context and already have onboarding done.
+        if (index === 0) {
+          await waitForFreshInstall(page);
+          await bypassOnboarding(page);
+        }
+        await page.waitForSelector('[role="tab"]', { timeout: 60_000 });
         // The tab bar sits outside Suspense and paints before the lazy route, so
         // its presence is not readiness: the fallback leaving means the screen
         // itself has rendered. Only then is a quiet DOM a real measurement.
@@ -345,9 +753,9 @@ export async function runChecks(options: {
   const skipped: string[] = [];
   try {
     for (const item of checks) {
-      if (!hasLayout && item.needsLayout) {
+      if (!hasLayout && (item.needsLayout || item.needsBrowser)) {
         skipped.push(item.name);
-        options.log(`SKIP  ${item.name} — the browserless harness has no layout engine`);
+        options.log(`SKIP  ${item.name} — the browserless harness has no browser storage`);
         continue;
       }
       const context = await freshContext(browser);

@@ -36,6 +36,25 @@ export function catalogueBrotli(): Plugin {
         });
         writeFileSync(join(assets, `${name}.br`), compressed);
         console.log(`catalogue payload: ${name}.br (${(compressed.length / 1024).toFixed(1)} KiB brotli)`);
+
+        // Start the catalogue fetch while the entry bundle is still arriving.
+        // A <link rel=preload> is not reliably reused by Chromium for a fetch()
+        // with a different credentials mode, so hand the app the same promise
+        // instead: one request, started before the entry has parsed.
+        const indexPath = join(outDir, 'index.html');
+        if (existsSync(indexPath)) {
+          const html = readFileSync(indexPath, 'utf8');
+          const href = `/assets/${name}`;
+          if (!html.includes(href)) {
+            writeFileSync(
+              indexPath,
+              html.replace(
+                '</head>',
+                `    <script>performance.mark("tc:catalogue-start");window.__TC_CATALOGUE__=fetch(${JSON.stringify(href)},{credentials:"omit"}).then(function(r){if(!r.ok)throw new Error("catalogue "+r.status);return r.text()});window.__TC_CATALOGUE__.catch(function(){});</script>\n  </head>`,
+              ),
+            );
+          }
+        }
       }
     },
   };

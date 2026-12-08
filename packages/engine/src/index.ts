@@ -16,6 +16,8 @@ export * from './share.js';
 export * from './triage.js';
 export * from './search.js';
 export * from './dex.js';
+export * from './catch-check.js';
+export * from './search-string.js';
 export * from './today.js';
 export * from './optimizer.js';
 export * from './entitlements.js';

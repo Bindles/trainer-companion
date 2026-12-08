@@ -16,6 +16,13 @@ import catalogueUrl from '../../assets/bundle.v1.json?url';
  */
 const SCHEMA_VERSION = 1;
 
+declare global {
+  interface Window {
+    /** Started by the inline boot script in index.html, when present. */
+    __TC_CATALOGUE__?: Promise<string>;
+  }
+}
+
 function parse(text: string): Catalogue {
   const catalogue = JSON.parse(text) as Catalogue;
   if (catalogue.meta?.schemaVersion !== SCHEMA_VERSION) {
@@ -25,7 +32,15 @@ function parse(text: string): Catalogue {
 }
 
 export async function loadCatalogue(): Promise<Catalogue> {
-  const response = await fetch(catalogueUrl);
-  if (!response.ok) throw new Error(`Catalogue download failed (${response.status}).`);
-  return parse(await response.text());
+  // The production HTML starts this request before the entry parses, so the
+  // catalogue and JS download in parallel. Fall back to a normal fetch in dev
+  // or if the boot script was not injected.
+  const pending =
+    typeof window !== 'undefined' && window.__TC_CATALOGUE__
+      ? window.__TC_CATALOGUE__
+      : fetch(catalogueUrl, { credentials: 'omit' }).then((response) => {
+          if (!response.ok) throw new Error(`Catalogue download failed (${response.status}).`);
+          return response.text();
+        });
+  return parse(await pending);
 }

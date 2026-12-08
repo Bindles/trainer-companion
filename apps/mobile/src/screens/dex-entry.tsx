@@ -23,6 +23,7 @@ import {
   TypePill,
 } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
+import { cycleHunt, findHunt, huntsForDex } from '../hunts';
 
 interface FormMoveset {
   fast: Move;
@@ -58,7 +59,7 @@ function formNotes(form: Form): string[] {
 }
 
 export function DexEntryScreen() {
-  const { bundle, box, moves, tr, language } = useApp();
+  const { bundle, box, moves, tr, language, settings, setSetting, showNotice } = useApp();
   const { route, back, push } = useNav();
   const dex = route.name === 'dexEntry' ? route.dex : 0;
 
@@ -94,6 +95,15 @@ export function DexEntryScreen() {
     list.push(mon);
     ownedByName.set(mon.formId, list);
   }
+  const hunts = huntsForDex(settings.hunts, dex);
+  const shinyHunt = findHunt(settings.hunts, dex, 'shiny');
+
+  const addShinyHunt = () => {
+    setSetting('hunts', cycleHunt(settings.hunts, dex, 'shiny'));
+    showNotice(
+      tr(`Shiny ${title} added to the Hunt Board.`, `色違い${title}をハントボードに追加しました。`),
+    );
+  };
 
   return (
     <Screen
@@ -148,6 +158,20 @@ export function DexEntryScreen() {
             : tr('Not caught yet. The stats and moves below are still complete.', '未捕獲です。下の種族値と技はすべて確認できます。')}
         </Text>
       </Card>
+
+      <Button
+        label={
+          shinyHunt
+            ? tr(`Hunt Board · ${hunts.filter((target) => !target.found).length} wanted`, `ハントボード・探索中${hunts.filter((target) => !target.found).length}件`)
+            : tr('Add a shiny target', '色違い目標を追加')
+        }
+        onPress={() =>
+          shinyHunt
+            ? push({ name: 'huntBoard', key: `huntBoard:${Date.now()}` })
+            : addShinyHunt()
+        }
+        variant="secondary"
+      />
 
       {owned.length > 0 ? (
         <>

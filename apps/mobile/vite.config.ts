@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
   // Expo exposes EXPO_PUBLIC_* values to the Metro bundle. The browser harness
   // needs the same public values defined explicitly for Vite's replacement pass.
   const env = loadEnv(mode, process.cwd(), '');
+  const freebuffAuth = env.EXPO_PUBLIC_FREEBUFF_AUTH ?? (mode === 'freebuff' ? '1' : '');
   return {
     // Web-only assets live outside `public/`, which Expo copies wholesale into
     // native export output. Vite still serves and copies `/ocr/*` from here.
@@ -34,6 +35,7 @@ export default defineConfig(({ mode }) => {
         env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
       ),
       'process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''),
+      'process.env.EXPO_PUBLIC_FREEBUFF_AUTH': JSON.stringify(freebuffAuth),
     },
     optimizeDeps: {
       esbuildOptions: {

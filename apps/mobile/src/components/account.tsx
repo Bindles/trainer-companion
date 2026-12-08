@@ -81,6 +81,8 @@ export function ProviderMark({
         ? 'A'
         : provider === 'github'
           ? 'GH'
+          : provider === 'freebuff'
+            ? 'F'
           : provider === 'email'
             ? '@'
             : provider === 'preview'
@@ -95,6 +97,8 @@ export function ProviderMark({
           : colors.ink
         : provider === 'github'
           ? '#5B4B8A'
+          : provider === 'freebuff'
+            ? '#E8A63A'
           : colors.accent;
   return (
     <View

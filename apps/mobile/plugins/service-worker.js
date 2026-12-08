@@ -18,13 +18,34 @@ const CACHE_PREFIX = 'trainer-companion-';
 const CACHE = CACHE_PREFIX + VERSION;
 const PRECACHED = new Set(PRECACHE);
 
+// Fetch() has already decoded the body, but the host's response may still say
+// `content-encoding: zstd` and carry the compressed length. Storing those
+// headers makes the browser try to decode a decoded body when the cache is
+// served, which fails navigation with net::ERR_FAILED. Store decoded bytes with
+// honest headers instead; assets keep their content type and cache policy.
+async function cacheable(response) {
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  const body = await response.arrayBuffer();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
       // `reload` skips the HTTP cache: the precache must hold this build, not
       // whatever the browser happened to keep from a previous deploy.
-      await cache.addAll(PRECACHE.map((path) => new Request(path, { cache: 'reload' })));
+      for (const path of PRECACHE) {
+        const response = await fetch(new Request(path, { cache: 'reload' }));
+        if (!response.ok) throw new Error(`Could not precache ${path}: ${response.status}`);
+        await cache.put(path, await cacheable(response));
+      }
       await self.skipWaiting();
     })(),
   );
@@ -52,10 +73,14 @@ self.addEventListener('fetch', (event) => {
   // never waits on a round trip. The browser still checks sw.js, and a changed
   // build installs a new cache that the next navigation picks up.
   if (request.mode === 'navigate') {
+    // Auth callbacks must reach the Worker: it verifies the one-time code and
+    // sets the HttpOnly session cookie. Serving the cached shell here would
+    // make sign-in look successful while leaving the visitor signed out.
+    if (url.pathname.startsWith('/auth/')) return;
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);
-        const shell = await cache.match('/index.html');
+        const shell = await cache.match('/index.html', { ignoreVary: true });
         return shell ?? fetch(request);
       })(),
     );
@@ -74,7 +99,7 @@ self.addEventListener('fetch', (event) => {
         const hit = await cache.match(request, { ignoreVary: true });
         if (hit) return hit;
         const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
+        if (response.ok) await cache.put(request, await cacheable(response.clone()));
         return response;
       })(),
     );

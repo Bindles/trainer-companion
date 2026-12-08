@@ -5,12 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#F6F3EA" />
     <title>Trainer Companion</title>
+    <script>performance.mark('tc:html-start');</script>
     <style>
       html, body { height: 100%; margin: 0; }
       body {
         background: #E7E1D2;
+        color: #17231C;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
       #root {
         height: 100%;
@@ -24,10 +28,127 @@
       }
       #root > div { flex: 1; min-height: 0; }
       * { box-sizing: border-box; }
+
+      /* Static boot shell: HTML/CSS only, replaced by React when the app is ready. */
+      #boot {
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #F6F3EA;
+      }
+      #boot .boot-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 18px 12px;
+        border-bottom: 1px solid #E1DAC9;
+        background: #F6F3EA;
+      }
+      #boot .boot-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: #1E6B4B;
+        color: #F7FFF9;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .5px;
+      }
+      #boot .boot-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      #boot .boot-title strong { font-size: 16px; line-height: 1.15; letter-spacing: -.2px; }
+      #boot .boot-title span { font-size: 12px; color: #606D66; }
+      #boot .boot-live {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #526057;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: .7px;
+      }
+      #boot .boot-live i { width: 7px; height: 7px; border-radius: 99px; background: #1E6B4B; }
+      #boot .boot-body { flex: 1; min-height: 0; overflow: hidden; padding: 18px; }
+      #boot .boot-kicker { width: 86px; height: 10px; border-radius: 99px; background: #E1DAC9; }
+      #boot .boot-title-line { width: 62%; height: 22px; margin-top: 10px; border-radius: 7px; background: #DED6C4; }
+      #boot .boot-line { height: 11px; border-radius: 99px; background: #E7E1D2; }
+      #boot .w40 { width: 40%; }
+      #boot .w70 { width: 70%; }
+      #boot .boot-card {
+        margin-top: 14px;
+        height: 82px;
+        border-radius: 18px;
+        border: 1px solid #E1DAC9;
+        background: #FFFDF8;
+      }
+      #boot .boot-card.tall { height: 116px; background: #F0ECDF; border-color: #E1DAC9; }
+      #boot .boot-row { display: flex; gap: 10px; margin-top: 14px; }
+      #boot .boot-card.half { flex: 1; height: 92px; margin-top: 0; }
+      #boot .boot-tabs {
+        display: flex;
+        border-top: 1px solid #E1DAC9;
+        background: #FFFDF8;
+        padding: 7px 0 8px;
+      }
+      #boot .boot-tab {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        color: #606D66;
+        font-size: 10px;
+        line-height: 1.2;
+      }
+      #boot .boot-tab b { font-size: 18px; line-height: 22px; font-weight: 500; }
+      #boot .boot-tab.on { color: #1E6B4B; }
+      @media (prefers-reduced-motion: reduce) {
+        #boot * { animation: none !important; transition: none !important; }
+      }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" aria-hidden="true">
+        <header class="boot-head">
+          <div class="boot-mark">TC</div>
+          <div class="boot-title">
+            <strong>Trainer Companion</strong>
+            <span>Today</span>
+          </div>
+          <div class="boot-live"><i></i>Local</div>
+        </header>
+        <main class="boot-body">
+          <div class="boot-kicker"></div>
+          <div class="boot-title-line"></div>
+          <div class="boot-line w40" style="margin-top:12px"></div>
+          <div class="boot-card tall"></div>
+          <div class="boot-row">
+            <div class="boot-card half"></div>
+            <div class="boot-card half"></div>
+          </div>
+          <div class="boot-line w70" style="margin-top:18px"></div>
+          <div class="boot-card"></div>
+          <div class="boot-line w40" style="margin-top:16px"></div>
+        </main>
+        <nav class="boot-tabs">
+          <div class="boot-tab on"><b>◎</b><span>Today</span></div>
+          <div class="boot-tab"><b>▦</b><span>Box</span></div>
+          <div class="boot-tab"><b>◈</b><span>Raids</span></div>
+          <div class="boot-tab"><b>⚔</b><span>Battle</span></div>
+          <div class="boot-tab"><b>✦</b><span>Chat</span></div>
+          <div class="boot-tab"><b>⋯</b><span>More</span></div>
+        </nav>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding:24px;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#17231C">
+        Trainer Companion needs JavaScript for the local catalogue and collection.
+      </p>
+    </noscript>
     <script type="module" src="/main.web.tsx"></script>
   </body>
 </html>

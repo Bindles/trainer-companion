@@ -34,7 +34,13 @@ export type Route =
   | { name: 'settings'; key: string }
   | { name: 'account'; key: string; from?: TabKey }
   | { name: 'data'; key: string }
-  | { name: 'pro'; key: string };
+  | { name: 'pro'; key: string }
+  | { name: 'tools'; key: string }
+  | { name: 'catchCheck'; key: string }
+  | { name: 'huntBoard'; key: string }
+  | { name: 'tradeShelf'; key: string }
+  | { name: 'searchBuilder'; key: string }
+  | { name: 'eventChecklists'; key: string };
 
 export type ModalRoute =
   | { name: 'scan'; key: string; batch?: boolean }

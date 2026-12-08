@@ -32,6 +32,21 @@ describe('routePath', () => {
     expect(path('data')).toBe('/data');
     expect(path('pro')).toBe('/pro');
     expect(path('account')).toBe('/account');
+    expect(path('tools')).toBe('/tools');
+    expect(path('catchCheck')).toBe('/tools/catch');
+    expect(path('huntBoard')).toBe('/tools/hunts');
+    expect(path('tradeShelf')).toBe('/tools/trade');
+    expect(path('searchBuilder')).toBe('/tools/search');
+    expect(path('eventChecklists')).toBe('/tools/events');
+  });
+
+  it('keeps the Field Kit deep links addressable', () => {
+    expect(parsePath('/tools', key)).toEqual({ tab: 'more', route: route('tools') });
+    expect(parsePath('/tools/catch', key).route?.name).toBe('catchCheck');
+    expect(parsePath('/tools/hunts', key).route?.name).toBe('huntBoard');
+    expect(parsePath('/tools/trade', key).route?.name).toBe('tradeShelf');
+    expect(parsePath('/tools/search', key).route?.name).toBe('searchBuilder');
+    expect(parsePath('/tools/events', key).route?.name).toBe('eventChecklists');
   });
 
   it('keeps boss, event and invite links addressable', () => {
@@ -83,6 +98,12 @@ describe('parsePath', () => {
       [route('data'), 'more'],
       [route('pro'), 'more'],
       [route('account'), 'more'],
+      [route('tools'), 'more'],
+      [route('catchCheck'), 'more'],
+      [route('huntBoard'), 'more'],
+      [route('tradeShelf'), 'more'],
+      [route('searchBuilder'), 'more'],
+      [route('eventChecklists'), 'more'],
       [route('boss', { bossIdOrFormId: 'pikachu__normal__t1' }), 'raids'],
       [route('event', { eventId: 'winter' }), 'today'],
       [route('raidHub'), 'raids'],

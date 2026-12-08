@@ -53,6 +53,18 @@ export function quickFindAction(
       return { type: 'account' };
     case 'page:pro':
       return route('more', { name: 'pro', key: `pro:${stamp}` });
+    case 'page:tools':
+      return route('more', { name: 'tools', key: `tools:${stamp}` });
+    case 'page:catch-check':
+      return route('more', { name: 'catchCheck', key: `catchCheck:${stamp}` });
+    case 'page:hunt-board':
+      return route('more', { name: 'huntBoard', key: `huntBoard:${stamp}` });
+    case 'page:trade-shelf':
+      return route('more', { name: 'tradeShelf', key: `tradeShelf:${stamp}` });
+    case 'page:search-builder':
+      return route('more', { name: 'searchBuilder', key: `searchBuilder:${stamp}` });
+    case 'page:event-checklists':
+      return route('more', { name: 'eventChecklists', key: `eventChecklists:${stamp}` });
     default:
       break;
   }

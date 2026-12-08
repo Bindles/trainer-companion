@@ -9,9 +9,14 @@
     "ios": "expo start --ios",
     "web": "vite",
     "web:build": "vite build",
+    "web:build:site": "vite build --mode freebuff",
+    "worker:build": "bun build deploy/worker.ts --bundle --format=esm --platform=browser --target=browser --outfile=deploy/worker.js",
+    "site:build": "bun run web:build:site && bun run worker:build",
+    "site:preview": "node ../../node_modules/wrangler/bin/wrangler.js dev --config deploy/wrangler.jsonc --port 3000",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@freebuff/auth": "^0.1.0",
     "@pt/engine": "*",
     "@pt/scanner": "*",
     "@pt/vision-ocr": "*",
@@ -37,6 +42,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "wrangler": "^4.171.1"
   }
 }

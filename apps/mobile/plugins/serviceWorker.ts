@@ -52,6 +52,8 @@ export function serviceWorker(): Plugin {
         .filter(
           (path) =>
             path !== SW_FILE &&
+            // Asset routing rules are read by the host, not fetched by the page.
+            !path.startsWith('_') &&
             !path.endsWith('.map') &&
             // The brotli twin is chosen by the host, never fetched by the app.
             !path.endsWith('.br') &&
@@ -65,14 +67,18 @@ export function serviceWorker(): Plugin {
 
       const urls = files.map((path) => `/${path}`);
       const shell = readFileSync(join(outDir, 'index.html'));
+      const template = readFileSync(TEMPLATE, 'utf8');
       const version = createHash('sha256')
         .update(urls.join('\n'))
         .update(shell)
+        // A change to the worker's own install/fetch logic must produce a new
+        // cache too, not only a new script that reuses the old cache name.
+        .update(template)
         .digest('hex')
         .slice(0, 12);
 
       const optionalUrls = authChunks.map((path) => `/${path}`);
-      const source = readFileSync(TEMPLATE, 'utf8')
+      const source = template
         .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(urls, null, 2))
         .replace('__AUTH_CHUNKS__', JSON.stringify(optionalUrls, null, 2));

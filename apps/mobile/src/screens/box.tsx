@@ -66,6 +66,7 @@ import { colors, radius, spacing, typeColors } from '../theme';
 import { confirmAction } from '../platform/confirm';
 import { copyText } from '../platform/clipboard';
 import { levelLabel, triageSummary, verdictColor, verdictLabel } from '../format';
+import { huntsForDex } from '../hunts';
 
 type BoxFacet = 'all' | 'lucky' | 'shiny' | 'shadow' | 'pvp' | 'hundo' | 'tagged';
 type BoxSort = 'recent' | 'cp' | 'iv' | 'rank';
@@ -1230,10 +1231,10 @@ export function TrashScreen() {
   );
 }
 
-type DexFilter = 'all' | 'missing' | 'raids' | 'trade';
+type DexFilter = 'all' | 'missing' | 'raids' | 'trade' | 'hunting';
 
 export function DexScreen() {
-  const { bundle, box, tr, language, now } = useApp();
+  const { bundle, box, tr, language, now, settings } = useApp();
   const { back, push } = useNav();
   const [generation, setGeneration] = useState(0);
   const [filter, setFilter] = useState<DexFilter>('all');
@@ -1248,6 +1249,23 @@ export function DexScreen() {
     [bundle.bosses, now],
   );
   const entries = useMemo(() => buildDex(bundle, box, [...live]), [box, bundle, live]);
+  const huntByDex = useMemo(() => {
+    const map = new Map<number, { wanted: number; found: number }>();
+    for (const entry of entries) {
+      const targets = huntsForDex(settings.hunts, entry.dex);
+      if (targets.length > 0) {
+        map.set(entry.dex, {
+          wanted: targets.filter((target) => !target.found).length,
+          found: targets.filter((target) => target.found).length,
+        });
+      }
+    }
+    return map;
+  }, [entries, settings.hunts]);
+  const wantedHunts = useMemo(
+    () => settings.hunts.filter((target) => !target.found).length,
+    [settings.hunts],
+  );
   const progress = useMemo(() => {
     const caught = entries.filter((e) => e.caught > 0).length;
     return { caught, total: entries.length, percent: entries.length === 0 ? 0 : (caught / entries.length) * 100 };
@@ -1264,8 +1282,9 @@ export function DexScreen() {
     if (filter === 'missing') rows = rows.filter((e) => e.caught === 0);
     if (filter === 'raids') rows = rows.filter((e) => e.caught === 0 && e.inRaids);
     if (filter === 'trade') rows = rows.filter((e) => e.spares > 0);
+    if (filter === 'hunting') rows = rows.filter((e) => (huntByDex.get(e.dex)?.wanted ?? 0) > 0);
     return rows;
-  }, [entries, filter, generation]);
+  }, [entries, filter, generation, huntByDex]);
 
   return (
     <Screen
@@ -1311,28 +1330,56 @@ export function DexScreen() {
                 ['missing', tr('Missing', '未登録')],
                 ['raids', tr('In raids now', 'レイド出現中')],
                 ['trade', tr('Trade fodder', '交換用')],
+                ['hunting', tr('Hunting', '探索中')],
               ] as Array<[DexFilter, string]>).map(([value, label]) => (
                 <Chip key={value} label={label} selected={filter === value} onPress={() => setFilter(value)} color={colors.info} />
               ))}
             </View>
+            <Button
+              label={tr(`Open Hunt Board · ${wantedHunts} wanted`, `ハントボードを開く・探索中${wantedHunts}件`)}
+              onPress={() => push({ name: 'huntBoard', key: `huntBoard:${Date.now()}` })}
+              variant="secondary"
+            />
           </View>
         }
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
         columnWrapperStyle={{ gap: spacing.sm }}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         ListEmptyComponent={<EmptyState icon="◌" title={tr('No entries', '該当なし')} body={tr('Change the filters.', 'フィルターを変更してください。')} />}
-        renderItem={({ item }) => <DexCell entry={item} onPress={() => push({ name: 'dexEntry', key: `dex:${item.dex}`, dex: item.dex })} />}
+        renderItem={({ item }) => (
+          <DexCell
+            entry={item}
+            hunt={huntByDex.get(item.dex)}
+            onPress={() => push({ name: 'dexEntry', key: `dex:${item.dex}`, dex: item.dex })}
+          />
+        )}
       />
     </Screen>
   );
 }
 
-function DexCell({ entry, onPress }: { entry: DexEntry; onPress: () => void }) {
+function DexCell({
+  entry,
+  hunt,
+  onPress,
+}: {
+  entry: DexEntry;
+  hunt?: { wanted: number; found: number };
+  onPress: () => void;
+}) {
   const { tr, language } = useApp();
+  const huntLabel = hunt
+    ? [
+        hunt.wanted > 0 ? `${hunt.wanted} ${tr('wanted', '探索中')}` : null,
+        hunt.found > 0 ? `${hunt.found} ${tr('found', '発見済み')}` : null,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${entry.nameEn} number ${entry.dex}`}
+      accessibilityLabel={`${entry.nameEn} number ${entry.dex}${huntLabel ? `, ${huntLabel}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         {
@@ -1363,6 +1410,8 @@ function DexCell({ entry, onPress }: { entry: DexEntry; onPress: () => void }) {
         {entry.flags.purified ? <Text variant="caption" color={colors.info} style={{ textTransform: 'none' }}>P</Text> : null}
         {entry.flags.lucky ? <Text variant="caption" color={colors.gold} style={{ textTransform: 'none' }}>L</Text> : null}
         {entry.flags.mega ? <Text variant="caption" color={colors.accent} style={{ textTransform: 'none' }}>M</Text> : null}
+        {hunt && hunt.wanted > 0 ? <Text variant="caption" color={colors.accent} style={{ textTransform: 'none' }}>◎</Text> : null}
+        {hunt && hunt.found > 0 ? <Text variant="caption" color={colors.gold} style={{ textTransform: 'none' }}>✓</Text> : null}
       </View>
       <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
         {entry.caught > 0 ? `${entry.caught} · ${entry.spares} ${tr('spare', '余剰')}` : entry.inRaids ? tr('in raids', '出現中') : tr('missing', '未登録')}

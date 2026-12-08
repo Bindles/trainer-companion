@@ -1,50 +1,10 @@
-import type { Catalogue, EntitlementState, OwnedPokemon } from '@pt/engine';
+import type { Catalogue } from '@pt/engine';
 import { seedChat } from '../chat/seed';
-import type { ChatMessage, ChatRoom, ChatState } from '../chat/types';
+import type { ChatMessage, ChatRoom } from '../chat/types';
 import { demoBox } from '../demo';
 import { defaultSettings, mergeSettings, type Settings } from '../settings';
-import type { Repository, RepositorySnapshot, SavedParty, ScanRecord } from './types';
-
-const KEY = 'trainer-companion:v1';
-
-interface Persisted {
-  box: OwnedPokemon[];
-  parties: SavedParty[];
-  scans: ScanRecord[];
-  settings: Settings;
-  entitlement: EntitlementState;
-  chat: ChatState;
-  seeded: boolean;
-}
-
-function storage(): Storage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function read(): Persisted | null {
-  const store = storage();
-  if (!store) return null;
-  try {
-    const raw = store.getItem(KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<Persisted>;
-    return {
-      box: parsed.box ?? [],
-      parties: parsed.parties ?? [],
-      scans: parsed.scans ?? [],
-      settings: mergeSettings(parsed.settings),
-      entitlement: parsed.entitlement ?? { plan: 'none', expiresAt: null, source: 'none' },
-      chat: parsed.chat ?? seedChat(),
-      seeded: Boolean(parsed.seeded),
-    };
-  } catch {
-    return null;
-  }
-}
+import { createLocalStorageStore, type Persisted, type WebStore } from './storage';
+import type { Repository, RepositoryOptions, RepositorySnapshot } from './types';
 
 /**
  * The web harness repository. It is deliberately a real implementation of the
@@ -53,10 +13,11 @@ function read(): Persisted | null {
  */
 export async function createMemoryRepository(
   bundle: Catalogue,
-  options: { seedDemo?: boolean; now?: number } = {},
+  options: { seedDemo?: boolean; now?: number; store?: WebStore } & RepositoryOptions = {},
 ): Promise<Repository> {
   const now = options.now ?? Date.now();
-  const existing = read();
+  const store = options.store ?? createLocalStorageStore();
+  const existing = await store.load();
   let state: Persisted =
     existing ?? {
       box: options.seedDemo ? demoBox(now) : [],
@@ -73,20 +34,6 @@ export async function createMemoryRepository(
     dirty = true;
   }
 
-  const persist = () => {
-    const store = storage();
-    if (!store) return;
-    try {
-      store.setItem(KEY, JSON.stringify(state));
-    } catch {
-      // Private-mode quota failures must not take the app down.
-    }
-  };
-  // The initial load already matches storage; rewriting the whole snapshot
-  // here was a synchronous stringify + localStorage write before first paint.
-  // Schedule the seed write so the first usable frame is not blocked by it.
-  if (dirty) setTimeout(persist, 0);
-
   const snapshot = (): RepositorySnapshot => ({
     box: state.box,
     parties: state.parties,
@@ -96,8 +43,83 @@ export async function createMemoryRepository(
     chat: state.chat,
   });
 
+  // Whole-snapshot writes are coalesced: while a write is in flight, later
+  // saves mark the state dirty and the next write picks up the latest object.
+  let pending: Promise<void> = Promise.resolve();
+  let queued = false;
+  let seedTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastStorageError: Error | null = null;
+  let lastStaleError: Error | null = null;
+
+  const persist = (): Promise<void> => {
+    if (queued) return pending;
+    queued = true;
+    pending = pending.catch(() => undefined).then(async () => {
+      queued = false;
+      try {
+        await store.save(state);
+        lastStorageError = null;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'StaleWriteError') {
+          lastStaleError = error;
+          // Another tab committed a newer revision. Replace this tab's stale
+          // snapshot with the latest one instead of leaving it permanently
+          // unable to save while the UI still says the old edit was saved.
+          try {
+            const latest = await store.load();
+            if (latest) {
+              state = latest;
+              options.onExternalChange?.(snapshot());
+            }
+          } catch {
+            // Keep the local snapshot; the next save will compare revisions again.
+          }
+          options.onStaleWrite?.(error);
+          return;
+        }
+        // Keep the in-memory snapshot and make the failure visible. The app
+        // shows a recovery screen; a retry writes this same snapshot instead
+        // of dropping the user's last edit.
+        lastStorageError = error instanceof Error ? error : new Error(String(error));
+        options.onStorageFailure?.(lastStorageError);
+      }
+    });
+    return pending;
+  };
+
+  const flush = async () => {
+    if (seedTimer !== null) {
+      clearTimeout(seedTimer);
+      seedTimer = null;
+      persist();
+    }
+    await pending;
+    // A save that arrived while the previous write was in flight schedules
+    // another write. Keep draining until no queued snapshot remains.
+    while (queued) {
+      await pending;
+    }
+    if (lastStorageError) throw lastStorageError;
+  };
+
+  const retry = async (): Promise<boolean> => {
+    lastStorageError = null;
+    lastStaleError = null;
+    await persist();
+    while (queued) await pending;
+    return lastStorageError === null && lastStaleError === null;
+  };
+
+  // The initial load already matches storage; rewriting the whole snapshot
+  // here was a synchronous stringify + localStorage write before first paint.
+  // Schedule the seed write so the first usable frame is not blocked by it.
+  if (dirty) seedTimer = setTimeout(() => {
+    seedTimer = null;
+    persist();
+  }, 0);
+
   return {
-    kind: 'memory',
+    kind: store.kind,
     async load() {
       return snapshot();
     },
@@ -105,7 +127,7 @@ export async function createMemoryRepository(
       const index = state.box.findIndex((m) => m.id === mon.id);
       if (index >= 0) state.box[index] = mon;
       else state.box = [mon, ...state.box];
-      persist();
+      await persist();
     },
     async savePokemonMany(mons) {
       for (const mon of mons) {
@@ -113,49 +135,49 @@ export async function createMemoryRepository(
         if (index >= 0) state.box[index] = mon;
         else state.box = [mon, ...state.box];
       }
-      persist();
+      await persist();
     },
     async softDeletePokemon(id, at) {
       state.box = state.box.map((m) => (m.id === id ? { ...m, deletedAt: at, updatedAt: at } : m));
-      persist();
+      await persist();
     },
     async saveParty(party) {
       const index = state.parties.findIndex((p) => p.id === party.id);
       if (index >= 0) state.parties[index] = party;
       else state.parties = [party, ...state.parties];
-      persist();
+      await persist();
     },
     async softDeleteParty(id, at) {
       state.parties = state.parties.map((p) => (p.id === id ? { ...p, deletedAt: at, updatedAt: at } : p));
-      persist();
+      await persist();
     },
     async saveScan(scan) {
       const index = state.scans.findIndex((s) => s.id === scan.id);
       if (index >= 0) state.scans[index] = scan;
       else state.scans = [scan, ...state.scans].slice(0, 500);
-      persist();
+      await persist();
     },
     async saveChatRoom(room: ChatRoom) {
       const index = state.chat.rooms.findIndex((entry) => entry.id === room.id);
       if (index >= 0) state.chat.rooms[index] = room;
       else state.chat.rooms = [room, ...state.chat.rooms];
       state.chat = { ...state.chat, rooms: [...state.chat.rooms] };
-      persist();
+      await persist();
     },
     async saveChatMessage(message: ChatMessage) {
       const index = state.chat.messages.findIndex((entry) => entry.id === message.id);
       if (index >= 0) state.chat.messages[index] = message;
       else state.chat.messages = [...state.chat.messages, message].slice(-1200);
       state.chat = { ...state.chat, messages: [...state.chat.messages] };
-      persist();
+      await persist();
     },
     async saveSettings(settings) {
       state.settings = settings;
-      persist();
+      await persist();
     },
     async saveEntitlement(entitlement) {
       state.entitlement = entitlement;
-      persist();
+      await persist();
     },
     async deleteAllUserData() {
       state = {
@@ -167,7 +189,7 @@ export async function createMemoryRepository(
         chat: seedChat(Date.now(), false),
         seeded: true,
       };
-      persist();
+      await persist();
     },
     async replaceSnapshot(build) {
       // JavaScript runs this builder and the assignment without an await, so a
@@ -182,7 +204,7 @@ export async function createMemoryRepository(
         chat: next.chat ?? seedChat(),
         seeded: true,
       };
-      persist();
+      await persist();
       return snapshot();
     },
     async replacePortable(build) {
@@ -197,12 +219,13 @@ export async function createMemoryRepository(
         parties: next.parties,
         settings: mergeSettings(next.settings),
       };
-      persist();
+      await persist();
       return { box: state.box, parties: state.parties, settings: state.settings };
     },
     async exportSnapshot() {
       return snapshot();
     },
+    retry,
     async catalogCounts() {
       return {
         forms: bundle.forms.length,
@@ -222,7 +245,8 @@ export async function createMemoryRepository(
       }
     },
     async close() {
-      persist();
+      await flush().catch(() => undefined);
+      store.close?.();
     },
   };
 }
