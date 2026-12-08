@@ -296,7 +296,7 @@ export function MeetupsScreen() {
           icon="✦"
           title={tr('Nothing planned yet', 'まだ予定はありません')}
           body={tr('A meetup is a title, a place and a time. Share it as an invite, or open a room for a live RSVP poll.', 'ミートアップはタイトル・場所・時間だけ。招待として共有するか、ルームでライブ投票を開けます。')}
-          action={<Button label={tr('Plan the first one', '最初の予定を作る')} onPress={() => setShowForm(true)} />}
+          action={!showForm ? <Button label={tr('Plan the first one', '最初の予定を作る')} onPress={() => setShowForm(true)} /> : undefined}
         />
       ) : (
         upcoming.map((meetup) => (

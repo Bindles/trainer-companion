@@ -593,20 +593,16 @@ export const MessageBubble = React.memo(function MessageBubble({
   const border = bubble === 'outline' ? palette.accent : own ? palette.accent : colors.border;
   const bubbleText = bubble === 'glass' && own ? palette.accent : colors.ink;
   const sample = message.authorId.startsWith('sample:');
+  const actionLabel = `${message.authorName}: ${
+    message.deletedAt ? tr('message removed', '削除済みメッセージ') : messagePreview(message)
+  }`;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${message.authorName}: ${
-        message.deletedAt ? tr('message removed', '削除済みメッセージ') : messagePreview(message)
-      }`}
-      onLongPress={onOpenActions}
-      onPress={onOpenActions}
-      style={({ pressed }) => ({
+    <View
+      style={{
         flexDirection: own ? 'row-reverse' : 'row',
         gap: spacing.sm,
         alignItems: 'flex-end',
-        opacity: pressed ? 0.84 : 1,
-      })}
+      }}
     >
       {showAvatar ? (
         <ChatAvatar name={message.authorName} accent={message.authorAccent} size={28} />
@@ -614,23 +610,42 @@ export const MessageBubble = React.memo(function MessageBubble({
         <View style={{ width: 28 }} />
       )}
       <View style={{ flex: 1, maxWidth: '86%', alignItems: own ? 'flex-end' : 'flex-start', gap: 3 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text variant="caption" color={own ? palette.accent : colors.muted} style={{ textTransform: 'none' }}>
-            {own ? tr('You', 'あなた') : message.authorName}
-          </Text>
-          {sample ? (
-            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 9 }}>
-              {tr('sample', 'サンプル')}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            onLongPress={onOpenActions}
+            onPress={onOpenActions}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
+          >
+            <Text variant="caption" color={own ? palette.accent : colors.muted} numberOfLines={1} style={{ textTransform: 'none', flexShrink: 1 }}>
+              {own ? tr('You', 'あなた') : message.authorName}
             </Text>
-          ) : null}
-          <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 9 }}>
-            {chatWhen(message.createdAt, now)}
-          </Text>
-          {message.editedAt ? (
+            {sample ? (
+              <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 9 }}>
+                {tr('sample', 'サンプル')}
+              </Text>
+            ) : null}
             <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 9 }}>
-              {tr('edited', '編集済み')}
+              {chatWhen(message.createdAt, now)}
             </Text>
-          ) : null}
+            {message.editedAt ? (
+              <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 9 }}>
+                {tr('edited', '編集済み')}
+              </Text>
+            ) : null}
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr('Message actions', 'メッセージ操作')}
+            onPress={onOpenActions}
+            hitSlop={8}
+            style={{ paddingHorizontal: 4 }}
+          >
+            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none', fontSize: 14 }}>
+              ⋯
+            </Text>
+          </Pressable>
         </View>
         {reply ? (
           <View style={{ borderLeftWidth: 2, borderLeftColor: palette.accent, paddingLeft: 6, maxWidth: '100%' }}>
@@ -659,7 +674,14 @@ export const MessageBubble = React.memo(function MessageBubble({
               {tr('Message removed', 'メッセージを削除しました')}
             </Text>
           ) : message.body ? (
-            <Text variant="body" color={bubbleText}>{message.body}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={actionLabel}
+              onLongPress={onOpenActions}
+              onPress={onOpenActions}
+            >
+              <Text variant="body" color={bubbleText}>{message.body}</Text>
+            </Pressable>
           ) : null}
           {message.card ? (
             <ChatCardView
@@ -696,6 +718,6 @@ export const MessageBubble = React.memo(function MessageBubble({
           </View>
         ) : null}
       </View>
-    </Pressable>
+    </View>
   );
 });
