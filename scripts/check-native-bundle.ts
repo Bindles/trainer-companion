@@ -7,7 +7,7 @@
  *
  * Run after `npm ci`; no Android SDK or simulator is needed.
  */
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -37,12 +37,20 @@ function exportBundle(
   kind: 'hbc' | 'js',
 ): { bytes: number; file: string } {
   const outputDir = join(workDir, `${platform}-${kind}`);
-  const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  // Prefer the installed CLI. Freebuff Desktop ships Bun without Node/npx on
+  // PATH, and the Bun shim is a real executable; CI still has npx if needed.
+  const localExpo = join(
+    root,
+    'node_modules',
+    '.bin',
+    process.platform === 'win32' ? 'expo.exe' : 'expo',
+  );
+  const useLocal = existsSync(localExpo);
+  const command = useLocal ? localExpo : process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const result = spawnSync(
-    npx,
+    command,
     [
-      '--no-install',
-      'expo',
+      ...(useLocal ? [] : ['--no-install', 'expo']),
       'export',
       '--platform',
       platform,

@@ -32,6 +32,22 @@ settings (`gettingStartedDismissed`).
 A shell-level `AppErrorBoundary` keeps a render error from blanking the app; it
 shows the message and a reset without touching the local repository.
 
+## Trainer Network, Meetups and Team Up
+
+`src/friends.ts` and `screens/friends.tsx` own the local raid circle: a shared
+trainer card, a 100-trainer cap, search/team/favourite filters, inline editing
+and suggestions from recent raid hosts. `src/meetups.ts` and
+`screens/meetups.tsx` own local plans: strict date parsing, RSVP, a 30-minute
+reminder through `platform/notifications`, invite text and an ordinary chat room
+with an RSVP poll. `src/teamUp.ts` filters the Raid Hub board to open, recent,
+joinable lobby cards and stamps a host card with its room code.
+
+All three are device-local. The circle and plans are sanitized settings rows,
+not a server directory, and `portableCloudSettings` strips them from a backup;
+a restore keeps whatever circle and plans the device already had. The board and
+the meetup room use the same relay as Chat, so they are local-only when Supabase
+is not configured. The Team Up board is discovery, not a matchmaking queue.
+
 ## Automatic IV (default)
 
 The scan chooser opens on **Automatic IV**, not screenshot import. Android uses
@@ -70,8 +86,8 @@ caches it on first use instead.
 Cloud backup lives in `src/cloud/`. `Back up now` in **Account & sync**
 uploads one manual `base64(gzip(JSON))` snapshot of the box, parties and portable
 settings; restore replaces the box, parties and portable settings after confirmation. Scans, chat,
-the raid circle, Pro status and OCR failures stay local and are not in the
-payload. The SQL/RLS migration and setup steps
+the raid circle, meetup plans, Pro status and OCR failures stay local and are
+not in the payload. The SQL/RLS migration and setup steps
 are in [`infra/supabase`](../../infra/supabase/README.md); without that project
 the card points at the free local export.
 
@@ -129,9 +145,9 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 ```
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
-and `--no-bytecode` minified JS) and enforces the 3.82 MB / 2.76 MB native
+and `--no-bytecode` minified JS) and enforces the 4.06 MB / 2.94 MB native
 budgets: the measured current exports plus ~10 KB of platform jitter. The gate
-was raised from 3.79/2.73 in the Quick Find change, deliberately and with the
+was raised from 3.82/2.76 for the two social screens, deliberately and with the
 measured delta recorded in the root README. It is part of the main CI verify
 job and needs no Android SDK or Xcode.
 

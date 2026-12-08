@@ -41,13 +41,32 @@ happens if I tap, and what is it based on?*
 
 | Area | State |
 |---|---|
-| App | Expo / React Native 0.88, 6 tabs, 18 routes + 4 modals, Vite web harness |
+| App | Expo / React Native 0.88, 6 tabs, 30 routes + 4 modals, Vite web harness |
 | Data | 1,623 forms, 301 moves, 33 bosses, 6 events, 5 cups; 659 KB raw / 83 KB gzip |
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
-| Social | Local-first chat, room codes, raid lobbies, trades, polls, local relay / optional Supabase broadcast |
+| Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, local relay / optional Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 319 tests / 46 files, typecheck, web 372.5 KiB gzip (400 cap), native 3.82/2.76 MB gate |
+| Quality | 416 tests / 58 files, typecheck, web 408.3 KiB gzip (420 cap), native 4.06/2.94 MB gate |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console |
+
+### Shipped in the 1.0 social build (8 December 2026)
+
+- **Trainer Network** (`/friends`) — trainer card, 12-digit code, local circle of
+  up to 100 trainers, search/team/favourite filters, inline edit, recent
+  raid-host suggestions, and share/copy. Codes and notes never enter a cloud
+  backup.
+- **Meetups** (`/meetups`) — local plan board with strict date/time validation,
+  RSVP, 30-minute reminders, plain-text invites, and a chat room with an RSVP
+  poll. Upcoming/past boards, a 30-plan cap, Today's next-meetup card and More
+  entry points.
+- **Team Up board** — opt-in publishing of an open lobby to a fixed relay room,
+  with open/recent/joinable filtering, room-code joins and full/complete/stale
+  cleanup. It is discovery, not a queue: no reservation, host approval or
+  position, and the room code is the commitment.
+- **Parity boundary** — IV scanning, PvP ranks, name generation, raid counters
+  and party maths were already here. A live map, flares, global matchmaking and
+  a server-mediated remote-raid queue still need location/game feeds or a hosted
+  service; the app does not fake them.
 
 ### Shipped in H0 (4 December 2026)
 
@@ -82,9 +101,10 @@ happens if I tap, and what is it based on?*
 ### Still unproven
 
 Native OCR/Auto IV on a device; the 200-screenshot accuracy gate; hosted
-Supabase OAuth and the cross-device relay; store billing; a live rotation feed;
-a weather provider; automatic sync and hosted party pages; EAS release
-artefacts; activation/retention instrumentation.
+Supabase OAuth and the cross-device relay, including cross-device Team Up and
+meetup discovery; store billing; a live rotation feed; a weather provider;
+automatic sync and hosted party pages; EAS release artefacts;
+activation/retention instrumentation.
 
 ## How success is measured
 

@@ -15,7 +15,7 @@ gates and the next ten working days.
 ## What is in this repository
 
 ```
-apps/mobile          Expo / React Native app, 28 routes + 4 modals, Vite preview harness
+apps/mobile          Expo / React Native app, 30 routes + 4 modals, Vite preview harness
 apps/admin           internal Next.js data-QA console with reviewable overrides
 packages/engine      pure TypeScript: CP/IV maths, PvP ranks, party builder, triage, share codes
 packages/data        ingest, normalise, validate, diff and publish versioned bundles
@@ -33,7 +33,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 403 engine/scanner/mobile tests
+npm test                 # builds the bundle, then 416 engine/scanner/mobile tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -80,6 +80,28 @@ never overwrites the device's own checks. The screen adds a cockpit summary
 (percent, active count, next countdown), All/Active/Upcoming filters,
 collapsible event cards with phase pills and cleared badges, and progress on
 the Field Kit card and Today's Events header.
+
+### Trainer Network and Meetups
+
+The two social screens cover the parts of a group raid that happen before and
+around the lobby, without an account or a contact upload.
+
+**Trainer Network** (`/friends`) is the local raid circle. It shows a shareable
+trainer card and 12-digit friend code from the profile, a searchable circle with
+team filters and favourites, inline edit/remove, and one-tap suggestions from
+trainers you have recently raided with. Names, codes and notes stay under
+`settings.social.friends` on the device (100 max) and are explicitly excluded
+from cloud backups; the card is the only way they leave. The entry points are
+**More → Profile → Community**, the Raid Hub circle panel, and Quick Find.
+
+**Meetups** (`/meetups`) is a local planner for community play. A plan has a
+title, place, strict local date/time (rolled dates and malformed times are
+rejected), capacity, duration and an optional note; RSVP is Going / Maybe /
+Can't. It can schedule a 30-minute local notification, share a plain-text invite,
+and open a normal chat room with a three-option RSVP poll. Upcoming and past
+plans are separate, the board is capped at 30 sanitized plans, and the next plan
+appears on Today and in More → Profile → Community. Plans and RSVPs remain on
+the device; sharing an invite or opening a room is the explicit way to send them.
 
 ### Auto IV (default scan mode)
 
@@ -200,8 +222,9 @@ box or sync between devices.**
 A signed-in trainer can tap **Back up now** in **Account & sync** to save one manual
 snapshot of the box, saved parties and portable trainer settings. Restore
 replaces the box, parties and portable settings after a confirmation. Scans, chat, the local raid
-circle (other people's trainer codes), the OCR failure queue and Pro status are
-not part of the snapshot; they remain in their local stores. The snapshot is stored in Supabase as an immutable per-user row
+circle (other people's trainer codes), meetup plans and RSVPs, the OCR failure
+queue and Pro status are not part of the snapshot; they remain in their local
+stores. The snapshot is stored in Supabase as an immutable per-user row
 protected by row-level security; no anonymous key can read it, and a database
 trigger keeps only the five newest rows per user. The account panel offers
 **Delete all backups** and **Sign out on every device**. Manual backup is not
@@ -248,6 +271,18 @@ a shortcut back to the room you shared. Invites can be pasted whole into
 host’s trainer code is copied in one step when their card is already present.
 The circle is never uploaded (cloud backups explicitly exclude it), and the hub
 lists recent raid cards as history.
+
+The **Team Up board** in Raid Hub → Join is discovery without a matchmaking
+queue. A host who turns on **List on Team Up board** posts the open lobby card
+(room code included) to the fixed public `TEAMUP` room; joiners see open,
+recent, non-full lobbies and tap **Join** to enter that host's room. Board cards
+are filtered to six-hour-old-or-newer open lobbies, expire when full or
+complete, and are de-duplicated by room code. There is no reservation, host
+approval, queue position or history: the room code is the commitment. The board
+uses the same relay as Chat, so without Supabase values it is local to one
+browser and says so in the UI. It is not moderated and not end-to-end encrypted;
+do not post a trainer code you are not willing to share with project relay
+listeners.
 
 Hosting is one tap: **Host now** in the Raid Hub creates a lobby for the
 selected boss with the current slots/start and copies an invite that carries the
@@ -339,7 +374,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 400 KiB total app JS (372.5
+`npm run perf:budget` gates these numbers in CI: 420 KiB total app JS (408.3
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -355,15 +390,14 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup parses the shell and Today only — 206.8 KiB of
-the 372.5 KiB total gzip (which includes the service worker and optional auth) — and
-fetches the catalogue as a separate payload. The collection chunk (Box, planner, IV Lab, 24.8 KiB) is fetched the
-first time one of those routes renders, and
+and `group-rest.ts`), so startup parses the shell and Today only — 214.3 KiB of
+the 408.3 KiB total gzip (which includes the service worker and optional auth) —
+and fetches the catalogue as a separate payload. The collection chunk (Box,
+planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (raids, chat, settings, account, data, scans, types, dex entry,
-66.6 KiB) the first time one of those does. Both are kept after the first
-open. Five tab-sized groups shipped 386.1 KiB total for the same screens: each
-lazy boundary costs ~2.6 KiB gzip, so the split is drawn where it buys the most
-speed for the least weight. The IV Lab materialises only the rows it draws plus
+Meetups, Trainer Network) the first time one of those does. Both are kept after
+the first open. Each lazy boundary costs ~2.6 KiB gzip, so the split is drawn
+where it buys the most speed for the least weight. The IV Lab materialises only the rows it draws plus
 the rank of the spread being looked up (`rankedSpreadPage`, 25 rows by default):
 11 KiB retained instead of the 3.0 MiB a full 4,096-row list held.
 
@@ -473,7 +507,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- 403 offline tests across 56 files, including known CP values, OCR text/bar sampling,
+- 416 offline tests across 58 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
   machine), 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
@@ -485,9 +519,12 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   invite parsing (bare code, full invite, `/join` link, 12-digit trainer code),
   lobby member/ready/status merges, idempotent lobby join/ready intents (a
   replayed delta cannot toggle a member out), relay validation of the new card
-  fields, account-profile seeding that never overwrites an edited name or
-  handle and waits for the saved settings to load, raid-circle sanitising, the
-  recent-message handshake window, cup-meta
+  fields and the optional Team Up room code, account-profile seeding that never
+  overwrites an edited name or handle and waits for the saved settings to load,
+  raid-circle sanitising and favourites, meetup date parsing/RSVP/sorting/caps
+  and invite text, Team Up lobby filters/deduplication, backup stripping and
+  restore preservation of the local circle and plans, the recent-message
+  handshake window, cup-meta
   resolution, distinct team roles, shared-weakness thresholds, species-clause
   team planning, dust ceilings, and saved cup-team sanitising.
 - Scanner coverage: bar quantisation/noise, iOS and Japanese tokens,
@@ -514,9 +551,9 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   errors. An Android `expo export` contained only the Hermes bundle and
   metadata, with no OCR, Tesseract or language-pack files, and the no-env web
   build opens Account directly on the local dashboard.
-- Native bundle gate: `npm run perf:native` exported Android **3,815,746-byte**
-  HBC / **2,756,468-byte** JS and iOS **3,804,294-byte** HBC /
-  **2,748,422-byte** JS, all under the 3.82/2.76 MB caps. A synthetic 13%
+- Native bundle gate: `npm run perf:native` exported Android **4,040,724-byte**
+  HBC / **2,929,912-byte** JS and iOS **4,028,167-byte** HBC /
+  **2,921,874-byte** JS, all under the raised 4.06/2.94 MB caps. A synthetic 13%
   increase in either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
   Japanese names, dex numbers, exact-over-prefix ordering, multi-word forms,
@@ -536,6 +573,14 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 - Shell error boundary: a screen render error now shows a selectable message
   and a Try again reset instead of a blank page. The boundary itself was not
   triggered in the browser pass.
+- Trainer Network, Meetups and the Team Up board: 13 model/screen tests (9
+  community and 4 screen tests) cover the circle cap/favourites, meetup parsing,
+  RSVP, invites, restore preservation, board filtering and room-code relay
+  validation. The browser pass at 390 px and 320 px in English and Japanese
+  added and pinned a trainer, created and RSVP'd to a meetup, opened its poll
+  room, hosted a lobby with board publishing and joined it, checked the Today
+  next-meetup card and More rows, and found no horizontal overflow. Web JS
+  measured 408.3/420 KiB gzip with 9/9 budgets passing.
 - Field Kit and event checklists: 8 model tests and 15 Field Kit screen tests
   cover auto-completed catches, Hunt Board hunts, manual checks, the 400-key
   cap, stale/offline status and backup stripping. The deployed preview rendered
@@ -600,6 +645,11 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   and a fresh Android `expo export` contains only the Hermes bundle and
   metadata, but a real EAS Build archive and published Update were not
   inspected.
+- **Social discovery was exercised in one browser profile, not across two
+devices.** The Team Up board, meetup room and poll were driven through the same
+  local room/relay path; no Supabase project is configured here, so both said
+  local-only. Cross-device board discovery, a real two-device meetup room,
+  moderation/reporting and a real scheduled notification were not run.
 - **Chat live delivery and cross-device codes were exercised in one browser, including
   a synthetic `BroadcastChannel` peer.** That verified host `code-sync` application,
   placeholder precedence, known-room delivery and rejection of unknown-room relay

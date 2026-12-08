@@ -10,8 +10,12 @@
  */
 export const PERFORMANCE_BUDGETS = {
   web: {
-    /** App JS under apps/mobile/dist, excluding the lazy OCR runtime in dist/ocr. */
-    totalJsGzipKib: 400,
+    /**
+     * App JS under apps/mobile/dist, excluding the lazy OCR runtime in dist/ocr.
+     * Raised from 400 for the 1.0 social release (Trainer Network, Meetups and
+     * the relay-backed Team Up board), which measured 408.3 KiB gzip.
+     */
+    totalJsGzipKib: 420,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },
@@ -20,13 +24,14 @@ export const PERFORMANCE_BUDGETS = {
      * Hermes bytecode exported for Android and iOS, in decimal MB. Native ships
      * one release bundle per platform, so this is the download-size gate for app
      * code. The caps are the measured current artifacts plus ~10 KB of platform
-     * jitter, rounded up to 0.01 MB (3.82/2.76). The previous 3.79/2.73 gate was
-     * raised deliberately for Quick Find and the first-run checklist, which add
-     * ~26 KB HBC / ~22 KB JS; the issue's 3.78/2.66 were the older baseline.
+     * jitter, rounded up to 0.01 MB. The 1.0 social screens measured Android
+     * 4,040,724-byte HBC / 2,929,912-byte JS, so the gate is 4.06/2.94. Earlier
+     * gates were 3.82/2.76 (Quick Find + checklist) and 3.79/2.73; the issue's
+     * 3.78/2.66 were the older baseline.
      */
-    hbcMegabytes: 3.82,
+    hbcMegabytes: 4.06,
     /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
-    jsMegabytes: 2.76,
+    jsMegabytes: 2.94,
   },
   catalogue: {
     /** apps/mobile/assets/bundle.v1.json, the data every install carries. */
