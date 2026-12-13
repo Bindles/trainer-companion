@@ -240,21 +240,22 @@ after scheduling. Record FAIL.
    - iOS: **Settings → Trainer Companion → Notifications → Allow
      Notifications OFF**.
    - Android: **Settings → Apps → Trainer Companion → Notifications → OFF**.
-2. **More → Settings → Notifications** → turn **Daily reset reminder** ON.
+2. **More → Settings → Notifications** → turn **Daily reset reminder** ON. If
+   Android asks for permission again, deny it.
 3. Expect all three:
    - the switch stays OFF;
    - the warning **“Notification permission was denied, so the reminder stays
      off.”**;
-   - a visible button or link to the app's notification settings, or text that
-     names the exact path.
-4. Record the exact text and whether a Settings control exists.
-5. Re-enable permission. Toggle ON. Expect success.
+   - a visible **Open notification settings** button.
+4. Tap **Open notification settings**. Expect:
+   - Android: this app's notification settings page (older builds may open the
+     app details page instead);
+   - iOS: the app's settings page, with **Notifications** in the list.
+5. Allow notifications. Return to the app. Turn **Daily reset reminder** ON.
+   Expect **“Daily reset reminder scheduled for local midnight.”**
 
-Pass: warning + visible Settings path + switch stays off until permission is
-granted.
-
-Pre-check: the copy in this tree shows the warning but no Settings control. If
-your build is the same, this row **FAILS**. Write it down. Do not mark C11 done.
+Pass: warning + button + switch off until permission is granted, and the
+button opens the app's settings path on that OS.
 
 ### C11-3 · Quiet hours cover midnight
 
@@ -366,7 +367,6 @@ No card moves off **BLOCKED** until this evidence is in the C10 and C11 sections
 
 Check these before you start. They are test constraints, not passes.
 
-- **C11-2:** the current copy has no Settings control after a denial.
 - **C11-1 to C11-3:** the default quiet hours cover 00:00. Clear them first, as
   §3 says. There is no 2-minute trigger; use the clock method.
 - **C10 p95:** there is no on-screen timer. Use the JSON timestamps.

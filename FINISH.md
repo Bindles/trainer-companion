@@ -213,6 +213,13 @@ trainer-card row and a meetup row.
 **Runbook:** [`apps/mobile/DEVICE_TESTS.md`](apps/mobile/DEVICE_TESTS.md) —
 exact steps, thresholds and 14 rows.
 
+**Progress (13 Dec 2026):** a denied permission now keeps the switch off and
+shows the warning plus an **Open notification settings** button. It opens this
+app's notification page on Android (the app details page on older builds) and
+the app settings page on iOS, and falls back to naming the path. The warning
+clears when the app returns with permission allowed. Tests cover both platform
+branches. No phone has run it, so C11-2 stays open until the device pass.
+
 **Evidence to attach:** two device recordings or dated checklists, with the
 OS version and build hash.
 
@@ -225,7 +232,7 @@ deploy happens before you say so.
 
 **Progress (13 Dec 2026):** the cache is ignored; one local commit holds the
 change and `git status` is clean; tag `v1.0.0` points at release commit `9fe14a9`.
-A later docs commit follows the tag; it does not change the release. The CI
+Later commits follow the tag; they do not change the release. The CI
 step is open because this checkout has no git remote, so no push or CI run is
 possible. The main CI verify-job steps ran locally (typecheck, tests, free-tier
 audit, admin build, web build, native export, budgets, both browser suites);

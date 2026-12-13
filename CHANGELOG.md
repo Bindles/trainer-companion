@@ -3,6 +3,11 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
+## Unreleased
+
+- A denied notification permission keeps the warning and adds an **Open
+  notification settings** button on Android and iOS.
+
 ## v1.0.0 — 13 December 2026
 
 The first release candidate. It is committed and tagged `v1.0.0` in this

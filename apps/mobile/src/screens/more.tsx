@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import {
   PRO_FEATURE_INFO,
   PRODUCT_IDS,
@@ -36,7 +36,8 @@ import { copyText } from '../platform/clipboard';
 import { shareText } from '../platform/share';
 import { downloadText } from '../platform/download';
 import { stopAutoCapture } from '../native/autoCapture';
-import { cancelReminder, scheduleDailyReminder } from '../platform/notifications';
+import { cancelReminder, notificationsAvailable, scheduleDailyReminder } from '../platform/notifications';
+import { openNotificationSettings } from '../platform/app-settings';
 import { isQuietHour } from '../settings';
 import { clearMetrics, readMetrics, setMetricsOptIn, type MetricsState } from '../metrics';
 import { APP_VERSION, BUILD_LABEL, BUILD_NOTES } from '../version';
@@ -47,6 +48,11 @@ import { useEventChecklists } from '../use-event-checklists';
 
 const WEATHERS = Object.keys(WEATHER_LABEL) as Weather[];
 type MoreSection = 'profile' | 'customize' | 'settings';
+
+const REMINDER_DENIED = {
+  en: 'Notification permission was denied, so the reminder stays off.',
+  ja: '通知の許可がないため、リマインダーはオフのままです。',
+} as const;
 
 export function SettingsScreen() {
   const { settings, setSetting, setLanguage, tr, language, pro, bundle, entitlement, showNotice } = useApp();
@@ -59,6 +65,7 @@ export function SettingsScreen() {
   const nativeReminders = Platform.OS !== 'web';
   const [metrics, setMetrics] = useState<MetricsState | null>(null);
   const [metricsBusy, setMetricsBusy] = useState(false);
+  const [permissionBlocked, setPermissionBlocked] = useState(false);
 
   useEffect(() => {
     void readMetrics().then(setMetrics);
@@ -97,13 +104,22 @@ export function SettingsScreen() {
     const scheduled = await applyDailyReset(notifications.quietHours);
     if (!scheduled) {
       patchNotifications({ dailyReset: false });
-      showNotice(
-        tr('Notification permission was denied, so the reminder stays off.', '通知の許可がないため、リマインダーはオフのままです。'),
-        'warning',
-      );
+      // A granted permission can still fail to schedule. Only claim a denial
+      // when the OS says the permission is actually missing.
+      if (await notificationsAvailable()) {
+        setPermissionBlocked(false);
+        showNotice(
+          tr('The reminder could not be scheduled. Try again.', 'リマインダーを予約できませんでした。もう一度お試しください。'),
+          'warning',
+        );
+        return;
+      }
+      setPermissionBlocked(true);
+      showNotice(tr(REMINDER_DENIED.en, REMINDER_DENIED.ja), 'warning');
       return;
     }
     patchNotifications({ dailyReset: true });
+    setPermissionBlocked(false);
     showNotice(tr('Daily reset reminder scheduled for local midnight.', 'デイリートリセット通知を現地時間0時に予約しました。'), 'success');
   };
 
@@ -173,13 +189,48 @@ export function SettingsScreen() {
     if (!nativeReminders || !notifications.dailyReset) return;
     let active = true;
     void applyDailyReset(notifications.quietHours).then((scheduled) => {
-      if (active && !scheduled) patchNotifications({ dailyReset: false });
+      if (!active || scheduled) return;
+      patchNotifications({ dailyReset: false });
+      // Quiet hours have their own callout, so only a denied permission shows the
+      // Settings path here.
+      if (isQuietHour(0, notifications.quietHours)) return;
+      void notificationsAvailable().then((granted) => {
+        if (active && !granted) setPermissionBlocked(true);
+      });
     });
     return () => {
       active = false;
     };
     // The saved values at mount are the ones to re-arm.
   }, []);
+
+  // Granting in OS settings does not reload the app. Re-check on return so the
+  // warning does not outlive the denial.
+  useEffect(() => {
+    if (!nativeReminders || !permissionBlocked) return;
+    let active = true;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void notificationsAvailable().then((granted) => {
+        if (active && granted) setPermissionBlocked(false);
+      });
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [nativeReminders, permissionBlocked]);
+
+  const openSettingsPage = async () => {
+    if (await openNotificationSettings()) return;
+    showNotice(
+      tr(
+        'Open the system settings for Trainer Companion, then open Notifications.',
+        '端末の設定でTrainer Companionを開き、通知を選んでください。',
+      ),
+      'info',
+    );
+  };
 
   return (
     <Screen
@@ -411,12 +462,24 @@ export function SettingsScreen() {
       <SectionTitle>{tr('Notifications', '通知')}</SectionTitle>
       <Card>
         {nativeReminders ? (
-          <SwitchRow
-            label={tr('Daily reset reminder', 'デイリートリセット通知')}
-            value={notifications.dailyReset}
-            onChange={(v) => void changeDailyReset(v)}
-            accessibilityHint={tr('Repeats at local midnight. Quiet hours can keep it off.', '現地時間0時に繰り返します。通知しない時間が含む場合はオフになります。')}
-          />
+          <>
+            <SwitchRow
+              label={tr('Daily reset reminder', 'デイリートリセット通知')}
+              value={notifications.dailyReset}
+              onChange={(v) => void changeDailyReset(v)}
+              accessibilityHint={tr('Repeats at local midnight. Quiet hours can keep it off.', '現地時間0時に繰り返します。通知しない時間が含む場合はオフになります。')}
+            />
+            {permissionBlocked ? (
+              <>
+                <Callout tone="warning">{tr(REMINDER_DENIED.en, REMINDER_DENIED.ja)}</Callout>
+                <Button
+                  label={tr('Open notification settings', '通知設定を開く')}
+                  onPress={() => void openSettingsPage()}
+                  variant="secondary"
+                />
+              </>
+            ) : null}
+          </>
         ) : (
           <Text variant="small" color={colors.muted}>
             {tr('Daily reset reminders are available in the iOS and Android app. This web preview cannot schedule local notifications.', 'デイリートリセット通知はiOS・Androidアプリで利用できます。このWebプレビューはローカル通知を予約できません。')}
