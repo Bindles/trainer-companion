@@ -1,9 +1,5 @@
-import {
-  parseProfileSet,
-  SCREEN_PROFILES,
-  type ScanProfileSet,
-  type ScreenProfile,
-} from '@pt/scanner';
+import { parseProfileSet, SCREEN_PROFILES } from '@pt/scanner/profiles';
+import type { ScanProfileSet, ScreenProfile } from '@pt/scanner';
 import type { KvStore } from '../platform/kv';
 
 const KEY = 'ocr-profiles.v1';

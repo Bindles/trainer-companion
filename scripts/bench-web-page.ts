@@ -1,7 +1,8 @@
 /**
  * Browser-side harness for `scripts/bench-web-repository.ts`.
  *
- * This file is bundled by the benchmark runner and loaded in Chromium. It
+ * This file is bundled by the benchmark runner and loaded in Chromium. Do not
+ * run it directly; it has no Node entry point. It
  * imports the real web repository and IndexedDB store, then measures the work a
  * save actually does on the main thread:
  *
@@ -13,16 +14,24 @@
  * with the same state, including whether it can store the state at all.
  */
 import type { Catalogue } from '@pt/engine';
-import type { ChatMessage } from '../apps/mobile/src/chat/types';
+import type { ChatMessage, ChatRoom } from '../apps/mobile/src/chat/types';
 import type { Repository, ScanRecord } from '../apps/mobile/src/db/types';
 import { createIndexedDbStore } from '../apps/mobile/src/db/idb';
 import { createMemoryRepository } from '../apps/mobile/src/db/memory';
-import { createLocalStorageStore, WEB_STORE_KEY, type Persisted, type WebStore } from '../apps/mobile/src/db/storage';
+import {
+  createLocalStorageStore,
+  WEB_STORE_KEY,
+  type Persisted,
+  type PersistedPart,
+  type WebStore,
+  type WebStoreChange,
+} from '../apps/mobile/src/db/storage';
 import type {
   ActionResult,
   BurstResult,
   LocalActionResult,
   LocalRawResult,
+  MemoryResult,
   Meta,
   RawResult,
   Summary,
@@ -31,6 +40,13 @@ import type {
 const DB_NAME = 'trainer-companion';
 const RAW_DB_NAME = 'trainer-companion-bench-raw';
 const RAW_STORE = 'state';
+const CURRENT_KEY = 'current';
+const PART_PREFIX = 'part:';
+
+/** Every top-level record the repository writes is a state record. */
+function isStateKey(key: IDBValidKey | undefined): boolean {
+  return key === CURRENT_KEY || (typeof key === 'string' && key.startsWith(PART_PREFIX));
+}
 const DIRTY_KEY = 'trainer-companion:idb-dirty';
 
 // The repository only reads catalogue metadata for catalogCounts(), which this
@@ -52,9 +68,10 @@ export interface BenchApi {
   repoSize(): Promise<number>;
   rawIdb(iterations: number): Promise<RawResult>;
   idbAction(action: string, iterations: number, spacingMs: number): Promise<ActionResult>;
-  idbBurst(count: number, spacingMs: number): Promise<BurstResult>;
+  idbBurst(count: number, spacingMs: number, coalesceMs: number, sequential: boolean): Promise<BurstResult>;
   localStorageRaw(): Promise<LocalRawResult>;
   localAction(action: string, iterations: number, spacingMs: number): Promise<LocalActionResult>;
+  repoMemory(iterations: number): Promise<MemoryResult>;
 }
 
 declare global {
@@ -201,9 +218,16 @@ async function perform(repo: Repository, action: string, index: number): Promise
 
 let restorePut: (() => void) | null = null;
 let putSamples: number[] = [];
+let putHeapPeak = 0;
+
+function heapUsed(): number {
+  const memory = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+  return memory?.usedJSHeapSize ?? 0;
+}
 
 function beginPutProbe(): void {
   putSamples = [];
+  putHeapPeak = 0;
   const original = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function (
     this: IDBObjectStore,
@@ -212,7 +236,13 @@ function beginPutProbe(): void {
   ): IDBRequest {
     const start = performance.now();
     const request = key === undefined ? original.call(this, value) : original.call(this, value, key);
-    putSamples.push(performance.now() - start);
+    // Only the state records carry snapshot data. The revision record is a
+    // tiny counter and would otherwise double every write count.
+    if (isStateKey(key)) {
+      putSamples.push(performance.now() - start);
+      const heap = heapUsed();
+      if (heap > putHeapPeak) putHeapPeak = heap;
+    }
     return request;
   } as typeof IDBObjectStore.prototype.put;
   restorePut = () => {
@@ -274,7 +304,7 @@ async function rawIdb(iterations: number): Promise<RawResult> {
   }
 }
 
-async function openIdbRepository(): Promise<{ repo: Repository; store: WebStore }> {
+async function openIdbRepository(coalesceMs = 120): Promise<{ repo: Repository; store: WebStore }> {
   const value = requireState();
   await clearAll();
   const store = await createIndexedDbStore();
@@ -282,7 +312,7 @@ async function openIdbRepository(): Promise<{ repo: Repository; store: WebStore 
   // Seed through the real store, not raw IndexedDB, then let the repository
   // load the same record it would load after a refresh.
   await store.save(value);
-  const repo = await createMemoryRepository(EMPTY_CATALOGUE, { seedDemo: false, store });
+  const repo = await createMemoryRepository(EMPTY_CATALOGUE, { seedDemo: false, store, coalesceMs });
   await repo.load();
   return { repo, store };
 }
@@ -296,8 +326,10 @@ function probeSaves(store: WebStore): { calls: () => number; failures: () => num
   let calls = 0;
   let failures = 0;
   const original = store.save.bind(store);
-  store.save = (next) => {
-    const result = original(next);
+  store.save = (next: Persisted, changes?: readonly PersistedPart[], change?: WebStoreChange) => {
+    // Forward every argument: dropping the change hint would turn each measured
+    // chat save into a full chat rewrite.
+    const result = original(next, changes, change);
     return Promise.resolve(result).then(() => {
       calls += 1;
       try {
@@ -324,9 +356,10 @@ async function repoSize(): Promise<number> {
 async function idbAction(action: string, iterations: number, spacingMs: number): Promise<ActionResult> {
   const seeded = requireState();
   const { repo, store } = await openIdbRepository();
-  const saves = probeSaves(store);
-  // Let any setup work settle before the first sample.
+  // Let any setup work settle with one unmeasured warm save.
   await sleep(120);
+  await perform(repo, action, iterations);
+  const saves = probeSaves(store);
   const actionSamples: number[] = [];
   beginPutProbe();
   try {
@@ -343,13 +376,19 @@ async function idbAction(action: string, iterations: number, spacingMs: number):
   if (puts.length === 0) {
     throw new Error(`${action} produced no IndexedDB write`);
   }
-  if (puts.length > iterations) {
+  // A chat action writes its message record plus the order record; other
+  // actions write one part. Allow three so the bound covers either shape.
+  if (puts.length > iterations * 3) {
     throw new Error(`${action} produced ${puts.length} writes for ${iterations} actions`);
   }
-  // The repository coalesces whole-snapshot saves while one is in flight, so
-  // fewer writes than actions is the production behavior, not a lost save.
-  if (saves.calls() !== puts.length) {
-    throw new Error(`${action} save call count ${saves.calls()} did not match ${puts.length} writes`);
+  // The repository coalesces saves while one is in flight, so a batch can
+  // produce fewer, or more, record writes than save calls: fewer batches than
+  // actions is the design, and each chat batch writes its message records plus
+  // the order. Only a missing or impossible count is a failure.
+  if (saves.calls() === 0 || saves.calls() > puts.length) {
+    throw new Error(
+      `${action} save call count ${saves.calls()} was not between 1 and ${puts.length} writes`,
+    );
   }
   if (saves.failures() !== 0) {
     throw new Error(`${saves.failures()} ${action} saves fell back to localStorage`);
@@ -385,17 +424,46 @@ async function idbAction(action: string, iterations: number, spacingMs: number):
   };
 }
 
-async function idbBurst(count: number, spacingMs: number): Promise<BurstResult> {
-  const { repo, store } = await openIdbRepository();
-  const saves = probeSaves(store);
+function chatSendParts(index: number): { message: ChatMessage; room: ChatRoom } {
+  const now = Date.now();
+  const room = requireState().chat.rooms[0];
+  if (!room) throw new Error('benchmark chat has no rooms');
+  return {
+    message: makeBenchMessage(index, now),
+    room: { ...room, updatedAt: now, lastReadAt: now },
+  };
+}
+
+async function idbBurst(
+  count: number,
+  spacingMs: number,
+  coalesceMs: number,
+  sequential: boolean,
+): Promise<BurstResult> {
+  const { repo, store } = await openIdbRepository(coalesceMs);
   await sleep(120);
+  await perform(repo, 'chat', count);
+  const saves = probeSaves(store);
   beginPutProbe();
   const start = performance.now();
+  const inFlight: Promise<void>[] = [];
   try {
     for (let index = 0; index < count; index += 1) {
-      await perform(repo, 'chat', index);
+      const { message, room } = chatSendParts(index);
+      if (sequential) {
+        // The old send path: wait for the message write, then the room write.
+        await repo.saveChatMessage(message);
+        await repo.saveChatRoom(room);
+      } else {
+        // The new send path: fire both saves and let the repository batch them
+        // while the message goes to the relay.
+        inFlight.push(
+          Promise.all([repo.saveChatMessage(message), repo.saveChatRoom(room)]).then(() => undefined),
+        );
+      }
       await sleep(spacingMs);
     }
+    await Promise.all(inFlight);
   } finally {
     await repo.close();
   }
@@ -403,12 +471,14 @@ async function idbBurst(count: number, spacingMs: number): Promise<BurstResult> 
   const puts = endPutProbe();
   await deleteDatabase(DB_NAME);
   if (puts.length === 0) throw new Error('burst produced no IndexedDB write');
-  if (puts.length > count) throw new Error(`burst produced ${puts.length} writes for ${count} sends`);
+  // Each send writes its message record, the order and the rooms. A message
+  // save and its room save can land as two batches, so allow five records.
+  if (puts.length > count * 5) throw new Error(`burst produced ${puts.length} writes for ${count} sends`);
   if (saves.failures() !== 0) {
     throw new Error(`${saves.failures()} burst saves fell back to localStorage`);
   }
-  if (saves.calls() !== puts.length) {
-    throw new Error(`burst save call count ${saves.calls()} did not match ${puts.length} writes`);
+  if (saves.calls() === 0 || saves.calls() > puts.length) {
+    throw new Error(`burst save call count ${saves.calls()} was not between 1 and ${puts.length} writes`);
   }
   return {
     actions: count,
@@ -417,6 +487,41 @@ async function idbBurst(count: number, spacingMs: number): Promise<BurstResult> 
     putSyncTotalMs: round(puts.reduce((sum, value) => sum + value, 0)),
     putSync: summary(puts),
     bytes: stateBytes,
+  };
+}
+
+async function repoMemory(iterations: number): Promise<MemoryResult> {
+  const { repo } = await openIdbRepository();
+  await sleep(120);
+  await perform(repo, 'chat', iterations);
+  const gc = (globalThis as unknown as { gc?: () => void }).gc;
+  gc?.();
+  await sleep(0);
+  gc?.();
+  const beforeBytes = heapUsed();
+  let peakBytes = beforeBytes;
+  beginPutProbe();
+  try {
+    for (let index = 0; index < iterations; index += 1) {
+      await perform(repo, 'chat', index);
+      const heap = heapUsed();
+      if (heap > peakBytes) peakBytes = heap;
+    }
+  } finally {
+    endPutProbe();
+    await repo.close();
+    await deleteDatabase(DB_NAME);
+  }
+  gc?.();
+  await sleep(0);
+  gc?.();
+  const afterBytes = heapUsed();
+  return {
+    iterations,
+    beforeBytes,
+    peakBytes: Math.max(peakBytes, putHeapPeak),
+    afterBytes,
+    retainedBytes: afterBytes - beforeBytes,
   };
 }
 
@@ -485,15 +590,16 @@ async function localAction(action: string, iterations: number, spacingMs: number
   const store = createLocalStorageStore();
   const saveSamples: number[] = [];
   const originalSave = store.save.bind(store);
-  store.save = (next) => {
+  store.save = async (next, changes) => {
     const start = performance.now();
-    const result = originalSave(next);
+    await originalSave(next, changes);
     saveSamples.push(performance.now() - start);
-    return result;
   };
   const repo = await createMemoryRepository(EMPTY_CATALOGUE, { seedDemo: false, store });
   await repo.load();
   await sleep(120);
+  await perform(repo, action, iterations);
+  saveSamples.length = 0;
   const actionSamples: number[] = [];
   try {
     for (let index = 0; index < iterations; index += 1) {
@@ -573,4 +679,5 @@ window.__bench = {
   idbBurst,
   localStorageRaw,
   localAction,
+  repoMemory,
 };

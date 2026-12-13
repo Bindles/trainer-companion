@@ -13,9 +13,13 @@ export const PERFORMANCE_BUDGETS = {
     /**
      * App JS under apps/mobile/dist, excluding the lazy OCR runtime in dist/ocr.
      * Raised from 400 for the 1.0 social release (Trainer Network, Meetups and
-     * the relay-backed Team Up board), which measured 408.3 KiB gzip.
+     * the relay-backed Team Up board), which measured 408.3 KiB gzip. Raised to
+     * 440 for the follow-up delivery (guided phone migration, local moderation,
+     * share cards and local metrics), which measured 429.3 KiB gzip. The 9
+     * December startup pass measures 432.0 KiB after moving non-startup code
+     * behind lazy boundaries.
      */
-    totalJsGzipKib: 420,
+    totalJsGzipKib: 440,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },
@@ -24,14 +28,18 @@ export const PERFORMANCE_BUDGETS = {
      * Hermes bytecode exported for Android and iOS, in decimal MB. Native ships
      * one release bundle per platform, so this is the download-size gate for app
      * code. The caps are the measured current artifacts plus ~10 KB of platform
-     * jitter, rounded up to 0.01 MB. The 1.0 social screens measured Android
-     * 4,051,848-byte HBC / 2,934,551-byte JS, so the gate is 4.06/2.94. Earlier
-     * gates were 3.82/2.76 (Quick Find + checklist) and 3.79/2.73; the issue's
-     * 3.78/2.66 were the older baseline.
+     * jitter, rounded up to 0.01 MB. The follow-up delivery (migration,
+     * moderation, share cards, metrics and account lifecycle) measured Android
+     * 4,185,298-byte HBC / 3,032,879-byte JS and iOS 4,178,425 / 3,024,841, so
+     * the gate was 4.20/3.04. The community relay (default endpoint, device
+     * quotas, local-only mode and public warnings) measured Android 4,212,597 /
+     * 3,046,009 and iOS 4,200,318 / 3,037,994, so the gate is 4.22/3.06. The relay setup measured 4,084,888/2,955,920 at
+     * 4.09/2.97; the 1.0 social screens were 4,051,848/2,934,551 at 4.06/2.94;
+     * earlier gates were 3.82/2.76 (Quick Find + checklist) and 3.79/2.73.
      */
-    hbcMegabytes: 4.06,
+    hbcMegabytes: 4.22,
     /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
-    jsMegabytes: 2.94,
+    jsMegabytes: 3.06,
   },
   catalogue: {
     /** apps/mobile/assets/bundle.v1.json, the data every install carries. */
@@ -50,7 +58,7 @@ export const PERFORMANCE_BUDGETS = {
     /**
      * Cold React shell + catalogue + repository ready, measured on the same run.
      * This is the current full-app floor, not the ceiling: React DOM + React
-     * Native Web dominate the 207 KiB entry. `experiments/trainer-now` measures
+     * Native Web dominate the 188.6 KiB entry. `experiments/trainer-now` measures
      * the dedicated one-screen shell at ~0.6 s cold with 27 KiB total. The
      * enforced number is a regression guard around the observed 2.9–5.1 s
      * range on a throttled runner, not a claim that this is the target.

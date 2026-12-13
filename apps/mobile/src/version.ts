@@ -1,0 +1,43 @@
+/** The user-facing release identity shown in Settings → About. */
+export const APP_VERSION = '1.0.0';
+export const BUILD_LABEL = 'December 2026';
+
+export interface BuildNote {
+  en: string;
+  ja: string;
+}
+
+/**
+ * Short, checkable release notes. Keep this list to work that is in the build;
+ * phase-2 rows belong in Pro or the roadmap, not here.
+ */
+export const BUILD_NOTES: BuildNote[] = [
+  {
+    en: 'Saving is about five times faster on web and uses about half the memory.',
+    ja: 'Webでは保存が約5倍速くなり、メモリ使用量が約半分になりました。',
+  },
+  {
+    en: 'Share a trainer card, a meetup card or a calendar file, and move your data to a new phone.',
+    ja: 'トレーナーカード・ミートアップカード・カレンダーファイルを共有し、新しい端末へデータを移せます。',
+  },
+  {
+    en: 'Optional cross-device relay: rooms, the Team Up board and meetups can meet across phones.',
+    ja: '任意の端末間リレー：ルーム・Team Upボード・ミートアップを別の端末と共有できます。',
+  },
+  {
+    en: 'Trainer Network and Meetups keep your raid circle and plans on this device.',
+    ja: 'トレーナーネットワークとミートアップは、レイド仲間と予定を端末内に保存します。',
+  },
+  {
+    en: 'Field Kit checklists turn Today’s events into short, tickable lists.',
+    ja: 'フィールドキットのチェックリストは、今日のイベントを短い確認リストに変えます。',
+  },
+  {
+    en: 'Quick Find reaches species, raids, events and every screen in one field.',
+    ja: 'クイック検索は、種族・レイド・イベント・全画面へ1つの入力欄で移動できます。',
+  },
+  {
+    en: 'Offline startup and repeat visits stay fast; the catalogue ships with the app.',
+    ja: 'オフライン起動と再訪問は高速です。カタログはアプリに同梱されています。',
+  },
+];

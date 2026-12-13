@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ChatIdentity, ChatMessage, ChatRelayStatus, ChatRoom, RaidStatus } from './types';
-import { authConfigured } from '../auth/config';
 
 export type LiveEvent =
   | { type: 'message'; message: ChatMessage; room?: ChatRoom | null }
@@ -47,8 +46,6 @@ export interface LiveRelay {
   updateRoom: (roomId: string | null) => void;
   close: () => void;
 }
-
-export const cloudRelayConfigured = authConfigured;
 
 const CHANNEL_NAME = 'trainer-companion-chat-v1';
 const PEER_TTL = 45_000;
@@ -150,8 +147,10 @@ export function createLiveRelay(
           ready = true;
           for (const event of pending.splice(0)) send(event);
         }
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         ready = false;
+        peers.clear();
+        options.onPeers([]);
         options.onStatus('off');
       }
     });

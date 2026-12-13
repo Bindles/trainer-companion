@@ -54,6 +54,14 @@ export interface LocalRawResult {
   storedChars: number;
 }
 
+export interface MemoryResult {
+  iterations: number;
+  beforeBytes: number;
+  peakBytes: number;
+  afterBytes: number;
+  retainedBytes: number;
+}
+
 export interface LocalActionResult {
   fits: boolean;
   error: string | null;

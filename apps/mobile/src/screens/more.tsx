@@ -10,6 +10,7 @@ import {
 } from '@pt/engine';
 import { useApp } from '../store';
 import { useAuth } from '../auth/AuthProvider';
+import { useRelay } from '../chat/RelayProvider';
 import { accountHandle, providerLabel } from '../auth/helpers';
 import { AccountAvatar, AuroraField } from '../components/account';
 import { AiBadge } from '../components/auto-iv';
@@ -21,12 +22,12 @@ import {
   Card,
   Chip,
   Divider,
-  Input,
   Metric,
   Screen,
   SectionTitle,
   Segmented,
   Text,
+  Input,
 } from '../components/ui';
 import { colors, spacing } from '../theme';
 import { formatDate, freshness } from '../format';
@@ -35,6 +36,10 @@ import { copyText } from '../platform/clipboard';
 import { shareText } from '../platform/share';
 import { downloadText } from '../platform/download';
 import { stopAutoCapture } from '../native/autoCapture';
+import { cancelReminder, scheduleDailyReminder } from '../platform/notifications';
+import { isQuietHour } from '../settings';
+import { clearMetrics, readMetrics, setMetricsOptIn, type MetricsState } from '../metrics';
+import { APP_VERSION, BUILD_LABEL, BUILD_NOTES } from '../version';
 import { clearFailures, exportFailures, failureSummary, listFailures, type OcrFailureRecord } from '../ocr/failures';
 import { ProfileTab } from './more/profile';
 import { CustomizeTab } from './more/customize';
@@ -46,13 +51,135 @@ type MoreSection = 'profile' | 'customize' | 'settings';
 export function SettingsScreen() {
   const { settings, setSetting, setLanguage, tr, language, pro, bundle, entitlement, showNotice } = useApp();
   const { profile } = useAuth();
+  const relay = useRelay();
   const { push, openModal, openAccount, selectTab } = useNav();
   const { summary: checklistSummary } = useEventChecklists();
   const [section, setSection] = useState<MoreSection>('profile');
   const notifications = settings.notifications;
+  const nativeReminders = Platform.OS !== 'web';
+  const [metrics, setMetrics] = useState<MetricsState | null>(null);
+  const [metricsBusy, setMetricsBusy] = useState(false);
+
+  useEffect(() => {
+    void readMetrics().then(setMetrics);
+  }, []);
 
   const patchNotifications = (patch: Partial<typeof notifications>) =>
     setSetting('notifications', { ...notifications, ...patch });
+
+  // A daily reset is a real calendar event, so it can be scheduled offline.
+  const applyDailyReset = async (quietHours: [number, number]): Promise<boolean> => {
+    // Cancel first: when permission was revoked, the adapter returns before it
+    // would replace the old copy.
+    await cancelReminder('daily-reset');
+    if (isQuietHour(0, quietHours)) return false;
+    return scheduleDailyReminder(
+      'daily-reset',
+      0,
+      tr('Daily reset', 'デイリートリセット'),
+      tr('Daily tasks and streaks reset at local midnight.', 'デイリータスクと連続記録が現地時間0時にリセットされます。'),
+    );
+  };
+
+  const changeDailyReset = async (enabled: boolean) => {
+    if (!enabled) {
+      patchNotifications({ dailyReset: false });
+      await cancelReminder('daily-reset');
+      return;
+    }
+    if (isQuietHour(0, notifications.quietHours)) {
+      showNotice(
+        tr('Quiet hours cover 00:00, so the daily reset reminder stays off. Change the quiet hours first.', '通知しない時間が0時を含むため、デイリートリセット通知はオフのままです。先に通知しない時間を変更してください。'),
+        'warning',
+      );
+      return;
+    }
+    const scheduled = await applyDailyReset(notifications.quietHours);
+    if (!scheduled) {
+      patchNotifications({ dailyReset: false });
+      showNotice(
+        tr('Notification permission was denied, so the reminder stays off.', '通知の許可がないため、リマインダーはオフのままです。'),
+        'warning',
+      );
+      return;
+    }
+    patchNotifications({ dailyReset: true });
+    showNotice(tr('Daily reset reminder scheduled for local midnight.', 'デイリートリセット通知を現地時間0時に予約しました。'), 'success');
+  };
+
+  const changeQuietHour = (index: 0 | 1, value: number) => {
+    const quietHours: [number, number] =
+      index === 0
+        ? [value, notifications.quietHours[1]]
+        : [notifications.quietHours[0], value];
+    // A quiet window that covers midnight turns the reminder off instead of
+    // leaving a switch on for a notification that cannot fire.
+    const dailyReset = notifications.dailyReset && !isQuietHour(0, quietHours);
+    patchNotifications({ quietHours, dailyReset });
+    if (notifications.dailyReset && !dailyReset) {
+      void cancelReminder('daily-reset');
+      showNotice(
+        tr('Quiet hours now cover 00:00, so the daily reset reminder was turned off.', '通知しない時間が0時を含むため、デイリートリセット通知をオフにしました。'),
+        'warning',
+      );
+    }
+  };
+
+  const changeMetrics = async (enabled: boolean) => {
+    setSetting('metricsOptIn', enabled);
+    setMetricsBusy(true);
+    try {
+      await setMetricsOptIn(enabled);
+      setMetrics(await readMetrics());
+    } finally {
+      setMetricsBusy(false);
+    }
+  };
+
+  const exportUsageCounts = async () => {
+    const payload = JSON.stringify(
+      { format: 'trainer-companion-usage-counts', exportedAt: Date.now(), metrics },
+      null,
+      2,
+    );
+    const filename = `trainer-companion-usage-counts-${new Date().toISOString().slice(0, 10)}.json`;
+    if (Platform.OS === 'web' && downloadText(filename, payload, 'application/json')) {
+      showNotice(tr('Usage counts downloaded.', '利用回数を書き出しました。'), 'success');
+      return;
+    }
+    const copied = await copyText(payload);
+    if (!copied) await shareText(payload);
+    showNotice(
+      copied ? tr('Usage counts copied to the clipboard.', '利用回数をクリップボードにコピーしました。') : tr('Usage counts exported.', '利用回数を書き出しました。'),
+      'success',
+    );
+  };
+
+  const clearUsageCounts = async () => {
+    const ok = await confirmAction(
+      tr('Clear usage counts?', '利用回数を削除？'),
+      tr('The four counters return to zero. The install id and your choice stay on this device.', '4つのカウンターを0に戻します。インストールIDと選択は端末内に残ります。'),
+      tr('Clear counts', '回数を削除'),
+    );
+    if (!ok) return;
+    await clearMetrics();
+    setMetrics(await readMetrics());
+    showNotice(tr('Usage counts cleared.', '利用回数を削除しました。'), 'success');
+  };
+
+  // A saved switch must point at a real reminder after a reinstall. Re-arm it
+  // once when Settings opens; if permission was revoked, turn the switch off.
+  useEffect(() => {
+    if (!nativeReminders || !notifications.dailyReset) return;
+    let active = true;
+    void applyDailyReset(notifications.quietHours).then((scheduled) => {
+      if (active && !scheduled) patchNotifications({ dailyReset: false });
+    });
+    return () => {
+      active = false;
+    };
+    // The saved values at mount are the ones to re-arm.
+  }, []);
 
   return (
     <Screen
@@ -283,36 +410,131 @@ export function SettingsScreen() {
 
       <SectionTitle>{tr('Notifications', '通知')}</SectionTitle>
       <Card>
-        <SwitchRow label={tr('Raid rotation starting', 'レイドローテーション開始')} value={notifications.rotation} onChange={(v) => patchNotifications({ rotation: v })} />
-        <SwitchRow label={tr('Egg hatching nearby', '近くのタマゴ孵化')} value={notifications.hatch} onChange={(v) => patchNotifications({ hatch: v })} />
-        <SwitchRow label={tr('Daily reset', 'デイリーリセット')} value={notifications.dailyReset} onChange={(v) => patchNotifications({ dailyReset: v })} />
-        <Divider />
-        <Text variant="caption" color={colors.muted}>{tr('QUIET HOURS', '通知しない時間')}</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <HourStepper label={tr('From', '開始')} value={notifications.quietHours[0]} onChange={(v) => patchNotifications({ quietHours: [v, notifications.quietHours[1]] })} />
-          <HourStepper label={tr('To', '終了')} value={notifications.quietHours[1]} onChange={(v) => patchNotifications({ quietHours: [notifications.quietHours[0], v] })} />
-        </View>
+        {nativeReminders ? (
+          <SwitchRow
+            label={tr('Daily reset reminder', 'デイリートリセット通知')}
+            value={notifications.dailyReset}
+            onChange={(v) => void changeDailyReset(v)}
+            accessibilityHint={tr('Repeats at local midnight. Quiet hours can keep it off.', '現地時間0時に繰り返します。通知しない時間が含む場合はオフになります。')}
+          />
+        ) : (
+          <Text variant="small" color={colors.muted}>
+            {tr('Daily reset reminders are available in the iOS and Android app. This web preview cannot schedule local notifications.', 'デイリートリセット通知はiOS・Androidアプリで利用できます。このWebプレビューはローカル通知を予約できません。')}
+          </Text>
+        )}
         <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-          {tr('Preferences are saved on device. Scheduling is phase 2: this build does not schedule any notification, and it sends no marketing or re-engagement push.', '設定は端末に保存されます。通知のスケジュールはフェーズ2で、このビルドでは通知を予約せず、マーケティングや再訪促しも送りません。')}
+          {bundle.meta.sampleRotation
+            ? tr('Meetups schedule a 30-minute reminder from each plan. Event reminders are unavailable while this build uses sample dates. Those reminders are set on their own screens and are not controlled by this switch.', 'ミートアップは各予定から30分前の通知を予約します。このビルドはサンプル日付を使うため、イベント通知は利用できません。これらは各画面で設定し、このスイッチでは制御しません。')
+            : tr('Meetups schedule a 30-minute reminder from each plan. Event pages schedule a 10-minute reminder when the event has a current live start time. Those reminders are set on their own screens and are not controlled by this switch.', 'ミートアップは各予定から30分前、イベントページは現在のライブ開始時刻があるイベントで10分前の通知を予約します。これらは各画面で設定し、このスイッチでは制御しません。')}
         </Text>
+        {nativeReminders ? (
+          <>
+            <Divider />
+            <Text variant="caption" color={colors.muted}>{tr('QUIET HOURS', '通知しない時間')}</Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <HourStepper
+                label={tr('From', '開始')}
+                value={notifications.quietHours[0]}
+                onChange={(v) => changeQuietHour(0, v)}
+                accessibilityLabel={tr('Quiet hours start', '通知しない時間の開始')}
+              />
+              <HourStepper
+                label={tr('To', '終了')}
+                value={notifications.quietHours[1]}
+                onChange={(v) => changeQuietHour(1, v)}
+                accessibilityLabel={tr('Quiet hours end', '通知しない時間の終了')}
+              />
+            </View>
+            {isQuietHour(0, notifications.quietHours) ? (
+              <Callout tone="warning">
+                {tr('Quiet hours cover 00:00, so the daily reset reminder cannot be scheduled until you change this window.', '通知しない時間が0時を含むため、この時間を変更するまでデイリートリセット通知は予約できません。')}
+              </Callout>
+            ) : null}
+            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+              {tr('Quiet hours apply to the daily reset reminder only. They do not silence meetup or event reminders.', '通知しない時間はデイリートリセット通知だけに適用されます。ミートアップやイベントの通知は止めません。')}
+            </Text>
+          </>
+        ) : null}
       </Card>
 
-      <SectionTitle>{tr('Privacy', 'プライバシー')}</SectionTitle>
+      <SectionTitle>{tr('Privacy and usage counts', 'プライバシーと利用回数')}</SectionTitle>
       <Card>
-        <SwitchRow label={tr('Analytics opt-out', 'アナリティクスを拒否')} value={settings.analyticsOptOut} onChange={(v) => setSetting('analyticsOptOut', v)} />
+        <SwitchRow
+          label={tr('Keep anonymous usage counts on this device', '匿名の利用回数をこの端末に保存')}
+          value={settings.metricsOptIn}
+          onChange={(v) => void changeMetrics(v)}
+          disabled={metricsBusy}
+          accessibilityHint={tr('Off by default. Counts stay on this device; nothing is uploaded.', '既定でオフ。回数は端末内に残り、アップロードしません。')}
+        />
         <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-          {tr('Off by default. If enabled, only anonymous crash counts are sent; screenshots and box contents are never included.', '既定でオフ。有効でも匿名のクラッシュ数のみで、スクリーンショットやボックス内容は含みません。')}
+          {tr('Off by default. When on, the app stores four integer counters, a random install id and two timestamps on this device. There is no analytics endpoint in this build and nothing is uploaded. Turning it off stops counting. Screenshots, box contents, names and room codes are never stored.', '既定でオフ。オンの場合、4つの整数カウンター・ランダムなインストールID・2つの日時を端末内に保存します。このビルドに分析の送信先はなく、アップロードもしません。オフにすると集計を停止します。スクリーンショット・ボックス内容・名前・ルームコードは保存しません。')}
         </Text>
+        {metrics ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              <Metric label={tr('App opens', 'アプリ起動')} value={String(metrics.counters.app_open)} />
+              <Metric label={tr('Scans saved', 'スキャン保存')} value={String(metrics.counters.scan_saved)} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              <Metric label={tr('Parties saved', 'パーティ保存')} value={String(metrics.counters.party_saved)} />
+              <Metric label={tr('Exports', '書き出し')} value={String(metrics.counters.export_json)} />
+            </View>
+            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+              {tr('Install id', 'インストールID')}: <Text variant="mono" color={colors.muted}>{metrics.installId}</Text>
+            </Text>
+          </>
+        ) : (
+          <Text variant="small" color={colors.muted}>{tr('No counts stored.', '保存された回数はありません。')}</Text>
+        )}
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Button
+            label={tr('Export counts', '回数を書き出し')}
+            onPress={() => void exportUsageCounts()}
+            disabled={!metrics || metricsBusy}
+            variant="secondary"
+            style={{ flex: 1 }}
+          />
+          <Button
+            label={tr('Clear counts', '回数を削除')}
+            onPress={() => void clearUsageCounts()}
+            disabled={!metrics || metricsBusy}
+            variant="ghost"
+            style={{ flex: 1 }}
+          />
+        </View>
       </Card>
 
       <SectionTitle>{tr('App', 'アプリ')}</SectionTitle>
       <Card>
         <RowLink label={tr('Raid Hub', 'レイドハブ')} value={tr('host · join', 'ホスト・参加')} onPress={() => push({ name: 'raidHub', key: `raidHub:${Date.now()}` })} />
+        <RowLink
+          label={tr('Cross-device relay', '端末間リレー')}
+          value={relay.configured ? tr('On', 'オン') : tr('Off', 'オフ')}
+          onPress={() => push({ name: 'relay', key: `relay:${Date.now()}` })}
+        />
+        <RowLink
+          label={tr('Move to a new phone', '新しい端末へ移行')}
+          value={tr('no account', 'アカウント不要')}
+          onPress={() => push({ name: 'move', key: `move:${Date.now()}` })}
+        />
         <RowLink label={tr('Scan history', 'スキャン履歴')} value="" onPress={() => push({ name: 'scans', key: `scans:${Date.now()}` })} />
         <RowLink label={tr('Type Lab', 'タイプラボ')} value={tr('18 types', '18タイプ')} onPress={() => push({ name: 'types', key: `types:${Date.now()}` })} />
         <RowLink label={tr('Data and storage', 'データとストレージ')} value={bundle.meta.version} onPress={() => push({ name: 'data', key: `data:${Date.now()}` })} />
         <RowLink label="Pro" value={pro ? tr('Active', '有効') : tr('Free', '無料')} onPress={() => push({ name: 'pro', key: `pro:${Date.now()}` })} />
         <RowLink label={tr('Replay onboarding', 'オンボーディングを再表示')} value="" onPress={() => openModal({ name: 'onboarding', key: `onboarding:${Date.now()}` })} />
+      </Card>
+
+      <SectionTitle>{tr('About', 'このアプリについて')}</SectionTitle>
+      <Card>
+        <Text variant="caption" color={colors.muted}>{tr('VERSION', 'バージョン')}</Text>
+        <Text variant="heading">{APP_VERSION} · {BUILD_LABEL}</Text>
+        <Text variant="caption" color={colors.muted}>{tr('WHAT’S NEW IN 1.0', '1.0の新機能')}</Text>
+        {BUILD_NOTES.map((note) => (
+          <Text key={note.en} variant="small" color={colors.ink}>• {language === 'ja' ? note.ja : note.en}</Text>
+        ))}
+        <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+          {tr('Support', 'サポート')}: support@trainercompanion.app
+        </Text>
       </Card>
 
       <Card style={{ backgroundColor: colors.surfaceAlt }}>
@@ -330,23 +552,70 @@ export function SettingsScreen() {
   );
 }
 
-function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+function SwitchRow({
+  label,
+  value,
+  onChange,
+  disabled,
+  accessibilityHint,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+  accessibilityHint?: string;
+}) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 }}>
       <Text variant="small" style={{ flex: 1 }}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        accessibilityLabel={label}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ checked: value, disabled: Boolean(disabled) }}
+        trackColor={{ true: colors.accent, false: colors.border }}
+        thumbColor="#FFFFFF"
+      />
     </View>
   );
 }
 
-function HourStepper({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+function HourStepper({
+  label,
+  value,
+  onChange,
+  accessibilityLabel,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  accessibilityLabel: string;
+}) {
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <Text variant="caption" color={colors.muted}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 10 }}>
-        <Button label="−" onPress={() => onChange((value + 23) % 24)} variant="ghost" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${accessibilityLabel} ${label} −`}
+          onPress={() => onChange((value + 23) % 24)}
+          hitSlop={4}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text variant="heading" color={colors.accent}>−</Text>
+        </Pressable>
         <Text variant="mono" style={{ flex: 1, textAlign: 'center' }}>{String(value).padStart(2, '0')}:00</Text>
-        <Button label="+" onPress={() => onChange((value + 1) % 24)} variant="ghost" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${accessibilityLabel} ${label} +`}
+          onPress={() => onChange((value + 1) % 24)}
+          hitSlop={4}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text variant="heading" color={colors.accent}>+</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -368,6 +637,7 @@ function RowLink({ label, value, onPress }: { label: string; value: string; onPr
 }
 
 export function DataScreen() {
+  const relay = useRelay();
   const {
     bundle,
     catalogCounts,
@@ -469,11 +739,12 @@ export function DataScreen() {
   const removeAll = async () => {
     const ok = await confirmAction(
       tr('Delete all local data?', 'ローカルデータをすべて削除？'),
-      tr('Your box, saved parties, scan history, chat, trainer circle, meetups and local settings will be removed. The catalogue stays. Export a backup first if you need one.', 'ボックス・保存パーティ・スキャン履歴・チャット・レイド仲間・ミートアップ・ローカル設定を削除します。カタログは残ります。必要なら先にバックアップしてください。'),
+      tr('Your box, saved parties, scan history, chat, trainer circle, meetups, blocked list, usage counts and settings will be removed. The catalogue stays. Export a backup first if you need one.', 'ボックス・保存パーティ・スキャン履歴・チャット・レイド仲間・ミートアップ・ブロック一覧・利用回数・設定を削除します。カタログは残ります。必要なら先にバックアップしてください。'),
       tr('Delete everything', 'すべて削除'),
     );
     if (ok) {
       await deleteAllUserData();
+      await relay.clear();
       setFailures([]);
       await refreshStorage();
     }
@@ -578,7 +849,7 @@ export function DataScreen() {
 
       <Card style={{ borderColor: colors.danger, borderWidth: 1.5 }}>
         <Text variant="heading" color={colors.danger}>{tr('Delete everything', 'すべて削除')}</Text>
-        <Text variant="small" color={colors.muted}>{tr('Removes the box, parties, scans, chat, trainer circle, meetups and local settings from this device. The catalogue stays, so the app still works offline.', 'ボックス・パーティ・スキャン・チャット・レイド仲間・ミートアップ・ローカル設定を端末から削除します。カタログは残るため、アプリはオフラインで動作します。')}</Text>
+        <Text variant="small" color={colors.muted}>{tr('Removes the box, parties, scans, chat, trainer circle, meetups, blocked list, usage counts and settings from this device. Settings return to their defaults. The catalogue stays, so the app still works offline.', 'ボックス・パーティ・スキャン・チャット・レイド仲間・ミートアップ・ブロック一覧・利用回数・設定を端末から削除します。設定は初期値に戻ります。カタログは残るため、アプリはオフラインで動作します。')}</Text>
         <Button label={tr('Delete all local data', 'ローカルデータをすべて削除')} onPress={removeAll} variant="danger" />
       </Card>
 

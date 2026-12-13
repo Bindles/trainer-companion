@@ -3,6 +3,16 @@ import type { Page } from 'playwright';
 export const APP_STATE_KEY = 'trainer-companion:v1';
 export const APP_DB_NAME = 'trainer-companion';
 export const APP_FALLBACK_PREFIX = 'trainer-companion:idb-fallback:';
+/** Mirrors PERSISTED_PARTS in apps/mobile/src/db/storage.ts. */
+export const APP_STATE_PARTS = [
+  'box',
+  'parties',
+  'scans',
+  'settings',
+  'entitlement',
+  'chat',
+  'seeded',
+] as const;
 
 export interface StoredWebState {
   settings?: {
@@ -23,7 +33,7 @@ export interface StoredWebState {
  * The schema names mirror apps/mobile/src/db/idb.ts.
  */
 export async function readWebState(page: Page): Promise<StoredWebState | null> {
-  return page.evaluate(async ({ key, dbName }) => {
+  return page.evaluate(async ({ key, dbName, parts, partPrefix }) => {
     const legacy = (): StoredWebState | null => {
       try {
         const raw = localStorage.getItem(key);
@@ -47,19 +57,52 @@ export async function readWebState(page: Page): Promise<StoredWebState | null> {
         db.close();
         return legacy();
       }
-      const state = await new Promise<unknown>((resolve, reject) => {
+      const read = await new Promise<{ current: unknown; state: Record<string, unknown> }>((resolve, reject) => {
         const transaction = db.transaction('state', 'readonly');
-        const request = transaction.objectStore('state').get('current');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-        transaction.onabort = () => reject(transaction.error);
+        const objectStore = transaction.objectStore('state');
+        const request = <T>(source: IDBRequest<T>) =>
+          new Promise<T>((ok, fail) => {
+            source.onsuccess = () => ok(source.result);
+            source.onerror = () => fail(source.error);
+          });
+        const orderRequest = objectStore.get('part:chat-order');
+        const messagesPromise = new Promise<unknown[]>((ok, fail) => {
+          orderRequest.onsuccess = () => {
+            const order = orderRequest.result;
+            if (!Array.isArray(order)) {
+              ok([]);
+              return;
+            }
+            Promise.all(
+              order.map((id) => request(objectStore.get('part:chat-message:' + String(id)))),
+            ).then(ok, fail);
+          };
+          orderRequest.onerror = () => fail(orderRequest.error);
+        });
+        Promise.all([
+          request(objectStore.get('current')),
+          ...parts.map((part) => request(objectStore.get(partPrefix + part))),
+          messagesPromise,
+        ]).then((values) => {
+          const partValues = values.slice(1, 1 + parts.length);
+          const messages = values[1 + parts.length] as unknown[];
+          const state = Object.fromEntries(parts.map((part, index) => [part, partValues[index]]));
+          const chat = state.chat as { rooms?: unknown; messages?: unknown } | undefined;
+          if (chat && !Array.isArray(chat.messages) && Array.isArray(chat.rooms)) {
+            state.chat = { rooms: chat.rooms, messages };
+          }
+          resolve({ current: values[0], state });
+        }, reject);
       });
       db.close();
-      return (state as StoredWebState | undefined) ?? legacy();
+      if (parts.every((part) => read.state[part] !== undefined && read.state[part] !== null)) {
+        return read.state as StoredWebState;
+      }
+      return (read.current as StoredWebState | undefined) ?? legacy();
     } catch {
       return legacy();
     }
-  }, { key: APP_STATE_KEY, dbName: APP_DB_NAME });
+  }, { key: APP_STATE_KEY, dbName: APP_DB_NAME, parts: APP_STATE_PARTS, partPrefix: 'part:' });
 }
 
 export async function readWebStateLength(page: Page): Promise<number> {

@@ -138,6 +138,14 @@ async function waitForAppReady(page: Page): Promise<void> {
 async function bypassOnboarding(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Not now/ }).click();
   await page.getByRole('dialog', { name: 'First run' }).waitFor({ state: 'detached' });
+  // The close is immediate, but the save is asynchronous. A
+  // reload before it lands reopens onboarding over the next screen.
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const saved = await readWebState(page);
+    if (saved?.settings?.onboardingDone === true) return;
+    await page.waitForTimeout(100);
+  }
+  throw new CheckError('the onboarding choice was not saved');
 }
 
 const checks: Array<{
@@ -256,6 +264,42 @@ const checks: Array<{
         (await page.getByRole('tab', { name: 'Box', exact: true }).getAttribute('aria-selected')) === 'true',
         'reload did not restore the Box tab as selected',
       );
+    },
+  },
+  {
+    name: 'Settings shows only real notification controls and names per-item reminders',
+    async run(page, origin) {
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await waitForFreshInstall(page);
+      await bypassOnboarding(page);
+      await page.goto(origin + '/more', { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await page
+        .getByText(/Daily reset reminders are available in the iOS and Android app\./)
+        .waitFor({ timeout: 30_000 });
+      check(
+        (await page.getByText('Raid rotation starting', { exact: true }).count()) === 0,
+        'a fake rotation switch is still on Settings',
+      );
+      check(
+        (await page.getByText('Egg hatching nearby', { exact: true }).count()) === 0,
+        'a fake egg switch is still on Settings',
+      );
+      await page.getByText(/Meetups schedule a 30-minute reminder from each plan/).waitFor();
+      await page.getByText(/Event reminders are unavailable while this build uses sample dates/).waitFor();
+      await page.getByText('Keep anonymous usage counts on this device', { exact: true }).waitFor();
+      const usageSwitch = page.getByRole('switch', {
+        name: 'Keep anonymous usage counts on this device',
+      });
+      await usageSwitch.click();
+      check(await usageSwitch.isChecked(), 'the usage-count switch did not turn on');
+      let optedIn = false;
+      for (let attempt = 0; attempt < 20 && !optedIn; attempt += 1) {
+        const saved = await readWebState(page);
+        optedIn = saved?.settings?.metricsOptIn === true;
+        if (!optedIn) await page.waitForTimeout(100);
+      }
+      check(optedIn, 'the usage-count switch did not save its choice');
     },
   },
   {

@@ -91,7 +91,7 @@ export function meetupDateParts(ts: number): { date: string; time: string } {
 export function meetupInvite(
   meetup: Meetup,
   when: string,
-  labels: { title: string; host: string; room: string; note: string; rsvp: string },
+  labels: { title: string; host: string; room: string; note: string; rsvp: string; join?: string },
 ): string {
   return [
     `${labels.title}: ${meetup.title}`,
@@ -99,6 +99,7 @@ export function meetupInvite(
     `${labels.host}: ${meetup.hostName}`,
     meetup.note ? `${labels.note}: ${meetup.note}` : '',
     meetup.roomCode ? `${labels.room}: ${meetup.roomCode}` : '',
+    meetup.roomCode && labels.join ? labels.join : '',
     labels.rsvp,
   ]
     .filter(Boolean)

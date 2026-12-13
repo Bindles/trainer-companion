@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F6F3EA" />
+    <title>Trainer Now</title>
+    <script>
+      window.__TN_CATALOGUE__ = fetch('/now.json', { credentials: 'omit' }).then(function (r) {
+        if (!r.ok) throw new Error('catalogue ' + r.status);
+        return r.text();
+      });
+      window.__TN_CATALOGUE__.catch(function () {});
+    </script>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        background: #E7E1D2;
+        color: #17231C;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #app { max-width: 520px; min-height: 100%; margin: 0 auto; background: #F6F3EA; }
+      .boot { padding: 20px; }
+      .boot-mark {
+        width: 40px; height: 40px; border-radius: 12px; background: #1E6B4B;
+        color: #F7FFF9; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+      }
+      .boot h1 { margin: 18px 0 4px; font-size: 26px; letter-spacing: -.6px; }
+      .boot p { margin: 0; color: #526057; font-size: 13px; }
+      .boot-card { height: 86px; margin-top: 14px; border: 1px solid #E1DAC9; border-radius: 18px; background: #FFFDF8; }
+      .head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 10px; }
+      .mark {
+        width: 40px; height: 40px; border-radius: 12px; background: #1E6B4B;
+        color: #F7FFF9; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+      }
+      .head h1 { margin: 0; font-size: 20px; letter-spacing: -.4px; }
+      .head p { margin: 2px 0 0; color: #606D66; font-size: 11px; }
+      .live { margin-left: auto; font-size: 9px; letter-spacing: .8px; text-transform: uppercase; color: #526057; }
+      .live i { display: inline-block; width: 6px; height: 6px; border-radius: 99px; background: #1E6B4B; margin-right: 4px; }
+      main { padding: 0 18px 28px; }
+      .stats { display: flex; gap: 8px; margin: 8px 0 18px; }
+      .stat { flex: 1; border: 1px solid #E1DAC9; border-radius: 14px; background: #FFFDF8; padding: 10px; }
+      .stat b { display: block; font-size: 18px; }
+      .stat span { color: #606D66; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; }
+      h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: #526057; margin: 22px 0 8px; }
+      .card { border: 1px solid #E1DAC9; border-radius: 16px; background: #FFFDF8; padding: 13px 14px; margin-top: 8px; }
+      .card h3 { margin: 0 0 3px; font-size: 15px; }
+      .meta { color: #606D66; font-size: 11px; }
+      .pill { display: inline-block; margin-top: 7px; padding: 3px 7px; border-radius: 99px; background: #E2F0E7; color: #1E6B4B; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+      .event { border-left: 3px solid #1E6B4B; }
+      .search { width: 100%; margin-top: 8px; padding: 13px 14px; border: 1px solid #E1DAC9; border-radius: 14px; background: #FFFDF8; color: #17231C; font: inherit; font-size: 16px; }
+      .search:focus { outline: 2px solid #1E6B4B; outline-offset: 1px; }
+      .result { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #E7E1D2; font-size: 13px; }
+      .result span { color: #606D66; font-size: 11px; }
+      .empty { color: #606D66; font-size: 13px; padding: 12px 0; }
+      .foot { margin-top: 20px; color: #606D66; font-size: 10px; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot" aria-hidden="true">
+        <div class="boot-mark">TN</div>
+        <h1>Trainer Now</h1>
+        <p>Today at a glance. Loading the local catalogue…</p>
+        <div class="boot-card"></div>
+        <div class="boot-card"></div>
+      </div>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

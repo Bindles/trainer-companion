@@ -1,9 +1,38 @@
 import type { ScanResult, ScreenProfile } from '@pt/scanner';
 import type { Form } from '@pt/engine';
 import { autoScanDedupeKey, type AutoScanLanguage } from '../auto/autoScan';
-import { scanOcrResult } from '../auto/ocrScan';
-import { captureScanFailure } from '../ocr/captureFailure';
-import { preloadOcr, recognizeFrame } from './ocr.web';
+
+/**
+ * The OCR model and scanner are not startup code. A browser can start sharing
+ * its screen without them, and most visits never open Auto IV, so load this
+ * chain only when capture starts or the first frame is read.
+ */
+type CaptureOcr = {
+  scanOcrResult: typeof import('../auto/ocrScan')['scanOcrResult'];
+  captureScanFailure: typeof import('../ocr/captureFailure')['captureScanFailure'];
+  preloadOcr: typeof import('./ocr.web')['preloadOcr'];
+  recognizeFrame: typeof import('./ocr.web')['recognizeFrame'];
+};
+let ocrPromise: Promise<CaptureOcr> | null = null;
+function loadOcr(): Promise<CaptureOcr> {
+  ocrPromise ??= Promise.all([
+    import('../auto/ocrScan'),
+    import('../ocr/captureFailure'),
+    import('./ocr.web'),
+  ])
+    .then(([scan, failure, ocr]) => ({
+      scanOcrResult: scan.scanOcrResult,
+      captureScanFailure: failure.captureScanFailure,
+      preloadOcr: ocr.preloadOcr,
+      recognizeFrame: ocr.recognizeFrame,
+    }))
+    .catch((error: unknown) => {
+      // A failed chunk request must not poison every later retry.
+      ocrPromise = null;
+      throw error;
+    });
+  return ocrPromise;
+}
 import type {
   AutoCaptureListener,
   AutoCaptureStartOptions,
@@ -180,6 +209,7 @@ async function tick(force: boolean): Promise<void> {
     // Hand the frame canvas straight to OCR. Encoding it to a PNG data URL
     // and decoding it again only to crop the header wasted a full round trip
     // on every changed frame.
+    const { recognizeFrame, scanOcrResult, captureScanFailure } = await loadOcr();
     const ocr = await recognizeFrame(canvas, undefined, language, {
       autoLanguage,
       captureCrop: saveFailures,
@@ -219,6 +249,18 @@ export async function startAutoCapture(options: AutoCaptureStartOptions): Promis
   }
   if (active) return status();
 
+  // Load the OCR chunk before asking for a screen. A failed import can then
+  // report a reason and leave capture off, instead of sharing a screen that can
+  // never be read.
+  let runtime: CaptureOcr;
+  try {
+    runtime = await loadOcr();
+  } catch (error) {
+    reason = error instanceof Error ? error.message : 'The OCR runtime could not load.';
+    detail = null;
+    return status();
+  }
+
   try {
     const captured = await navigator.mediaDevices.getDisplayMedia({
       video: {
@@ -239,7 +281,8 @@ export async function startAutoCapture(options: AutoCaptureStartOptions): Promis
     detail = 'Loading the on-device OCR model…';
     // Kick off model loading in parallel with the first frame. The first
     // recognition waits on the same worker promise.
-    void preloadOcr(language)
+    void runtime
+      .preloadOcr(language)
       .then(() => {
         detail = null;
         schedule(0);

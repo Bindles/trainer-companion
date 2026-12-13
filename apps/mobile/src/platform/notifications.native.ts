@@ -25,6 +25,34 @@ export async function scheduleReminder(spec: ReminderSpec): Promise<boolean> {
   }
 }
 
+export async function scheduleDailyReminder(
+  id: string,
+  hour: number,
+  title: string,
+  body: string,
+): Promise<boolean> {
+  try {
+    const permission = await Notifications.requestPermissionsAsync();
+    if (!permission.granted) return false;
+    const safeHour = Math.min(23, Math.max(0, Math.round(hour)));
+    // Replace any previous copy so changing quiet hours cannot leave two
+    // reminders at different hours behind.
+    await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: { title, body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: safeHour,
+        minute: 0,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function cancelReminder(id: string): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(id);

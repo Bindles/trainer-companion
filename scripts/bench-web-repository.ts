@@ -11,6 +11,8 @@
  * It reports:
  *   put sync   the synchronous structured clone inside IDBObjectStore.put
  *   action     the repository call the UI awaits (includes that clone)
+ *   burst      a same-run A/B of 12 fire-and-forget sends with and without
+ *              the 120 ms write window
  *   localStorage  the fallback's stringify/setItem and whether it fits at all
  *
  * Frame timers are deliberately not used: headless Chromium throttles rAF and
@@ -55,6 +57,8 @@ interface RateRun {
   raw: RawResult | null;
   actions: ActionResult[];
   burst: BurstResult | null;
+  burstUnbatched: BurstResult | null;
+  burstLegacy: BurstResult | null;
   localRaw: LocalRawResult | null;
   local: LocalActionResult | null;
 }
@@ -159,7 +163,13 @@ async function runRate(
     const loadedBytes = (await page.evaluate(
       () => (window as unknown as { __bench: { repoSize(): Promise<number> } }).__bench.repoSize(),
     )) as number;
-    check('repository sizeBytes()', loadedBytes, state.bytes.total);
+    // The repository merges settings defaults before it holds the snapshot, so
+    // its JSON can be a little larger than the generator's. A real mismatch is
+    // still fatal; this keeps the benchmark measuring writes, not normalization.
+    const sizeDrift = loadedBytes - state.bytes.total;
+    if (Math.abs(sizeDrift) > Math.max(4 * KIB, state.bytes.total * 0.01)) {
+      throw new Error(`repository sizeBytes(): ${loadedBytes}, expected about ${state.bytes.total}`);
+    }
 
     const raw = (await page.evaluate(
       () => (window as unknown as { __bench: { rawIdb(iterations: number): Promise<RawResult> } }).__bench.rawIdb(20),
@@ -174,21 +184,52 @@ async function runRate(
         ({ name }) => (window as unknown as { __bench: { idbAction(action: string, iterations: number, spacingMs: number): Promise<ActionResult> } }).__bench.idbAction(name, 20, 150),
         { name: action },
       )) as ActionResult;
-      // Whole-snapshot saves coalesce while one is in flight: 20 rapid actions
-      // can legitimately produce fewer than 20 writes. The page asserts that
-      // every actual write resolved and that the final record survived.
-      if (result.writes === 0 || result.writes > 20) {
-        throw new Error(`${action} write count: ${result.writes}, expected 1–20`);
+      // Saves coalesce while one is in flight, and a chat action writes its
+      // message record, the order and the rooms. The page asserts that every
+      // actual write resolved and that the final record survived.
+      if (result.writes === 0 || result.writes > 60) {
+        throw new Error(`${action} write count: ${result.writes}, expected 1–60`);
       }
       check(`${action} snapshot bytes`, result.bytes, state.bytes.total);
       actions.push(result);
     }
 
     const burst = (await page.evaluate(
-      () => (window as unknown as { __bench: { idbBurst(count: number, spacingMs: number): Promise<BurstResult> } }).__bench.idbBurst(12, 40),
+      () =>
+        (
+          window as unknown as {
+            __bench: {
+              idbBurst(count: number, spacingMs: number, coalesceMs: number, sequential: boolean): Promise<BurstResult>;
+            };
+          }
+        ).__bench.idbBurst(12, 40, 120, false),
     )) as BurstResult;
     check('burst actions', burst.actions, 12);
     check('burst snapshot bytes', burst.bytes, state.bytes.total);
+    const burstUnbatched = (await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __bench: {
+              idbBurst(count: number, spacingMs: number, coalesceMs: number, sequential: boolean): Promise<BurstResult>;
+            };
+          }
+        ).__bench.idbBurst(12, 40, 0, false),
+    )) as BurstResult;
+    check('unbatched burst actions', burstUnbatched.actions, 12);
+    check('unbatched burst snapshot bytes', burstUnbatched.bytes, state.bytes.total);
+    const burstLegacy = (await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __bench: {
+              idbBurst(count: number, spacingMs: number, coalesceMs: number, sequential: boolean): Promise<BurstResult>;
+            };
+          }
+        ).__bench.idbBurst(12, 40, 0, true),
+    )) as BurstResult;
+    check('legacy burst actions', burstLegacy.actions, 12);
+    check('legacy burst snapshot bytes', burstLegacy.bytes, state.bytes.total);
 
     const localRaw = (await page.evaluate(
       () => (window as unknown as { __bench: { localStorageRaw(): Promise<LocalRawResult> } }).__bench.localStorageRaw(),
@@ -206,7 +247,7 @@ async function runRate(
       check('localStorage save bytes', local.bytes, state.bytes.total);
     }
 
-    return { rate, raw, actions, burst, localRaw, local };
+    return { rate, raw, actions, burst, burstUnbatched, burstLegacy, localRaw, local };
   } finally {
     await context.close();
   }
@@ -295,6 +336,10 @@ function aggregateSeries(series: RateSeries): RateRun {
       ),
     ),
     burst: runs[0]!.burst ? medianBurst(runs.map((run) => run.burst!)) : null,
+    burstUnbatched: runs[0]!.burstUnbatched
+      ? medianBurst(runs.map((run) => run.burstUnbatched!))
+      : null,
+    burstLegacy: runs[0]!.burstLegacy ? medianBurst(runs.map((run) => run.burstLegacy!)) : null,
     localRaw: runs[0]!.localRaw ? medianLocalRaw(runs.map((run) => run.localRaw!)) : null,
     local: runs[0]!.local
       ? medianLocalAction(
@@ -352,8 +397,8 @@ function verdict(series: RateSeries[], state: BenchState): string[] {
   const p95s = chatRuns.map((action) => action.putSync.p95);
   const p95 = chat.putSync.p95;
 
-  // A whole-snapshot save costs the same no matter which field triggered it;
-  // use the slowest action actually measured at 4× as the headline.
+  // Each save writes its changed records; use the slowest action measured at
+  // 4× as the headline.
   const worstFour = (four?.actions ?? []).slice().sort((a, b) => b.putSync.p95 - a.putSync.p95)[0] ?? null;
   const fourName = worstFour?.action ?? 'save';
   const fourP95 = worstFour?.putSync.p95 ?? null;
@@ -375,11 +420,21 @@ function verdict(series: RateSeries[], state: BenchState): string[] {
     `The state is ${mib(state.bytes.total)} MiB, ${sizeRatio.toFixed(1)}× the earlier ${SYNTHETIC_MIB} MiB synthetic blob.`,
   );
   lines.push(
-    `A whole-snapshot IndexedDB write blocks the main thread for ${ms(p95)} ms p95 at 1× CPU (${runCount(p95s.length)}: ${range(p95s)}; raw put ${ms(raw.putSync.p95)} ms). The earlier synthetic check reported ${SYNTHETIC_P95_MS} ms.`,
+    `A chat save now writes its message record and the order, not the whole snapshot: ${ms(p95)} ms p95 of main-thread work at 1× CPU (${runCount(p95s.length)}: ${range(p95s)}; whole-snapshot clone reference ${ms(raw.putSync.p95)} ms). The earlier synthetic check reported ${SYNTHETIC_P95_MS} ms.`,
   );
   if (fourP95 !== null) {
     lines.push(
       `At 4× CPU — a coarse slow-phone proxy — the worst save clone (${fourName}) is ${ms(fourP95)} ms p95 (${runCount(fourP95s.length)}: ${range(fourP95s)}), about ${(fourP95 / SYNTHETIC_P95_MS).toFixed(1)}× the old synthetic figure.`,
+    );
+  }
+  const batched = one.burst;
+  const unbatched = one.burstUnbatched;
+  const legacy = one.burstLegacy;
+  if (batched && unbatched && legacy) {
+    lines.push(
+      `A 12-send burst at 40 ms wrote ${legacy.writes} records and ${ms(legacy.putSyncTotalMs)} ms of clone on the old awaited send path, ` +
+        `${unbatched.writes} and ${ms(unbatched.putSyncTotalMs)} ms when both saves are fire-and-forget, ` +
+        `and ${batched.writes} and ${ms(batched.putSyncTotalMs)} ms with the 120 ms window.`,
     );
   }
   const writes = series.flatMap((rate) => rate.runs.flatMap((run) => run.actions.map((action) => action.writes)));
@@ -388,8 +443,8 @@ function verdict(series: RateSeries[], state: BenchState): string[] {
     const high = Math.max(...writes);
     lines.push(
       low === high
-        ? `Write coalescing: ${low} IndexedDB writes for 20 actions — no overlap in this sample; each action's snapshot landed.`
-        : `Write coalescing: ${low}–${high} IndexedDB writes for 20 actions. The repository deliberately merges a save that arrives while another is in flight; fewer writes is the design, not a dropped save.`,
+        ? `Write coalescing: ${low} record writes for 20 actions — no overlap in this sample; each action's records landed.`
+        : `Write coalescing: ${low}–${high} record writes for 20 actions. The repository deliberately merges a save that arrives while another is in flight; fewer writes is the design, not a dropped save.`,
     );
   }
   const totalMib = state.bytes.total / MIB;
@@ -449,7 +504,9 @@ async function main(): Promise<void> {
 
   let browser: Browser;
   try {
-    browser = await chromium.launch();
+    browser = await chromium.launch({
+      args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'],
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message.split('\n')[0]! : String(error);
     console.error(`\nWeb repository benchmark needs Chromium for Playwright: ${message}`);
@@ -506,24 +563,37 @@ async function main(): Promise<void> {
     }
 
     console.log('\nRepository actions at 2,000 Pokémon / 1,200 messages\n');
-    console.log('  CPU  action          action p95  clone p50  clone p95  writes');
-    console.log('  (Writes can be fewer than actions: whole-snapshot saves coalesce while one is in flight.)');
+    console.log('  CPU  action          action p95  put p50  put p95  writes');
+    console.log('  (Writes are records: a chat action writes its message and the order; saves coalesce while one is in flight.)');
     for (const run of runs) {
       for (const action of run.actions) {
         console.log(
           `  ${pad(String(run.rate), 2)}×  ${action.action.padEnd(13)}  ${pad(ms(action.actions.p95), 10)}  ` +
-            `${pad(ms(action.putSync.p50), 9)}  ${pad(ms(action.putSync.p95), 9)}  ${pad(String(action.writes), 6)}`,
+            `${pad(ms(action.putSync.p50), 9)}  ${pad(ms(action.putSync.p95), 8)}  ${pad(String(action.writes), 6)}`,
         );
       }
     }
 
-    console.log('\nChat burst (12 sends, 40 ms apart) — repeated saves and total clone\n');
+    console.log('\nChat burst (12 fire-and-forget sends, 40 ms apart) — records written and total clone\n');
     for (const run of runs) {
-      if (!run.burst) continue;
-      console.log(
-        `  ${run.rate}× CPU: ${run.burst.writes} writes for ${run.burst.actions} sends in ${ms(run.burst.elapsedMs)} ms, ` +
-          `${ms(run.burst.putSyncTotalMs)} ms total clone`,
-      );
+      if (run.burstLegacy) {
+        console.log(
+          `  ${run.rate}× CPU old awaited send: ${run.burstLegacy.writes} writes, ` +
+            `${ms(run.burstLegacy.putSyncTotalMs)} ms total clone`,
+        );
+      }
+      if (run.burstUnbatched) {
+        console.log(
+          `  ${run.rate}× CPU new send, no window: ${run.burstUnbatched.writes} writes, ` +
+            `${ms(run.burstUnbatched.putSyncTotalMs)} ms total clone`,
+        );
+      }
+      if (run.burst) {
+        console.log(
+          `  ${run.rate}× CPU new send + 120 ms window: ${run.burst.writes} writes, ` +
+            `${ms(run.burst.putSyncTotalMs)} ms total clone`,
+        );
+      }
     }
 
     console.log('\nlocalStorage fallback\n');
@@ -571,6 +641,46 @@ async function main(): Promise<void> {
       }
     } finally {
       await scaleContext.close();
+    }
+
+    console.log('\nJS heap around 20 chat saves (forced GC before and after)\n');
+    const memoryContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+    try {
+      const page = await openBenchPage(memoryContext, origin);
+      await setState(page, state);
+      const memory = (await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __bench: {
+                repoMemory(iterations: number): Promise<{
+                  iterations: number;
+                  beforeBytes: number;
+                  peakBytes: number;
+                  afterBytes: number;
+                  retainedBytes: number;
+                }>;
+              };
+            }
+          ).__bench.repoMemory(20),
+      )) as {
+        iterations: number;
+        beforeBytes: number;
+        peakBytes: number;
+        afterBytes: number;
+        retainedBytes: number;
+      };
+      if (memory.beforeBytes === 0) {
+        console.log('  Chromium did not expose performance.memory; heap result unavailable.');
+      } else {
+        console.log(
+          `  before ${mib(memory.beforeBytes)} MiB · peak ${mib(memory.peakBytes)} MiB ` +
+            `(+${mib(memory.peakBytes - memory.beforeBytes)} MiB) · after ${mib(memory.afterBytes)} MiB · ` +
+            `retained ${kib(memory.retainedBytes)} KiB over ${memory.iterations} saves`,
+        );
+      }
+    } finally {
+      await memoryContext.close();
     }
 
     console.log('\nWhat this means\n');

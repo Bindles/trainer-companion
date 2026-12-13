@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import type { AuthErrorCode } from '../../auth/AuthProvider';
 import type { AuthProviderId } from '../../auth/helpers';
@@ -185,6 +186,37 @@ export function AccountRow({ label, value, tone = colors.ink }: { label: string;
       <Text variant="small" color={tone} style={{ fontWeight: '600', maxWidth: '58%', textAlign: 'right' }} numberOfLines={1}>
         {value}
       </Text>
+    </View>
+  );
+}
+
+export function LifecycleStep({
+  number,
+  label,
+  detail,
+  children,
+}: {
+  number: number;
+  label: string;
+  detail: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.lifecycleStep}>
+      <View style={styles.lifecycleNumber}>
+        <Text variant="caption" color={colors.accent} style={{ textTransform: 'none', fontWeight: '800' }}>
+          {number}
+        </Text>
+      </View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text variant="small" style={{ fontWeight: '700' }}>
+          {label}
+        </Text>
+        <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>
+          {detail}
+        </Text>
+        {children}
+      </View>
     </View>
   );
 }

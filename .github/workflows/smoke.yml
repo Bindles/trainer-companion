@@ -1,0 +1,30 @@
+name: production smoke
+
+# The deploy is a static build plus a Worker. Unit and build gates cannot see a
+# bad host rewrite, a missing hashed asset or a broken auth route, so this runs
+# the same checks a person runs after a publish. It never deploys.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Check the production deployment
+        run: npm run smoke:prod

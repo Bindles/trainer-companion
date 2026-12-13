@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useApp } from '../../store';
 import { useChat } from '../../chat/ChatProvider';
+import { useNav } from '../../navigation';
 import {
   CHAT_ACCENTS,
   CHAT_ROOM_KINDS,
@@ -9,17 +10,28 @@ import {
   type ChatRoomKind,
 } from '../../chat/types';
 import { codeShareMode, parseInvite, splitRooms } from '../../chat/flows';
+import { RELAY_PUBLIC_WARNING } from '../../chat/relay-copy';
 import { chatPalette } from '../../chat/palette';
+import { confirmAction } from '../../platform/confirm';
+import {
+  clearReports,
+  emptyModeration,
+  isMessageHidden,
+  readModeration,
+  unblockAll,
+  writeModeration,
+  type ModerationState,
+} from '../../moderation';
 import {
   Button,
   Callout,
   Card,
   Chip,
-  Input,
   Screen,
-  SearchField,
   SectionTitle,
   Text,
+  Input,
+  SearchField,
 } from '../../components/ui';
 import { colors, radius, spacing } from '../../theme';
 import { LivePill, RoomRow } from './parts';
@@ -28,10 +40,12 @@ import { styles } from './styles';
 type Filter = 'all' | ChatRoomKind;
 
 export function ChatList() {
-  const { tr, now, settings } = useApp();
+  const { tr, now, settings, showNotice } = useApp();
+  const { push } = useNav();
   const {
     rooms,
     messages,
+    identity,
     unread,
     peers,
     status,
@@ -53,6 +67,53 @@ export function ChatList() {
   const [accent, setAccent] = useState(settings.chat.accent);
   const [busy, setBusy] = useState(false);
   const [codeBusy, setCodeBusy] = useState(false);
+  const [moderation, setModeration] = useState<ModerationState>(emptyModeration);
+
+  useEffect(() => {
+    let active = true;
+    void readModeration().then((state) => {
+      if (active) setModeration(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const blockedCount = moderation.blockedCodes.length + moderation.blockedHandles.length;
+
+  const unblockEveryone = async () => {
+    if (blockedCount === 0) return;
+    const ok = await confirmAction(
+      tr('Unblock everyone?', '全員のブロックを解除？'),
+      tr(
+        'Their messages and board rows will appear again on this device. Reports are kept.',
+        'この端末でメッセージとボード行が再表示されます。通報は残ります。',
+      ),
+      tr('Unblock', '解除'),
+    );
+    if (!ok) return;
+    const next = unblockAll(moderation);
+    setModeration(next);
+    await writeModeration(next);
+    showNotice(tr('Everyone is unblocked on this device.', 'この端末のブロックをすべて解除しました。'), 'success');
+  };
+
+  const clearStoredReports = async () => {
+    if (moderation.reports.length === 0) return;
+    const ok = await confirmAction(
+      tr('Clear saved reports?', '保存した通報を削除？'),
+      tr(
+        'The local receipts and copies are removed. Send any report you still need first.',
+        'ローカルの控えとコピーを削除します。必要な通報は先に送ってください。',
+      ),
+      tr('Clear reports', '通報を削除'),
+    );
+    if (!ok) return;
+    const next = clearReports(moderation);
+    setModeration(next);
+    await writeModeration(next);
+    showNotice(tr('Saved reports cleared.', '保存した通報を削除しました。'), 'success');
+  };
 
   const sections = useMemo(() => splitRooms(rooms, filter, query), [filter, query, rooms]);
   // Resolve every room preview in one pass instead of scanning the whole
@@ -60,12 +121,12 @@ export function ChatList() {
   const latestByRoom = useMemo(() => {
     const latest = new Map<string, ChatMessage>();
     for (const message of messages) {
-      if (message.deletedAt !== null) continue;
+      if (message.deletedAt !== null || isMessageHidden(moderation, message, identity.id)) continue;
       const previous = latest.get(message.roomId);
       if (!previous || message.createdAt > previous.createdAt) latest.set(message.roomId, message);
     }
     return latest;
-  }, [messages]);
+  }, [identity.id, messages, moderation]);
   const shareMode = codeShareMode(relayReady, status);
   const pinnedRooms = sections.pinned;
   const otherRooms = sections.active;
@@ -172,6 +233,15 @@ export function ChatList() {
         </View>
       </Card>
 
+      {relayConfigured ? (
+        <Callout tone="warning" title={tr(RELAY_PUBLIC_WARNING.title.en, RELAY_PUBLIC_WARNING.title.ja)}>
+          {tr(
+            RELAY_PUBLIC_WARNING.body.en,
+            RELAY_PUBLIC_WARNING.body.ja,
+          )}
+        </Callout>
+      ) : null}
+
       {joining ? (
         <Card style={{ borderColor: colors.accent, borderWidth: 1.5 }}>
           <Text variant="heading">{tr('Open a room', 'ルームを開く')}</Text>
@@ -183,15 +253,15 @@ export function ChatList() {
                 : shareMode === 'offline'
                   ? tr('Enter a six-character code. The relay is offline; the room opens on this device and will sync after reconnecting.', '6文字のコードを入力します。リレーはオフラインですが、この端末でルームを開き、再接続後に同期します。')
                   : relayConfigured
-                    ? tr('Enter a six-character code from Room options. Codes open the room on this device until you sign in under More.', 'ルーム操作にある6文字のコードを入力します。Moreでサインインするまでは、この端末でルームを開きます。')
-                    : tr('Enter a six-character code from Room options. Codes open the room on this device so you can prepare it before a relay is configured.', 'ルーム操作にある6文字のコードを入力します。リレー未設定でも、この端末でルームを開いて準備できます。')}
+                    ? tr('Enter a six-character code from Room options. The relay is configured but not connected, so the room opens here until it does.', 'ルーム操作にある6文字のコードを入力します。リレーは設定済みですが未接続のため、接続まではこの端末で開きます。')
+                    : tr('Enter a six-character code from Room options. Codes open the room on this device; set up the relay to reach another device.', 'ルーム操作にある6文字のコードを入力します。コードはこの端末でルームを開きます。別端末に届けるにはリレーを設定してください。')}
           </Text>
           {shareMode !== 'shared' ? (
             <Text variant="caption" color={colors.warn} style={{ textTransform: 'none', lineHeight: 18 }}>
               {shareMode === 'local'
                 ? relayConfigured
-                  ? tr('Local-only: sign in under More to use the project relay. The code stays on this device until then.', 'ローカル専用：Moreでサインインするとプロジェクトリレーを使えます。それまではこの端末内だけです。')
-                  : tr('Local-only fallback: no backend is configured. This code will not reach another device until Supabase Realtime keys are added.', 'ローカル専用フォールバック：バックエンド未設定のため、Supabase Realtimeキーを追加するまでこのコードは他の端末に届きません。')
+                  ? tr('Local-only: the relay is configured but not connected. Check More → Cross-device relay; the code stays here until it connects.', 'ローカル専用：リレーは設定済みですが未接続です。More → 端末間リレーを確認してください。接続まではこの端末内だけです。')
+                  : tr('Local-only: no relay is configured. Set one up under More → Cross-device relay; until then this code stays on this device.', 'ローカル専用：リレー未設定です。More → 端末間リレーで設定してください。それまではこの端末内だけです。')
                 : shareMode === 'connecting'
                   ? tr('Local copy until the relay connects. The code is saved here, not yet live elsewhere.', 'リレー接続まではローカルコピーです。コードはここに保存され、まだ他の端末にはライブ配信されません。')
                   : tr('Local fallback: the relay is offline. Codes and messages stay on this device until it reconnects.', 'ローカルフォールバック：リレーがオフラインです。再接続するまでコードとメッセージはこの端末に保存されます。')}
@@ -363,14 +433,51 @@ export function ChatList() {
         </>
       ) : null}
 
+      <SectionTitle>{tr('Safety', '安全')}</SectionTitle>
+      <Card>
+        <Text variant="small" color={colors.ink}>
+          {tr(
+            `${blockedCount} blocked · ${moderation.reports.length} saved reports on this device.`,
+            `この端末でブロック${blockedCount}件 · 保存した通報${moderation.reports.length}件。`,
+          )}
+        </Text>
+        <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+          {tr(
+            'A block hides messages and Team Up rows on this device only. A room code is not an account, so it cannot remove the other person or stop them reading the public relay. A report is saved here and copied for you to send; the app does not send it.',
+            'ブロックはこの端末でメッセージとTeam Upの行を隠すだけです。ルームコードはアカウントではないため、相手を削除したり、公開リレーの閲覧を止めたりはできません。通報はここに保存してコピーするだけで、アプリは送信しません。',
+          )}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Button
+            label={tr('Unblock everyone', '全員のブロックを解除')}
+            onPress={() => void unblockEveryone()}
+            disabled={blockedCount === 0}
+            variant="secondary"
+            style={{ flex: 1 }}
+          />
+          <Button
+            label={tr('Clear reports', '通報を削除')}
+            onPress={() => void clearStoredReports()}
+            disabled={moderation.reports.length === 0}
+            variant="ghost"
+            style={{ flex: 1 }}
+          />
+        </View>
+      </Card>
+
       <Card style={{ backgroundColor: colors.surfaceAlt }}>
         <Text variant="caption" color={colors.muted}>{tr('HOW LIVE CHAT WORKS', 'ライブチャットの仕組み')}</Text>
         <Text variant="small" color={colors.ink}>
           {tr(
-            'Messages, rooms and reactions are saved locally. With a Supabase project configured, a project-wide channel relays live between devices using that project, and a room code joins the same room on any of them. Without it, codes and browser-tab sync stay on this device. The relay is public to that project, not a cloud archive or end-to-end encrypted.',
-            'メッセージ・ルーム・リアクションはローカルに保存されます。Supabaseプロジェクトが設定されていると、そのプロジェクトの端末間でプロジェクト全体のチャンネルがライブ中継し、ルームコードで同じルームに参加できます。未設定の場合、コードとブラウザタブ同期はこの端末内だけです。リレーはそのプロジェクトに公開され、クラウド保管でもエンドツーエンド暗号化でもありません。',
+            'Messages, rooms and reactions are saved locally. With a Supabase project configured, a project-wide channel relays live between devices using that project, and a room code joins the same room on any of them. Without it, codes and browser-tab sync stay on this device.',
+            'メッセージ・ルーム・リアクションはローカルに保存されます。Supabaseプロジェクトが設定されていると、そのプロジェクトの端末間でプロジェクト全体のチャンネルがライブ中継し、ルームコードで同じルームに参加できます。未設定の場合、コードとブラウザタブ同期はこの端末内だけです。',
           )}
         </Text>
+        <Button
+          label={relayConfigured ? tr('Relay settings', 'リレー設定') : tr('Set up cross-device relay', '端末間リレーを設定')}
+          onPress={() => push({ name: 'relay', key: `relay:${Date.now()}` })}
+          variant="secondary"
+        />
       </Card>
     </Screen>
   );

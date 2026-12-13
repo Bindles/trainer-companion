@@ -12,7 +12,7 @@
     "test": "npm run build:bundle && vitest run",
     "test:watch": "vitest",
     "test:supabase": "vitest run --config vitest.supabase.config.ts",
-    "typecheck": "tsc -p packages/engine && tsc -p packages/data && tsc -p packages/scanner && tsc -p apps/mobile && tsc -p apps/mobile/tsconfig.integration.json && tsc -p apps/admin",
+    "typecheck": "tsc -p packages/engine && tsc -p packages/data && tsc -p packages/scanner && tsc -p apps/mobile && tsc -p apps/mobile/tsconfig.test.json && tsc -p apps/mobile/tsconfig.integration.json && tsc -p apps/admin",
     "build:bundle": "tsx packages/data/scripts/build-bundle.ts",
     "build:auto-pack": "tsx scripts/build-auto-pack.ts",
     "ingest": "tsx packages/data/scripts/ingest.ts",
@@ -27,6 +27,7 @@
     "site:build": "cd apps/mobile && bun run site:build",
     "site:preview": "cd apps/mobile && bun run site:preview",
     "perf:startup": "tsx scripts/measure-startup.ts",
+    "relay:setup": "bun scripts/relay-setup.ts",
     "train:cp-classifier": "tsx scripts/train-cp-classifier.ts",
     "audit:free": "tsx scripts/free-tier-audit.ts",
     "migrations:write": "tsx scripts/write-migrations.ts",
@@ -34,7 +35,9 @@
     "admin:build": "npm --workspace @pt/admin run build",
     "preview:web": "npm --workspace @pt/mobile run web",
     "mobile:start": "npm --workspace @pt/mobile run start",
-    "e2e:browserless": "tsx scripts/e2e-web.ts --harness=browserless"
+    "e2e:browserless": "tsx scripts/e2e-web.ts --harness=browserless",
+    "smoke:prod": "tsx scripts/smoke-production.ts https://trainer-companion-wjxl2c.freebuff.site",
+    "smoke:prod:json": "tsx scripts/smoke-production.ts https://trainer-companion-wjxl2c.freebuff.site --json"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

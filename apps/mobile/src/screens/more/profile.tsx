@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import type { TypeName } from '@pt/engine';
 import { useApp } from '../../store';
 import { useAuth } from '../../auth/AuthProvider';
@@ -7,6 +7,12 @@ import { accountHandle, providerLabel } from '../../auth/helpers';
 import { AuroraField } from '../../components/account';
 import { Button, Card, Chip, Input, SectionTitle, Text } from '../../components/ui';
 import { copyText } from '../../platform/clipboard';
+import { downloadText } from '../../platform/download';
+import { shareText } from '../../platform/share';
+import { shareFile } from '../../platform/share-file';
+import { SHARE_FILE_TYPES } from '../../platform/file-types';
+import { trainerCardText } from '../../friends';
+import { trainerCardSvg } from '../../share-card';
 import { CHAT_ACCENTS } from '../../chat/types';
 import { chatPalette } from '../../chat/palette';
 import { useNav } from '../../navigation';
@@ -37,6 +43,29 @@ export function ProfileTab() {
   const palette = chatPalette(local.avatarAccent);
   const team = TEAMS.find((entry) => entry.id === local.team) ?? TEAMS[3];
   const patch = (value: Partial<typeof local>) => setSetting('profile', { ...local, ...value });
+
+  const shareTrainerCard = async () => {
+    const svg = trainerCardSvg(local, language);
+    if (Platform.OS === 'web' && downloadText('trainer-card.svg', svg, SHARE_FILE_TYPES.svg.mimeType)) {
+      showNotice(tr('Trainer card downloaded as an SVG.', 'トレーナーカードをSVGで書き出しました。'), 'success');
+      return;
+    }
+    const sharedFile = await shareFile('trainer-card.svg', svg, 'svg');
+    if (sharedFile) {
+      showNotice(
+        tr('Trainer card file opened in the share sheet.', 'トレーナーカードのファイルを共有シートで開きました。'),
+        'success',
+      );
+      return;
+    }
+    const shared = await shareText(trainerCardText(local, language));
+    showNotice(
+      shared
+        ? tr('Trainer card shared as text; file sharing is unavailable here.', 'トレーナーカードをテキストで共有しました。この環境ではファイル共有を利用できません。')
+        : tr('Sharing is unavailable on this device.', 'この端末では共有できません。'),
+      shared ? 'info' : 'warning',
+    );
+  };
 
   useEffect(() => {
     if (!profile) return;
@@ -152,21 +181,30 @@ export function ProfileTab() {
             </View>
           </View>
         </View>
-        <Button
-          label={tr('Copy trainer code', 'トレーナーコードをコピー')}
-          variant="secondary"
-          disabled={local.trainerCode.length !== 12}
-          onPress={() => {
-            void copyText(local.trainerCode).then((ok) => {
-              showNotice(
-                ok
-                  ? tr('Trainer code copied. Paste it in Pokémon GO or a raid invite.', 'トレーナーコードをコピーしました。Pokémon GOやレイド招待に貼り付けられます。')
-                  : tr('Clipboard unavailable.', 'クリップボードを使えません。'),
-                ok ? 'success' : 'warning',
-              );
-            });
-          }}
-        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <Button
+            label={tr('Copy trainer code', 'トレーナーコードをコピー')}
+            variant="secondary"
+            disabled={local.trainerCode.length !== 12}
+            style={{ flexGrow: 1, minWidth: 150 }}
+            onPress={() => {
+              void copyText(local.trainerCode).then((ok) => {
+                showNotice(
+                  ok
+                    ? tr('Trainer code copied. Paste it in Pokémon GO or a raid invite.', 'トレーナーコードをコピーしました。Pokémon GOやレイド招待に貼り付けられます。')
+                    : tr('Clipboard unavailable.', 'クリップボードを使えません。'),
+                  ok ? 'success' : 'warning',
+                );
+              });
+            }}
+          />
+          <Button
+            label={tr('Share trainer card', 'トレーナーカードを共有')}
+            variant="secondary"
+            style={{ flexGrow: 1, minWidth: 150 }}
+            onPress={() => void shareTrainerCard()}
+          />
+        </View>
         <Input
           label={tr('Bio', '自己紹介')}
           value={local.bio}

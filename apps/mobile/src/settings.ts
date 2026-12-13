@@ -10,8 +10,7 @@ export type Language = 'en' | 'ja';
 export type TeamId = 'mystic' | 'valor' | 'instinct' | 'none';
 
 export interface NotificationRules {
-  rotation: boolean;
-  hatch: boolean;
+  /** The only app-wide reminder. Per-meetup and per-event reminders live on their own screens. */
   dailyReset: boolean;
   quietHours: [number, number];
 }
@@ -106,7 +105,8 @@ export interface Settings {
   defaultPreset: PartyPresetId;
   notifications: NotificationRules;
   dustBudget: number;
-  analyticsOptOut: boolean;
+  /** Explicit opt-in for count-only usage data kept on this device. */
+  metricsOptIn: boolean;
   onboardingDone: boolean;
   /** The trainer hid the Today "Start here" card before finishing it. */
   gettingStartedDismissed: boolean;
@@ -198,6 +198,30 @@ export function detectLanguage(): Language {
   }
 }
 
+function quietHour(value: unknown, fallback: number): number {
+  const hour = Math.round(Number(value));
+  return Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : fallback;
+}
+
+/** Stored quiet hours are untrusted after an import; keep two whole hours. */
+export function sanitizeQuietHours(value: unknown): [number, number] {
+  if (!Array.isArray(value)) return [23, 7];
+  return [quietHour(value[0], 23), quietHour(value[1], 7)];
+}
+
+/**
+ * Quiet hours are a half-open window, [from, to). A window that crosses
+ * midnight wraps; from === to means there is no quiet window.
+ */
+export function isQuietHour(hour: number, quietHours: [number, number]): boolean {
+  const [from, to] = sanitizeQuietHours(quietHours);
+  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
+  if (from === to) return false;
+  return from < to
+    ? normalized >= from && normalized < to
+    : normalized >= from || normalized < to;
+}
+
 function localId(): string {
   return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -241,9 +265,9 @@ export function defaultSettings(): Settings {
     weather: 'none',
     weatherSource: 'manual',
     defaultPreset: 'party_of_3',
-    notifications: { rotation: true, hatch: true, dailyReset: false, quietHours: [23, 7] },
+    notifications: { dailyReset: false, quietHours: [23, 7] },
     dustBudget: 200_000,
-    analyticsOptOut: true,
+    metricsOptIn: false,
     onboardingDone: false,
     gettingStartedDismissed: false,
     disclaimerAccepted: false,
@@ -269,12 +293,22 @@ export function mergeSettings(value: Partial<Settings> | null | undefined): Sett
   const autoScan = { ...base.autoScan, ...(value.autoScan ?? {}) };
   const ocr = { ...base.ocr, ...(value.ocr ?? {}) };
   const naming = { ...base.naming, ...(value.naming ?? {}) };
+  // Old snapshots may carry a dead analytics opt-out or fake rotation/hatch
+  // flags. Build the live model from explicit fields so dead settings drop out.
+  const stored = { ...value } as Partial<Settings> & { analyticsOptOut?: unknown };
+  delete stored.analyticsOptOut;
   return {
     ...base,
-    ...value,
+    ...stored,
     social: { friends: sanitizeFriends(value.social?.friends) },
     pvp: { teams: sanitizeCupTeams(value.pvp?.teams) },
-    notifications: { ...base.notifications, ...(value.notifications ?? {}) },
+    notifications: {
+      // A malformed import can carry the string "false", which is truthy in a
+      // switch and in the scheduler. Only a real boolean true enables it.
+      dailyReset: value.notifications?.dailyReset === true,
+      quietHours: sanitizeQuietHours(value.notifications?.quietHours),
+    },
+    metricsOptIn: value.metricsOptIn === true,
     language: value.language === 'ja' ? 'ja' : value.language === 'en' ? 'en' : base.language,
     gettingStartedDismissed: value.gettingStartedDismissed === true,
     profile: {

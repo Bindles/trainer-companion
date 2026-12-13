@@ -3,6 +3,7 @@
  * account, data, scan, type and dex-entry screens. One chunk on purpose — see
  * the note on lazyScreen in App.tsx.
  */
+export { EventScreen } from './event';
 export { BossListScreen, BossScreen, SavedPartiesScreen } from './raids';
 export { RaidHubScreen } from './raid-hub';
 export { ChatScreen } from './chat';
@@ -21,3 +22,5 @@ export { SearchBuilderScreen } from './tools/search';
 export { EventChecklistsScreen } from './tools/event-checklists';
 export { FriendsScreen } from './friends';
 export { MeetupsScreen } from './meetups';
+export { RelayScreen } from './relay';
+export { MoveScreen } from './move';

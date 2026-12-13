@@ -42,7 +42,9 @@ export type Route =
   | { name: 'searchBuilder'; key: string }
   | { name: 'eventChecklists'; key: string }
   | { name: 'friends'; key: string }
-  | { name: 'meetups'; key: string };
+  | { name: 'meetups'; key: string }
+  | { name: 'relay'; key: string }
+  | { name: 'move'; key: string };
 
 export type ModalRoute =
   | { name: 'scan'; key: string; batch?: boolean }

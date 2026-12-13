@@ -10,12 +10,23 @@ account.
 > Nintendo, The Pokémon Company, or Niantic. No official artwork is used.
 
 See [`ROADMAP.md`](ROADMAP.md) for the plan from v1.0 to v2.0, the release
-gates and the next ten working days.
+gates and the next ten working days. The device beta runbook is
+[`apps/mobile/BETA.md`](apps/mobile/BETA.md). The measurable finish line is
+[`FINISH.md`](FINISH.md): 13 cards, each with a pass test. The release record is
+[`CHANGELOG.md`](CHANGELOG.md).
+
+Version 1.0.0 is committed and tagged `v1.0.0` in this workspace. The web build
+is deployed at
+[https://trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site)
+and passes all 24 production smoke checks. The git commit is not pushed: six
+cards in `FINISH.md` still need a hosted Supabase project, a real Android and
+iOS device with signing access, or a CI remote. A short release post is at
+[`blog/v1.0.0.md`](blog/v1.0.0.md).
 
 ## What is in this repository
 
 ```
-apps/mobile          Expo / React Native app, 30 routes + 4 modals, Vite preview harness
+apps/mobile          Expo / React Native app, 31 routes + 4 modals, Vite preview harness
 apps/admin           internal Next.js data-QA console with reviewable overrides
 packages/engine      pure TypeScript: CP/IV maths, PvP ranks, party builder, triage, share codes
 packages/data        ingest, normalise, validate, diff and publish versioned bundles
@@ -33,7 +44,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 425 engine/scanner/mobile tests
+npm test                 # builds the bundle, then 542 tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -106,6 +117,54 @@ separate, the board is capped at 30 sanitized plans, and the next plan appears
 on Today and in More → Profile → Community. Plans and RSVPs remain on the
 device; sharing an invite or opening a room is the explicit way to send them.
 
+### Moving, sharing and safety
+
+**Move to a new phone** (`/move`) is the signed-out migration path. It writes
+the normal JSON export on the old phone, explains how to carry the file, then
+reads it on the new phone and shows a summary (Box, parties, scans, chat) before
+one confirmed replace. The file never uploads anywhere. A signed-in trainer can
+use the manual cloud backup instead; automatic sync is still phase 2.
+
+**Share cards and calendar files** are generated on the device: a 1200×630
+trainer card or meetup card as SVG, and an `.ics` file for a meetup. The invite
+text, card and calendar file carry everything a recipient needs without a relay
+or an account. On web they download. On a phone the SVG or `.ics` is written to
+the app cache and opened in the OS share sheet. On iOS the share item declares
+`public.svg-image` for an SVG and `com.apple.ical.ics` for an `.ics` file; the
+system uses that type to offer Files and, for the invite, Calendar. If file
+sharing is unavailable, the app says that it shared text instead.
+
+**Report and block** live in Chat and the Team Up board. A block hides that
+sender's messages and listings on this device only; it cannot remove a room code
+from the public relay or stop the other person reading it. A report is a local
+receipt plus text the trainer copies and sends to support. There is no
+moderation server, and the app does not send the report.
+
+**Usage counts** are off by default. When on, the app stores a random install
+id, two timestamps and four integer counters (app opens, saved scans, saved
+parties, JSON exports) on this device. There is no analytics endpoint in this
+build; the Settings card shows the exact values and can export or clear them.
+
+**Delete everything** clears the repository tables, the relay endpoint, OCR
+failure crops, usage counts, the block list and report receipts, then resets
+settings to their defaults and keeps only the chosen language. It never writes
+the old settings row back. The catalogue and the welcome room stay, so the app
+still works offline.
+
+**Notifications** are now truthful. Settings has one app-wide switch: the daily
+reset reminder on iOS and Android, which repeats at local midnight and
+respects quiet hours. Meetup plans schedule a 30-minute reminder from their own
+screen, and event pages schedule a 10-minute reminder when the event is current
+and the bundle has live dates. The sample-data build keeps event reminders off.
+Those per-item reminders are not controlled by the daily-reset switch or quiet
+hours. Rotation and egg reminders are not offered because this build has no
+live feed for them. The web preview schedules no local notifications.
+
+**`npm run smoke:prod`** checks the deployed site from outside: SPA deep links,
+`/api/health`, the hashed script, `/sw.js`, a same-origin signed-out 401 and a
+foreign-origin 403. A scheduled GitHub workflow runs it every six hours. The
+v1.0.0 deploy passed **24/24** on 13 December 2026.
+
 ### Auto IV (default scan mode)
 
 Automatic IV is the default. It watches changed appraisal frames on-device,
@@ -155,6 +214,30 @@ unsaved edit; the newest fallback is migrated on the next load. A stale or
 conflicting edit is retained and reported rather than silently deleted, and
 the browser test covers two failing tabs and concurrent saves.
 
+The snapshot is split into records: box, parties, scans, settings,
+entitlement and the seed flag, plus the chat rooms, the message order and one
+record per message. A save writes only the records it needs: editing a Pokémon
+writes its box part, and a chat send writes its message, the order and the
+rooms. It never clones the other collections. All changed records and the
+revision commit in one transaction, and an older single-record snapshot is
+migrated on load.
+
+A chat send updates local state first, writes its message record, the order
+and the rooms without waiting, and sends to the relay before storage finishes.
+Rapid chat saves share a 120 ms window; other saves stay immediate, so a
+500-scan import never waits in it. On the 2,000-Pokémon / 1,200-message web
+benchmark, a chat save's action p95 fell from 9.9 to 2.0–2.1 ms (about 4.9×
+faster) and the synchronous clone from 5.6 to 0.2 ms. The heap peak around 20
+saves fell from +1.51 to +0.65–0.74 MiB (about half), with about 41 KiB
+retained. A 12-send burst 40 ms apart writes 24 records and 0.9–1.0 ms of
+clone with the window; without it, 36 records and 2.1 ms. The same benchmark's
+old awaited path writes 60 records and 2.7 ms. The original whole-snapshot
+path wrote 6 snapshots and 29.6 ms in the earlier page-harness run; at 4× CPU
+it wrote 8 snapshots and 398.5 ms. The first chat
+save after 120 ms of quiet is still immediate, and `flush`/`close` (and retry)
+force the window, so the last edit is written before the repository closes.
+The loaded state is unchanged. `npm run bench:web-repository` runs the A/B.
+
 Native development builds:
 
 ```sh
@@ -175,7 +258,8 @@ collection.
 The Supabase client and the URL polyfill live in the lazy `auth/loader.ts`
 chunk, never in the startup entry. Startup only reads the stored session key
 (`auth/session.ts`); the client loads only for a stored session or an account
-action. Signed-out Chat stays on its local relay. The service worker does not precache the loader chunk,
+action. Signed-out Chat stays on its local relay unless a project relay is set
+up. The service worker does not precache the loader chunk,
 so a user who never signs in does not download the Supabase client; if they do
 use it once, it is cached on demand for later offline restores. Without
 Supabase values no loader is requested at all.
@@ -250,11 +334,50 @@ they survive reloads and work signed out. The **More** screen splits into
 identity; Customize owns the chat accent, bubble style, density, presence and
 typing toggles, quick reactions and new-room/raid defaults.
 
-Live delivery uses a relay, not a cloud archive. With Supabase environment
-variables configured, the app joins a project-wide Realtime broadcast channel;
-without them, browser tabs on the same device sync through `BroadcastChannel`.
-The local store remains authoritative. The relay is public to the configured
-project and is not end-to-end encrypted, so it is not a private group chat.
+Live delivery uses a relay, not a cloud archive. With a Supabase project
+configured (in the build **or in the app**), the app joins a project-wide
+Realtime broadcast channel; without one, browser tabs on the same device sync
+through `BroadcastChannel`. The local store remains authoritative. The relay is
+public to the configured project and is not end-to-end encrypted, so it is not
+a private group chat.
+
+A shipped build can include one shared **community relay**. The app operator
+sets `EXPO_PUBLIC_COMMUNITY_RELAY_URL` and `EXPO_PUBLIC_COMMUNITY_RELAY_KEY`
+once; every user then gets Chat, Meetups and the Team Up board across devices
+without creating a Supabase project or pasting a key. A device can still replace
+it with its own project under **More → Settings → Cross-device relay**. The
+community path has device-local free limits: 120 messages/hour, 20 new rooms/day
+and 12 Team Up listings/day. The app warns that the channel is public and not an
+archive. **Use local only** in the relay screen turns every relay off, including
+the community one. Use your own relay for no app limits.
+
+#### Cross-device relay setup (no account, no SQL)
+
+To use your own relay instead of the community one, open the installed app:
+
+1. Create a free Supabase project (or reuse the one used for optional backup).
+2. In **Project Settings → API** copy the **Project URL** and the
+   **publishable key** (`sb_publishable_…`; older projects can use the **anon**
+   public JWT instead).
+3. Open **More → Settings → Cross-device relay**, paste both values and tap
+   **Save and test**. The screen joins a real Realtime channel before it
+   confirms, so a wrong key or disabled Realtime fails visibly instead of
+   leaving rooms silently local.
+4. Repeat those two values on every device that should meet. No sign-in is
+   required. Any device that opens the same room code sees the same room and
+   meetup poll while a peer is online. The relay carries live frames only; it
+   does not store room history. Meetups are shared by invite/room code, not
+   listed in a global directory.
+
+Realtime is enabled on new Supabase projects by default. The relay needs **no**
+tables, SQL, row-level security, OAuth provider or redirect URL; those steps are
+only for optional cloud backup. Never paste a secret or service-role key: the
+setup refuses both before saving, because a client key is public. A device
+endpoint overrides the community relay and is stored on that device only,
+outside JSON export and cloud backup. The relay is a public channel: anyone with
+the endpoint and key can read live frames, including the recent-message
+  handshake. The UI shows that warning on Chat, Meetups and the Team Up board
+  whenever a relay is configured, including while it is connecting or offline.
 
 Room codes are real join keys, not only local lookup shortcuts. A code derives a
 deterministic room ID, so another device can open the same room without a server
@@ -286,7 +409,7 @@ is authoritative as well. Every listing this device published stays manageable
 under **Your board listings**, including after a reload, and withdrawing clears
 every copy. Rows are de-duplicated by room code. There is no reservation, host approval, queue
 position or history: the room code is the commitment. The board
-uses the same relay as Chat, so without Supabase values it is local to one
+uses the same relay as Chat, so without a configured project it is local to one
 browser and says so in the UI. It is not moderated and not end-to-end encrypted;
 do not post a trainer code you are not willing to share with project relay
 listeners.
@@ -381,7 +504,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 420 KiB total app JS (409.8
+`npm run perf:budget` gates these numbers in CI: 440 KiB total app JS (435.6
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -397,16 +520,46 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup parses the shell and Today only — 215.0 KiB of
-the 409.8 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 191.8 KiB of
+the 435.6 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
-everything else (raids, chat, settings, account, data, scans, types, dex entry,
-Meetups, Trainer Network) the first time one of those does. Both are kept after
-the first open. Each lazy boundary costs ~2.6 KiB gzip, so the split is drawn
-where it buys the most speed for the least weight. The IV Lab materialises only the rows it draws plus
+everything else (event detail, raids, chat, settings, account, data, scans,
+types, dex entry, Meetups, Trainer Network) the first time one of those does.
+Both are kept after the first open. The OCR scanner, its cached screen-profile
+set and cloud restore load only when used. Each lazy boundary costs ~2.6 KiB
+gzip, so the split is drawn where it buys the most speed for the least weight.
+The IV Lab materialises only the rows it draws plus
 the rank of the spread being looked up (`rankedSpreadPage`, 25 rows by default):
 11 KiB retained instead of the 3.0 MiB a full 4,096-row list held.
+
+The 9 December startup pass moved event detail, the OCR scanner and cloud
+restore off the entry, and marked the engine package free of side effects so
+unused party/share modules drop out. The cached OCR profiles still load with
+the startup snapshot so the first screen keeps its old timing. The entry fell from 219.3
+to 188.6 KiB gzip at that point; later work, including the community relay,
+brought the final entry to 191.8 KiB. Measured in the same headless Chromium
+harness at 1.6 Mbps, 150 ms RTT and 4× CPU, cold first paint measured 452 ms
+because the static shell already paints before React. Cold app-ready is now
+2,580 ms and startup JS is 191.8 KiB. A repeat visit painted in 64 ms and
+reached app-ready in 384 ms, with no app JS from the network.
+
+The party builder's hot loop was measured and cut in the 9 December pass. On the
+same 2,000-Pokémon box, 30 runs after one warm-up went from median 36.1 ms /
+p95 49.3 ms to a median of 4–6 ms and a warm p95 of 8–25 ms. The survival modes
+(`max_tdo`, `survive_clock`, `keep_one_each`) have a median near 20 ms. p95 is
+host-sensitive: one contended run measured 104 ms for the default mode (still
+under the 150 ms gate) and 132–164 ms for survival modes, so treat the p95 as a
+budget check, not a fixed number. The changes: one value-only multiplier path,
+cached legal move lists per form, damage and ranking scores computed once, boss
+survival evaluated only for the six picked rows in the DPS modes, and scratch
+result objects for the pair and incoming loops. A one-off 120-case output hash
+(6 presets × 5 modes × 2 boxes × owned-moves on/off) was identical, and two
+committed golden tests now pin a DPS and a survival party (picks, moves, DPS,
+TDO and time-to-win). `npm run bench:engine` prints the box timings and every
+mode; run it with `bun` to add the heap line. Twenty-five builds held at
+3.49 MiB base and 6.9 MiB peak, with 8.6 KiB retained after forced collection:
+the peak is transient candidate data, not a leak.
 
 The catalogue is not in the entry either. `apps/mobile/assets/bundle.v1.json`
 ships as its own content-hashed asset (a `?url` import in
@@ -435,12 +588,13 @@ precache, warm/cold was ~0.26 s vs ~0.97 s, against ~0.55 s vs ~1.06 s before.
 Native resolves the eager registry, where both preload hooks are no-ops.
 
 The web build also emits `apps/mobile/dist/sw.js` (from `plugins/serviceWorker.ts`):
-it precaches `index.html`, the catalogue JSON and the 8 app scripts — everything
-except the OCR runtime, the optional auth chunk and the `.br` host variant —
-and answers navigations and those assets from cache. The auth chunk is cached
-on first use instead, so a stored session can still restore offline. On the
-same throttled profile the first visit paints in ~1.6–1.9 s and transfers 206.8 KiB of app JS plus the 60.6 KiB brotli
-catalogue; a repeat visit paints in ~0.3 s with 0 KiB from the network. The worker registers only in the production web build, after `load`,
+it precaches `index.html`, the catalogue JSON and the 14 app scripts (16 files) —
+everything except the OCR runtime, the optional auth chunk and the `.br` host
+variant — and answers navigations and those assets from cache. The auth chunk is
+cached on first use instead, so a stored session can still restore offline. On
+the same throttled profile the first visit reaches app-ready in 2.58 s and
+transfers 191.8 KiB of app JS plus the 60.8 KiB brotli catalogue; a repeat visit
+paints in 64 ms and reaches app-ready in 384 ms with 0 KiB from the network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
 
@@ -471,14 +625,15 @@ the path with a history of Android breakage — out of the shipped app.
 
 `npm run perf:native` gates the native bundle in CI. For both Android and iOS
 it exports the release twice — once as Hermes bytecode and once as minified JS
-with `--no-bytecode` — and fails if any artifact exceeds its 3.82 MB / 2.76 MB
-budget. The caps are the measured current artifacts plus a few KB of platform
-jitter, rounded up to 0.01 MB. The 3.79/2.73 gate was raised deliberately for
-Quick Find and the Start here card (+26 KB HBC / +22 KB JS), and the H1
-onboarding work fits in the same 3.82/2.76 caps; the issue's
-3.78/2.66 were the older measured baseline, and the current JS export is above
-both older figures. The check runs in the main CI verify job, so a new
-dependency cannot silently become 13% of native JS.
+with `--no-bytecode` — and fails if any artifact exceeds its 4.22 MB / 3.06 MB
+budget. The caps were raised deliberately and the current exports are close
+to them: Android HBC **4,215,215 B** and JS **3,045,211 B**, iOS HBC
+**4,202,543 B** and JS **3,037,196 B**. The Android HBC has **4.8 KB** left;
+the JS files have about 15 KB. Treat a new native dependency as a cap
+decision, not a routine change. The gate was raised from 3.82/2.76
+for the two social screens, then to 4.09/2.97, and later to 4.22/3.06 for the
+community relay. The check runs in the main CI verify job, so a new dependency
+cannot silently become 13% of native JS.
 
 
 `packages/data/out/meta.json` carries build time, per-source freshness and the
@@ -514,7 +669,12 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- 425 offline tests across 58 files, including known CP values, OCR text/bar sampling,
+- **v1.0.0 gate run (13 December 2026):** typecheck exit 0; **542 tests in 76
+  files**; free-tier audit **13/13**; admin and web builds; native **4/4**; web
+  budgets **9/9** at 435.6 KiB; startup **9/9**; web E2E **13/13**; two-tab
+  storage **10/10**; production smoke **24/24** after the web deploy. One local
+  commit and tag `v1.0.0`; no git push (no remote).
+- 542 offline tests across 76 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
   machine), 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
@@ -558,9 +718,9 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   errors. An Android `expo export` contained only the Hermes bundle and
   metadata, with no OCR, Tesseract or language-pack files, and the no-env web
   build opens Account directly on the local dashboard.
-- Native bundle gate: `npm run perf:native` exported Android **4,051,848-byte**
-  HBC / **2,934,551-byte** JS and iOS **4,039,675-byte** HBC /
-  **2,926,513-byte** JS, all under the raised 4.06/2.94 MB caps. A synthetic 13%
+- Native bundle gate: `npm run perf:native` exported Android **4,215,215-byte**
+  HBC / **3,045,211-byte** JS and iOS **4,202,543-byte** HBC /
+  **3,037,196-byte** JS. The gate is 4.22/3.06 MB. A synthetic 13%
   increase in either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
   Japanese names, dex numbers, exact-over-prefix ordering, multi-word forms,
@@ -590,13 +750,30 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   it, marked it complete (the board row disappeared), withdrew a listing, and
   checked the Today next-meetup card, 44×44 chat action target, no nested
   controls and More rows, with no horizontal overflow. Web JS measured
-  409.8/420 KiB gzip with 9/9 budgets passing.
+  435.6/440 KiB gzip with 9/9 budgets passing. The optional relay setup is
+  covered by 9 validation tests, 5 two-client board/room/meetup/status tests, 3
+  provider republish tests (full/started/done), 4 quota tests, 4 device
+  preference tests and one real two-client WebSocket test against a local
+  Realtime protocol server; a hosted project and two physical devices remain the
+  manual check. No hosted community endpoint is configured in this workspace.
 - Field Kit and event checklists: 8 model tests and 15 Field Kit screen tests
   cover auto-completed catches, Hunt Board hunts, manual checks, the 400-key
   cap, stale/offline status and backup stripping. The deployed preview rendered
   the checklist, kept a manual check across a reload, and matched Today's two
   LIVE PAUSED / two UPCOMING statuses. Web JS stayed at 398.5/400 KiB gzip with
   9/9 budgets passing.
+- Follow-up delivery: 69 new model and script tests cover local metrics
+gating/bounds/clear, the device wipe, quiet-hours and daily-reset rules, the account lifecycle
+steps and mailto, moderation sanitising/filtering/report text, move-file
+validation, SVG/ICS escaping and folding, and the production smoke checks.
+Typecheck and the production web build passed; the smoke script covers 18 SPA
+routes plus health, asset, service-worker and session checks against a fake
+server. The v1.0.0 web deploy passed all 24 checks, including `/friends`,
+`/meetups`, `/relay` and `/move`; the earlier 8 December deploy passed 23 of 24
+because it did not have `/move`.
+The Settings, Move and Chat safety screens were viewed in the web harness at
+800 px. Deleting all local data removed the metrics row and left the usage
+switch off after a reload.
 - Bundle validation: every form/move/boss/event/cup reference resolves.
 - Mobile typecheck and Vite production build; admin typecheck and static export.
 - Free-tier audit: nine Pro rows, no paywall in scanning or the party builder,
@@ -629,7 +806,8 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   trigger, backup upload/download/restore and global refresh-token revocation.
   Google/Apple/GitHub OAuth, the PKCE redirect, a hosted project, the project
   Realtime channel and a real two-device host/join still need live credentials
-  and a second device.
+  and a second device. The community-relay path has no deployed endpoint here;
+  setting its two public build values is still required.
 - **Store billing was not tested.** RevenueCat keys and sandbox purchases are
   not configured; Pro can be unlocked locally in this build for evaluation.
 - **Device performance was measured on Node, not a phone.** The 50.7 ms figure
@@ -650,16 +828,27 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   local Supabase authentication/RLS suite were checked, but a real
   Google/Apple/GitHub round trip still needs provider setup. The no-env Account
   fallback and configured gate routing are unit-tested and browser-checked.
-- **The EAS archive/OTA update was not produced.** There is no `eas.json` or EAS
-  project here. The repository-root `.easignore` excludes `apps/mobile/web/`,
-  and a fresh Android `expo export` contains only the Hermes bundle and
-  metadata, but a real EAS Build archive and published Update were not
+- **The EAS archive/OTA update was not produced.** `apps/mobile/eas.json` has
+  development, preview and production profiles, but there is no EAS project
+  link, build archive or published Update. The repository-root `.easignore`
+  excludes `apps/mobile/web/`, and a fresh Android `expo export` contains only
+  the Hermes bundle and metadata, but a real EAS Build archive and Update were
+  not
   inspected.
 - **Social discovery was exercised in one browser profile, not across two
 devices.** The Team Up board, meetup room and poll were driven through the same
   local room/relay path; no Supabase project is configured here, so both said
   local-only. Cross-device board discovery, a real two-device meetup room,
-  moderation/reporting and a real scheduled notification were not run.
+  reporting/blocking across two devices and a real scheduled notification were
+  not run. Report and block are local-device features; no moderation server
+exists.
+- **The new delivery controls were not all exercised on a device.** The
+  Settings, Move to a new phone and Chat safety screens were viewed in the web
+  harness at 800 px. The report/block actions, the share download, the Team Up
+  host actions and the usage-count toggle were not clicked. The trainer and
+  meetup SVGs were rendered to PNG and inspected; a native share sheet, a real
+  calendar import, a native daily-reset notification banner and a two-device
+  relay test were not observed. The smoke workflow has not run in GitHub.
 - **Chat live delivery and cross-device codes were exercised in one browser, including
   a synthetic `BroadcastChannel` peer.** That verified host `code-sync` application,
   placeholder precedence, known-room delivery and rejection of unknown-room relay
@@ -678,10 +867,10 @@ devices.** The Team Up board, meetup room and poll were driven through the same
   background sync and hosted party pages still need the phase-2 service; the
   code does not pretend they are connected.
 - The headless startup trace ran against the production build in Chromium:
-  cold first paint **1,808 ms**, 206.8 KiB of startup app JS and 268.3 KiB
-  including the brotli catalogue; a repeat visit painted in **164 ms** with no
-  app JS from the network. Native device behavior (Metro bundle, deep links,
-  push) is still unverified.
+  cold first paint **452 ms**, 191.8 KiB of startup app JS and 256.3 KiB
+  including the brotli catalogue; app-ready **2,580 ms**. A repeat visit painted
+  in **64 ms** with no app JS from the network and reached app-ready in 384 ms.
+  Native device behavior (Metro bundle, deep links, push) is still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not
   every control was clicked. The Quick Find modal, Start here card and new
   header search actions were checked in the web build only, not on a device. The native app bundles through Metro

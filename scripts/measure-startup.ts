@@ -132,11 +132,23 @@ async function measure(page: Page, cdp: CDPSession, origin: string, reload: bool
     else await page.goto(origin, { waitUntil: 'load' });
     // The static boot shell paints before React. Wait for the app to mark itself
     // usable after the catalogue and repository have loaded.
-    await page.waitForFunction(
-      () => document.documentElement.dataset.appReady === '1',
-      undefined,
-      { timeout: 60_000 },
-    );
+    try {
+      await page.waitForFunction(
+        () => document.documentElement.dataset.appReady === '1',
+        undefined,
+        { timeout: 60_000 },
+      );
+    } catch (error) {
+      const diagnosis = await page.evaluate(() => ({
+        url: location.href,
+        ready: document.documentElement.dataset.appReady ?? null,
+        text: document.body.innerText.slice(0, 300),
+        marks: performance.getEntriesByType('mark').map((entry) => entry.name),
+        scripts: [...document.scripts].map((script) => script.src || 'inline'),
+      }));
+      console.error('  startup timeout state:', JSON.stringify(diagnosis));
+      throw error;
+    }
     // Snapshot here: the shell warms the other tab chunk once it goes idle, and
     // that fetch is deliberately not startup work.
     const atFirstScreen = { jsBytes, catalogueBytes, totalBytes };
@@ -166,6 +178,11 @@ async function measure(page: Page, cdp: CDPSession, origin: string, reload: bool
 
 async function preparePage(context: BrowserContext): Promise<{ page: Page; cdp: CDPSession }> {
   const page = await context.newPage();
+  // A startup timeout must say why the app never marked itself ready.
+  page.on('pageerror', (error) => console.error(`  page error: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.error(`  console error: ${message.text()}`);
+  });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -188,9 +205,15 @@ async function seedOnboarding(context: BrowserContext): Promise<void> {
   await context.addInitScript((key) => {
     try {
       if (window.localStorage.getItem(key) === null) {
+        // A valid snapshot needs both collection arrays; a settings-only seed
+        // is rejected as corrupt and shows the recovery screen instead.
         window.localStorage.setItem(
           key,
-          JSON.stringify({ settings: { onboardingDone: true, disclaimerAccepted: true } }),
+          JSON.stringify({
+            box: [],
+            parties: [],
+            settings: { onboardingDone: true, disclaimerAccepted: true },
+          }),
         );
       }
     } catch {

@@ -26,8 +26,17 @@ export function typeEffectiveness(moveType: TypeName, defenderTypes: TypeName[])
 
 /** The formula the whole app is built on. */
 export function moveDamage(power: number, attack: number, defence: number, multipliers: number[]): number {
-  const product = multipliers.reduce((a, b) => a * b, 1);
-  return Math.floor(0.5 * power * (attack / defence) * product) + 1;
+  let product = 1;
+  for (let index = 0; index < multipliers.length; index += 1) product *= multipliers[index]!;
+  return moveDamageAtMultiplier(power, attack, defence, product);
+}
+
+/**
+ * The same damage formula for the hot path that already multiplied its
+ * factors. It avoids a temporary array and a reducer on every candidate.
+ */
+export function moveDamageAtMultiplier(power: number, attack: number, defence: number, multiplier: number): number {
+  return Math.floor(0.5 * power * (attack / defence) * multiplier) + 1;
 }
 
 export interface RaidAttackerStats {
@@ -61,6 +70,27 @@ export interface MoveMultiplierInput {
   bossAttacking?: boolean;
   /** Types of the mega form in the lobby, so the same-type boost can apply. */
   megaTypes?: TypeName[];
+}
+
+/**
+ * The multiplier value without the breakdown objects. The party and counter
+ * hot paths call this thousands of times; the UI calls moveMultipliers when
+ * it needs the explanation. Keep the two in lockstep, pinned by the parity
+ * test in damage.test.ts.
+ */
+export function moveMultiplierValue(input: MoveMultiplierInput): number {
+  const { form, move, lobby, bossTypes, attackerTypes, bossAttacking = false } = input;
+  const defenderTypes = bossAttacking ? attackerTypes : bossTypes;
+  let value = 1;
+  if (form.type1 === move.type || form.type2 === move.type) value *= STAB;
+  value *= typeEffectiveness(move.type, defenderTypes);
+  if ((WEATHER_BOOSTED_TYPES[lobby.weather] ?? []).includes(move.type)) value *= WEATHER_BOOST;
+  if (!bossAttacking && lobby.friendship !== 'none') value *= FRIENDSHIP_MULTIPLIER[lobby.friendship];
+  if (!bossAttacking && lobby.megaFormId && !lobby.megaAlreadyUsed && (input.megaTypes?.length ?? 0) > 0) {
+    value *= (input.megaTypes ?? []).includes(move.type) ? MEGA_SAME_TYPE : MEGA_ALL_TYPES;
+  }
+  if (!bossAttacking && lobby.remote) value *= lobby.remotePenalty || REMOTE_ATTACK_PENALTY;
+  return value;
 }
 
 /**
@@ -127,11 +157,40 @@ export function moveCycle(
   partyPower = false,
   partySize = 3,
 ): CycleResult {
+  return moveCycleFromDamage(
+    fast,
+    charged,
+    moveDamage(fast.power, attack, bossDefence, fastMultipliers),
+    moveDamage(charged.power, attack, bossDefence, chargedMultipliers),
+    partyPower,
+    partySize,
+  );
+}
+
+// Synchronous callers only: this scratch keeps the pair search allocation-free.
+// Read the returned number immediately; do not hold it or call reentrantly.
+const cycleScratch: CycleResult = {
+  dps: 0,
+  cycleSeconds: 0,
+  fastCount: 0,
+  fastDamage: 0,
+  chargedDamage: 0,
+  chargedMultiplier: 1,
+};
+
+function solveCycle(
+  fast: Move,
+  charged: Move,
+  fastDamage: number,
+  chargedDamage: number,
+  partyPower: boolean,
+  partySize: number,
+  out: CycleResult,
+): CycleResult {
   if (!fast.isFast || charged.isFast) throw new Error('moveCycle expects a fast and a charged move');
   const gain = Math.max(1, fast.energyDelta);
   const cost = Math.abs(charged.energyDelta) || 1;
   const fastCount = Math.max(1, Math.ceil(cost / gain));
-  const fastDamage = moveDamage(fast.power, attack, bossDefence, fastMultipliers);
   let chargedMultiplier = 1;
   if (partyPower) {
     const meter = PARTY_POWER_FAST_ATTACKS[partySize] ?? 9;
@@ -139,17 +198,50 @@ export function moveCycle(
     // only the fraction of cycles that complete it are.
     chargedMultiplier = 1 + Math.min(1, fastCount / meter);
   }
-  const chargedDamage = moveDamage(charged.power, attack, bossDefence, chargedMultipliers) * chargedMultiplier;
+  const totalChargedDamage = chargedDamage * chargedMultiplier;
   const cycleSeconds = (fastCount * fast.durationMs + charged.durationMs) / 1000;
-  const damage = fastCount * fastDamage + chargedDamage;
-  return {
-    dps: damage / cycleSeconds,
-    cycleSeconds,
-    fastCount,
-    fastDamage,
-    chargedDamage,
-    chargedMultiplier,
-  };
+  const damage = fastCount * fastDamage + totalChargedDamage;
+  out.dps = damage / cycleSeconds;
+  out.cycleSeconds = cycleSeconds;
+  out.fastCount = fastCount;
+  out.fastDamage = fastDamage;
+  out.chargedDamage = totalChargedDamage;
+  out.chargedMultiplier = chargedMultiplier;
+  return out;
+}
+
+/**
+ * A cycle whose per-move damage is already known. Used by moveCycle and the
+ * damage-path tests; the pair search itself calls moveCycleDps.
+ */
+function moveCycleFromDamage(
+  fast: Move,
+  charged: Move,
+  fastDamage: number,
+  chargedDamage: number,
+  partyPower = false,
+  partySize = 3,
+): CycleResult {
+  return solveCycle(fast, charged, fastDamage, chargedDamage, partyPower, partySize, {
+    dps: 0,
+    cycleSeconds: 0,
+    fastCount: 0,
+    fastDamage: 0,
+    chargedDamage: 0,
+    chargedMultiplier: 1,
+  });
+}
+
+/** DPS only, reusing a scratch object so a pair search allocates no cycle. */
+export function moveCycleDps(
+  fast: Move,
+  charged: Move,
+  fastDamage: number,
+  chargedDamage: number,
+  partyPower = false,
+  partySize = 3,
+): number {
+  return solveCycle(fast, charged, fastDamage, chargedDamage, partyPower, partySize, cycleScratch).dps;
 }
 
 export interface BossMoveset {
@@ -161,6 +253,47 @@ export interface IncomingResult {
   dps: number;
   damagePerFast: number;
   damagePerCharged: number;
+}
+
+// Same contract as cycleScratch: synchronous, read the number immediately.
+const incomingScratch: IncomingResult = { dps: 0, damagePerFast: 0, damagePerCharged: 0 };
+
+function solveIncoming(
+  bossAttack: number,
+  attackerDefence: number,
+  attackerTypes: TypeName[],
+  moveset: BossMoveset,
+  lobby: LobbyConfig,
+  bossForm: Form,
+  out: IncomingResult,
+): IncomingResult {
+  const fastMult = moveMultiplierValue({
+    form: bossForm,
+    move: moveset.fast,
+    lobby,
+    bossTypes: attackerTypes,
+    attackerTypes,
+    bossAttacking: true,
+  });
+  const chargedMult = moveMultiplierValue({
+    form: bossForm,
+    move: moveset.charged,
+    lobby,
+    bossTypes: attackerTypes,
+    attackerTypes,
+    bossAttacking: true,
+  });
+  const fastDamage = moveDamageAtMultiplier(moveset.fast.power, bossAttack, attackerDefence, fastMult);
+  const chargedDamage = moveDamageAtMultiplier(moveset.charged.power, bossAttack, attackerDefence, chargedMult);
+  const gain = Math.max(1, moveset.fast.energyDelta);
+  const cost = Math.abs(moveset.charged.energyDelta) || 1;
+  const fastCount = Math.max(1, Math.ceil(cost / gain));
+  const cycleSeconds = (fastCount * moveset.fast.durationMs + moveset.charged.durationMs) / 1000;
+  const dodgeFactor = lobby.dodge === 'perfect' ? 0.7 : lobby.dodge === 'realistic' ? 0.85 : 1;
+  out.dps = ((fastCount * fastDamage + chargedDamage) / cycleSeconds) * dodgeFactor;
+  out.damagePerFast = fastDamage;
+  out.damagePerCharged = chargedDamage;
+  return out;
 }
 
 /**
@@ -175,34 +308,24 @@ export function incomingDps(
   lobby: LobbyConfig,
   bossForm: Form,
 ): IncomingResult {
-  const fastMult = moveMultipliers({
-    form: bossForm,
-    move: moveset.fast,
-    lobby,
-    bossTypes: attackerTypes,
-    attackerTypes,
-    bossAttacking: true,
-  }).value;
-  const chargedMult = moveMultipliers({
-    form: bossForm,
-    move: moveset.charged,
-    lobby,
-    bossTypes: attackerTypes,
-    attackerTypes,
-    bossAttacking: true,
-  }).value;
-  const fastDamage = moveDamage(moveset.fast.power, bossAttack, attackerDefence, [fastMult]);
-  const chargedDamage = moveDamage(moveset.charged.power, bossAttack, attackerDefence, [chargedMult]);
-  const gain = Math.max(1, moveset.fast.energyDelta);
-  const cost = Math.abs(moveset.charged.energyDelta) || 1;
-  const fastCount = Math.max(1, Math.ceil(cost / gain));
-  const cycleSeconds = (fastCount * moveset.fast.durationMs + moveset.charged.durationMs) / 1000;
-  const dodgeFactor = lobby.dodge === 'perfect' ? 0.7 : lobby.dodge === 'realistic' ? 0.85 : 1;
-  return {
-    dps: ((fastCount * fastDamage + chargedDamage) / cycleSeconds) * dodgeFactor,
-    damagePerFast: fastDamage,
-    damagePerCharged: chargedDamage,
-  };
+  return solveIncoming(bossAttack, attackerDefence, attackerTypes, moveset, lobby, bossForm, {
+    dps: 0,
+    damagePerFast: 0,
+    damagePerCharged: 0,
+  });
+}
+
+/** DPS only, reusing a scratch object in the survival ranking loop. */
+export function incomingDpsValue(
+  bossAttack: number,
+  attackerDefence: number,
+  attackerTypes: TypeName[],
+  moveset: BossMoveset,
+  lobby: LobbyConfig,
+  bossForm: Form,
+): number {
+  return solveIncoming(bossAttack, attackerDefence, attackerTypes, moveset, lobby, bossForm, incomingScratch)
+    .dps;
 }
 
 /** Damage of a single move at a level, used by the breakpoint planner. */
@@ -220,14 +343,14 @@ export function moveDamageAtLevel(
     shadow: opts.shadow,
     bestBuddy: opts.bestBuddy,
   });
-  const multiplier = moveMultipliers({
+  const multiplier = moveMultiplierValue({
     form,
     move,
     lobby,
     bossTypes,
     attackerTypes: [form.type1, ...(form.type2 ? [form.type2] : [])],
-  }).value;
-  const damage = moveDamage(move.power, stats.attack, bossDefence, [multiplier]);
+  });
+  const damage = moveDamageAtMultiplier(move.power, stats.attack, bossDefence, multiplier);
   return opts.partyPower && !move.isFast ? damage * 2 : damage;
 }
 

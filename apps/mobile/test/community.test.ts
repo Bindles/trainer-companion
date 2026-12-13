@@ -123,12 +123,23 @@ describe('meetups', () => {
       host: 'Host',
       room: 'Room code',
       note: 'Note',
+      join: 'Open Chat and enter this room code.',
       rsvp: 'RSVP in the app.',
     });
     expect(text).toContain('Meetup: Saturday Safari');
     expect(text).toContain('Room code: ABC123');
     expect(text).toContain('Host: Rosa');
+    expect(text).toContain('Open Chat and enter this room code.');
     expect(text.split('\n').every(Boolean)).toBe(true);
+    const noRoom = meetupInvite(meetup(), 'Sat 13 Dec, 18:00', {
+      title: 'Meetup',
+      host: 'Host',
+      room: 'Room code',
+      note: 'Note',
+      join: 'Open Chat and enter this room code.',
+      rsvp: 'RSVP in the app.',
+    });
+    expect(noRoom).not.toContain('Open Chat');
   });
 
   it('drops the local circle and meetup plans from a cloud snapshot', () => {
@@ -141,6 +152,8 @@ describe('meetups', () => {
     const portable = portableCloudSettings(merged);
     expect(portable.social.friends).toEqual([]);
     expect(portable.meetups).toEqual([]);
+    // A backup must never carry the device's measurement choice.
+    expect(portable.metricsOptIn).toBe(false);
     expect(mergeSettings({ social: { friends: [] }, meetups: [] }).meetups).toEqual([]);
 
     const restored = backupToPortableSnapshot(

@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useApp } from '../store';
 import { useChat } from '../chat/ChatProvider';
 import { createPollCard } from '../chat/flows';
+import { RELAY_PUBLIC_WARNING } from '../chat/relay-copy';
 import { useNav } from '../navigation';
 import {
   meetupDateParts,
@@ -24,14 +25,18 @@ import {
   Card,
   Chip,
   EmptyState,
-  Input,
   Screen,
   SectionTitle,
   Text,
+  Input,
 } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
 import { copyText } from '../platform/clipboard';
 import { shareText } from '../platform/share';
+import { shareFile } from '../platform/share-file';
+import { SHARE_FILE_TYPES } from '../platform/file-types';
+import { downloadText } from '../platform/download';
+import { meetupCardSvg, meetupIcs } from '../share-card';
 import { confirmAction } from '../platform/confirm';
 import { scheduleReminder, cancelReminder } from '../platform/notifications';
 
@@ -53,7 +58,7 @@ function defaultDraft(): { date: string; time: string } {
 
 export function MeetupsScreen() {
   const { settings, setSetting, tr, language, now, showNotice } = useApp();
-  const { rooms, messages, identity, createRoom, selectRoom, updateRoom, updateCard } = useChat();
+  const { rooms, messages, identity, relayConfigured, relayReady, createRoom, selectRoom, updateRoom, updateCard } = useChat();
   const { back, selectTab } = useNav();
   const meetups = settings.meetups;
   const next = nextMeetup(meetups, now);
@@ -223,14 +228,20 @@ export function MeetupsScreen() {
     });
   };
 
-  const share = async (meetup: Meetup) => {
-    const text = meetupInvite(meetup, formatDate(meetup.startsAt, language), {
+  const inviteFor = (meetup: Meetup) =>
+    meetupInvite(meetup, formatDate(meetup.startsAt, language), {
       title: tr('Meetup', 'ミートアップ'),
       host: tr('Host', 'ホスト'),
       room: tr('Room code', 'ルームコード'),
       note: tr('Note', 'メモ'),
+      join: tr('Open Chat in Trainer Companion and enter this room code.', 'Trainer Companionのチャットでこのルームコードを入力してください。'),
       rsvp: tr('RSVP in Trainer Companion.', 'Trainer Companionで参加表明してください。'),
     });
+
+  const fileDate = (meetup: Meetup) => new Date(meetup.startsAt).toISOString().slice(0, 10);
+
+  const share = async (meetup: Meetup) => {
+    const text = inviteFor(meetup);
     const ok = await copyText(text);
     await shareText(text);
     showNotice(
@@ -238,6 +249,59 @@ export function MeetupsScreen() {
         ? tr('Meetup invite copied.', 'ミートアップ招待をコピーしました。')
         : tr('Share sheet opened.', '共有シートを開きました。'),
       ok ? 'success' : 'info',
+    );
+  };
+
+  const addToCalendar = async (meetup: Meetup) => {
+    const ics = meetupIcs(meetup, Date.now());
+    if (Platform.OS === 'web' && downloadText(`meetup-${fileDate(meetup)}.ics`, ics, SHARE_FILE_TYPES.ics.mimeType)) {
+      showNotice(tr('Calendar file downloaded. Open it to add the meetup.', 'カレンダーファイルを書き出しました。開いて予定を追加してください。'), 'success');
+      return;
+    }
+    const sharedFile = await shareFile(`meetup-${fileDate(meetup)}.ics`, ics, 'ics');
+    if (sharedFile) {
+      showNotice(
+        tr('Calendar file opened in the share sheet. Pick a calendar app to import it.', 'カレンダーファイルを共有シートで開きました。カレンダーアプリを選んで読み込んでください。'),
+        'success',
+      );
+      return;
+    }
+    const copied = await copyText(ics);
+    const shared = await shareText(ics);
+    showNotice(
+      copied
+        ? tr('Calendar file copied. Paste it into a calendar import.', 'カレンダーファイルをコピーしました。カレンダーの読み込みに貼り付けてください。')
+        : shared
+          ? tr('Calendar text opened in the share sheet.', 'カレンダーのテキストを共有シートで開きました。')
+          : tr('Copy the calendar file from a browser to import it.', 'カレンダーへの読み込みはブラウザからファイルをコピーしてください。'),
+      copied || shared ? 'info' : 'warning',
+    );
+  };
+
+  const shareCard = async (meetup: Meetup) => {
+    const svg = meetupCardSvg(meetup, formatDate(meetup.startsAt, language), language);
+    if (Platform.OS === 'web' && downloadText(`meetup-${fileDate(meetup)}.svg`, svg, SHARE_FILE_TYPES.svg.mimeType)) {
+      showNotice(tr('Meetup card downloaded as an SVG.', 'ミートアップカードをSVGで書き出しました。'), 'success');
+      return;
+    }
+    const sharedFile = await shareFile(`meetup-${fileDate(meetup)}.svg`, svg, 'svg');
+    if (sharedFile) {
+      showNotice(
+        tr('Meetup card file opened in the share sheet.', 'ミートアップカードのファイルを共有シートで開きました。'),
+        'success',
+      );
+      return;
+    }
+    const text = inviteFor(meetup);
+    const copied = await copyText(text);
+    const shared = await shareText(text);
+    showNotice(
+      copied
+        ? tr('Meetup card shared as text; file sharing is unavailable here.', 'ミートアップカードをテキストで共有しました。この環境ではファイル共有を利用できません。')
+        : shared
+          ? tr('Meetup card text opened in the share sheet.', 'ミートアップカードのテキストを共有シートで開きました。')
+          : tr('Sharing is unavailable on this device.', 'この端末では共有できません。'),
+      copied || shared ? 'info' : 'warning',
     );
   };
 
@@ -335,6 +399,14 @@ export function MeetupsScreen() {
       subtitle={tr('Plan local play, invite the circle', '地域の集まりを計画して仲間を招待')}
       onBack={back}
     >
+      {relayConfigured ? (
+        <Callout tone="warning" title={tr(RELAY_PUBLIC_WARNING.title.en, RELAY_PUBLIC_WARNING.title.ja)}>
+          {tr(
+            RELAY_PUBLIC_WARNING.body.en,
+            RELAY_PUBLIC_WARNING.body.ja,
+          )}
+        </Callout>
+      ) : null}
       <Card style={{ backgroundColor: colors.night, borderColor: colors.nightBorder, overflow: 'hidden' }}>
         <Text variant="caption" color={colors.neonSoft}>{tr('COMMUNITY BOARD', 'コミュニティボード')}</Text>
         {next ? (
@@ -444,6 +516,8 @@ export function MeetupsScreen() {
             tr={tr}
             onRsvp={(rsvp) => setRsvp(meetup, rsvp)}
             onShare={() => void share(meetup)}
+            onCalendar={() => void addToCalendar(meetup)}
+            onCard={() => void shareCard(meetup)}
             onEdit={() => startEdit(meetup)}
             onRoom={() => void openRoom(meetup)}
             onRemind={() => void remind(meetup)}
@@ -475,6 +549,7 @@ export function MeetupsScreen() {
                   past
                   onRsvp={() => undefined}
                   onShare={() => void share(meetup)}
+                  onCard={() => void shareCard(meetup)}
                   onRoom={() => void openRoom(meetup)}
                   onRemind={() => undefined}
                   onDelete={() => void remove(meetup)}
@@ -503,6 +578,8 @@ function MeetupCard({
   past,
   onRsvp,
   onShare,
+  onCalendar,
+  onCard,
   onEdit,
   onRoom,
   onRemind,
@@ -516,6 +593,8 @@ function MeetupCard({
   past?: boolean;
   onRsvp: (rsvp: MeetupRsvp) => void;
   onShare: () => void;
+  onCalendar?: () => void;
+  onCard: () => void;
   onEdit?: () => void;
   onRoom: () => void;
   onRemind: () => void;
@@ -578,6 +657,22 @@ function MeetupCard({
           <Chip label={meetup.reminderAt ? tr('Reminder on', 'リマインダーON') : tr('Remind me', 'リマインダー')} selected={Boolean(meetup.reminderAt)} onPress={onRemind} />
         ) : null}
         <Chip label={tr('Delete', '削除')} onPress={onDelete} />
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        {!past && onCalendar ? (
+          <Button
+            label={tr('Add to calendar', 'カレンダーに追加')}
+            variant="secondary"
+            onPress={onCalendar}
+            style={{ flexGrow: 1, minWidth: 150 }}
+          />
+        ) : null}
+        <Button
+          label={tr('Share card', 'カードを共有')}
+          variant="secondary"
+          onPress={onCard}
+          style={{ flexGrow: 1, minWidth: 150 }}
+        />
       </View>
       <Text variant="caption" color={rsvp.id === 'yes' ? colors.accent : colors.faint} style={{ textTransform: 'none' }}>
         {rsvp.id === 'yes' ? tr('You are going.', '参加予定です。') : rsvp.id === 'maybe' ? tr('You are a maybe.', '未定にしています。') : tr('You are not going.', '不参加にしています。')}

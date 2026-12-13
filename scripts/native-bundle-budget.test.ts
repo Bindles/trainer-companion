@@ -4,11 +4,11 @@ import { nativeBundleChecks } from './native-bundle-budget';
 
 const budget = PERFORMANCE_BUDGETS.native;
 const MB = 1_000_000;
-const CURRENT = { hbcBytes: 4_051_848, jsBytes: 2_934_551 };
+const CURRENT = { hbcBytes: 4_185_298, jsBytes: 3_032_879 };
 
 describe('nativeBundleChecks', () => {
   it('keeps the intended current ceilings', () => {
-    expect(budget).toEqual({ hbcMegabytes: 4.06, jsMegabytes: 2.94 });
+    expect(budget).toEqual({ hbcMegabytes: 4.22, jsMegabytes: 3.06 });
   });
 
   it('passes artifacts under both ceilings', () => {

@@ -41,13 +41,13 @@ happens if I tap, and what is it based on?*
 
 | Area | State |
 |---|---|
-| App | Expo / React Native 0.88, 6 tabs, 30 routes + 4 modals, Vite web harness |
+| App | Expo / React Native 0.88, 6 tabs, 31 routes + 4 modals, Vite web harness |
 | Data | 1,623 forms, 301 moves, 33 bosses, 6 events, 5 cups; 659 KB raw / 83 KB gzip |
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
-| Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, local relay / optional Supabase broadcast |
+| Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 425 tests / 58 files, typecheck, web 409.8 KiB gzip (420 cap), native 4.06/2.94 MB gate |
-| Release | CI verify job, native export gate, scheduled data refresh, admin data console |
+| Quality | 542 tests / 76 files, typecheck, web 435.6 KiB gzip (440 cap), native 4,215,215 B / 3,045,211 B (4.22/3.06 MB cap) |
+| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)
 
@@ -67,6 +67,74 @@ happens if I tap, and what is it based on?*
   and party maths were already here. A live map, flares, global matchmaking and
   a server-mediated remote-raid queue still need location/game feeds or a hosted
   service; the app does not fake them.
+
+### Shipped in the follow-up delivery (9 December 2026)
+
+- **Move to a new phone** (`/move`) — signed-out JSON migration with a summary
+  before the one confirmed replace; cloud backup stays the optional signed-in
+  path.
+- **Report and block** — local-only safety controls in Chat and the Team Up
+  board, with a copied report receipt and an explicit public-relay disclosure.
+- **Share cards and `.ics`** — trainer and meetup SVGs plus a calendar file,
+  generated on the device and shared as a cache file with the iOS SVG
+  (`public.svg-image`) and calendar (`com.apple.ical.ics`) UTIs; text fallback.
+  No relay.
+- **Truthful notifications and local counts** — a real daily-reset reminder on
+  native, no fake rotation/egg switches, per-meetup and per-event reminders on
+  their own screens, and opt-in local usage counters with a transparency card.
+  Delete everything also clears these new stores and the block list, then resets
+  settings.
+- **Account lifecycle** — export first, delete backups, sign out everywhere,
+  request identity deletion and erase the device, in that order.
+- **Post-deploy smoke** — `npm run smoke:prod` and a six-hour GitHub workflow.
+- **Engine hot path** — party build median 36.1 → 4–6 ms on a 2,000-Pokémon
+  box, warm p95 8–25 ms; survival modes median near 20 ms. One value-only
+  multiplier path, per-form move caches, lazy boss survival for DPS modes, and
+  scratch result objects. Heap holds flat over 25 builds, and golden tests pin
+  one DPS and one survival party.
+- **Web save records** — a chat send writes one message record, the order and
+  the rooms; the box and scans are not cloned. A save writes only changed
+  records in one revision transaction, and older single-record snapshots
+  migrate on load. On the 2,000-Pokémon / 1,200-message benchmark, chat save
+  p95 fell from 9.9 to 2.0–2.1 ms (about 4.9×) and the clone from 5.6 to
+  0.2 ms; the heap peak around 20 saves fell from +1.51 to +0.65–0.74 MiB
+  (about half). Rapid chat saves still share a 120 ms window; a 12-send burst
+  40 ms apart writes 24 records and 1.0 ms of clone with it, against 6 whole
+  snapshots and 29.6 ms before (30 and 13.9 ms at 4× against 8 and 398.5 ms).
+  The loaded state is unchanged, the tab-conflict and migration tests pass,
+  and flush/close force a pending window.
+- **Web startup** — event detail, the OCR scanner and cloud restore now load on
+  demand, and the engine package tree-shakes unused modules. Cached OCR profiles
+  still load with the startup snapshot to keep the first screen's old timing.
+  Entry JS fell from 219.3 to 188.6 KiB gzip (432.0/440 total). Cold app-ready
+  fell from 2,691 to 2,501 ms and startup JS from 220.4 to 188.9 KiB; a repeat
+  visit painted in 48 ms (52 ms before) with no app JS from the network. Cold
+  first paint stayed at 364 ms because the static shell already paints before
+  React.
+
+### Tagged v1.0.0 (13 December 2026)
+
+- **Split-record web save** — the web store writes one record per top-level
+  part and per chat message, plus the order and rooms. A save writes only the
+  changed records and the revision in one transaction; a chat send no longer
+  clones the box, scans or parties. Old single-record snapshots migrate on
+  load. On the 2,000-Pokémon / 1,200-message benchmark, chat save p95 fell from
+  9.9 to 2.0 ms (about 4.9×) and the heap peak from +1.51 to +0.74 MiB (about
+  half). The stale-tab, dirty-fallback, cap-eviction and missing-record cases
+  have browser proof.
+- **Release board** — `FINISH.md` scores v1.0 with 13 binary cards. Seven are
+  done; six still need a hosted Supabase project, real Android and iOS devices,
+  or a CI remote.
+- **Measured on 13 December** — 542 tests / 76 files; web 435.6 KiB gzip (440
+  cap); cold first paint 452 ms and app-ready 2,580 ms, repeat 64 ms / 384 ms;
+  Android 4,215,215 B HBC / 3,045,211 B JS and iOS 4,202,543 B / 3,037,196 B
+  against 4.22 / 3.06 MB caps.
+- **Release state** — one local commit holds the change and tag `v1.0.0` points
+  at it. No git push was made (no remote). The web build is deployed to
+  https://trainer-companion-wjxl2c.freebuff.site and passes the 24-check
+  production smoke. Every local gate ran: typecheck, the full suite, the
+  free-tier audit, the admin and web builds, the native export, budgets,
+  startup and both browser suites.
 
 ### Shipped in H0 (4 December 2026)
 
@@ -100,10 +168,12 @@ happens if I tap, and what is it based on?*
 
 ### Still unproven
 
-Native OCR/Auto IV on a device; the 200-screenshot accuracy gate; hosted
-Supabase OAuth and the cross-device relay, including cross-device Team Up and
-meetup discovery; store billing; a live rotation feed; a weather provider;
-automatic sync and hosted party pages; EAS release artefacts;
+Native OCR/Auto IV on a device; the 200-screenshot accuracy gate; a hosted
+Supabase OAuth round trip; a hosted relay with two real devices (the community
+relay build path, BYO setup and wire protocol are implemented and tested
+locally, but no hosted credentials were available); the CI verify job (this
+workspace has no git remote); store billing; a live rotation feed; a weather
+provider; automatic sync and hosted party pages; EAS release artefacts;
 activation/retention instrumentation.
 
 ## How success is measured
@@ -254,6 +324,8 @@ locales with no truncation; store review passed; support runbook live.
   no ads in a live event; no game-server access.
 
 ## Release gates (every build)
+
+The card scorecard is [`FINISH.md`](FINISH.md); the runbooks own the procedures.
 
 **Build**: typecheck; full test suite; `perf:native`; `perf:budget`; web and
 admin production builds when touched.

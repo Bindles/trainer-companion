@@ -6,8 +6,8 @@ import { ChatRoomView } from './room';
 export function ChatScreen() {
   const { activeRoom } = useChat();
 
-  // Signed-out Chat stays on the local BroadcastChannel relay. The cloud relay
-  // is only used when AuthProvider has already loaded its client for a stored
-  // session or an account action, so opening Chat never downloads Supabase.
+  // Chat stays on the local BroadcastChannel relay until the optional project
+  // relay has both an endpoint and its lazy client. Opening Chat therefore
+  // never downloads Supabase; the provider loads it only when configured.
   return activeRoom ? <ChatRoomView /> : <ChatList />;
 }

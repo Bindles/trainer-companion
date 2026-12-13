@@ -1,6 +1,8 @@
 /**
  * The §18 Rust trigger, measured rather than argued:
  *   - party build p95 for a 2,000-Pokémon box (target: under 150 ms)
+ *   - median/p95 for every party mode on the same box
+ *   - retained heap over 25 builds when run under Bun (base/peak/retained)
  *   - 10,000 move-cycle and time-to-win evaluations (target: under 1.5 s)
  *
  * If any budget fails on a Pixel 5a, port packages/engine to Rust behind the fixed
@@ -17,6 +19,7 @@ import {
   type Catalogue,
   type OwnedPokemon,
   type PartyConfig,
+  type PartyMode,
 } from '../packages/engine/src/index.js';
 import { PERFORMANCE_BUDGETS } from './performance-budgets.js';
 
@@ -61,6 +64,42 @@ const partyP95 = percentile(timings, 95);
 console.log(
   `Party build, 2,000 box: median ${percentile(timings, 50).toFixed(1)} ms, p95 ${partyP95.toFixed(1)} ms (budget ${PERFORMANCE_BUDGETS.engine.partyP95Ms} ms).`,
 );
+
+const modes: PartyMode[] = ['max_dps', 'max_tdo', 'survive_clock', 'cheapest', 'keep_one_each'];
+for (const mode of modes) {
+  const modeConfig = presetConfig('party_of_3', {}, 'windy', mode);
+  buildParty({ box, boss, config: modeConfig, catalogue, now });
+  const samples: number[] = [];
+  for (let i = 0; i < 30; i++) {
+    const start = performance.now();
+    buildParty({ box, boss, config: modeConfig, catalogue, now });
+    samples.push(performance.now() - start);
+  }
+  console.log(
+    `Mode ${mode.padEnd(13)}: median ${percentile(samples, 50).toFixed(1)} ms, p95 ${percentile(samples, 95).toFixed(1)} ms.`,
+  );
+}
+
+const bun = (globalThis as unknown as { Bun?: { gc: (force: boolean) => void } }).Bun;
+if (bun) {
+  bun.gc(true);
+  const base = process.memoryUsage().heapUsed;
+  let peak = base;
+  for (let i = 0; i < 25; i++) {
+    buildParty({ box, boss, config, catalogue, now });
+    peak = Math.max(peak, process.memoryUsage().heapUsed);
+  }
+  bun.gc(true);
+  const retained = process.memoryUsage().heapUsed;
+  const mib = 1024 * 1024;
+  console.log(
+    `Heap, 25 builds: base ${(base / mib).toFixed(2)} MiB, peak ${(peak / mib).toFixed(2)} MiB, retained ${(
+      (retained - base) / 1024
+    ).toFixed(1)} KiB.`,
+  );
+} else {
+  console.log('Heap: skipped (run with bun to enable Bun.gc).');
+}
 
 const fast = moves.get('DRAGON_TAIL');
 const charged = moves.get('OUTRAGE');

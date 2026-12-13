@@ -9,6 +9,16 @@ import { backupToPortableSnapshot, type CloudBackupData } from './backup';
 export function restorePortableCloudBackup(
   repo: Repository,
   data: CloudBackupData,
+  keepMetricsOptIn?: boolean,
 ): Promise<PortableSnapshot> {
-  return repo.replacePortable((current) => backupToPortableSnapshot(data, current));
+  return repo.replacePortable((current) => {
+    const snapshot = backupToPortableSnapshot(data, current);
+    if (keepMetricsOptIn === undefined) return snapshot;
+    // The backup always carries false. Keep the choice this device already
+    // made instead of letting a restore turn counting on or off by surprise.
+    return {
+      ...snapshot,
+      settings: { ...snapshot.settings, metricsOptIn: keepMetricsOptIn },
+    };
+  });
 }

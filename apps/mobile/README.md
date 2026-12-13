@@ -15,6 +15,9 @@ The browser harness seeds a demo box into `localStorage`. The native app starts
 empty and asks for a scan; it stores the collection in `user.db` and the
 catalogue in `catalog.db`.
 
+The release candidate is tag `v1.0.0`. It is committed locally and not pushed.
+`BETA.md` lists what a signed build still needs.
+
 ## Quick Find and first run
 
 `src/search/quickFind.ts` builds a pure, offline index over the released forms,
@@ -49,8 +52,16 @@ code and resolves the live host card when this device has it.
 All three are device-local. The circle and plans are sanitized settings rows,
 not a server directory, and `portableCloudSettings` strips them from a backup;
 a restore keeps whatever circle and plans the device already had. The board and
-the meetup room use the same relay as Chat, so they are local-only when Supabase
-is not configured. The Team Up board is discovery, not a matchmaking queue.
+the meetup room use the same relay as Chat. A shipped build can set
+`EXPO_PUBLIC_COMMUNITY_RELAY_URL` and `EXPO_PUBLIC_COMMUNITY_RELAY_KEY` once, so
+users get cross-device rooms without creating a project; the free path is
+limited on the device to 120 messages/hour, 20 new rooms/day and 12 Team Up
+listings/day. A device can override it in **More → Settings → Cross-device
+relay** with a project URL and publishable (public) key; no account or SQL is
+needed. **Use local only** in that screen turns the community relay off as well.
+The relay is a public broadcast channel, not a private archive, and the app
+warns about that on Chat, Meetups and Team Up whenever a relay is configured. The Team Up board is
+discovery, not a matchmaking queue.
 
 ## Automatic IV (default)
 
@@ -81,8 +92,9 @@ blocking the screen.
 
 The Supabase client and URL polyfill are in the lazy `src/auth/loader.ts` chunk.
 Startup only probes the stored session key in `src/auth/session.ts`; the client
-loads on a stored session or an account action. Signed-out Chat runs on its
-local relay and never requests it. `expo-linking`
+loads on a stored session or an account action. The optional relay has its own
+lazy client (`src/chat/relay-client.ts`) loaded from the device-stored endpoint;
+signed-out Chat stays local until a relay is configured. `expo-linking`
 now builds the native OAuth redirect (`expo-auth-session` was removed), and the
 web service worker leaves the optional auth chunk out of its precache and
 caches it on first use instead.
@@ -115,8 +127,9 @@ exports, so keeping the files outside it leaves native export and OTA artifacts
 without OCR weight; the repository-root `.easignore` also excludes
 `apps/mobile/web/` from EAS uploads. The service worker still excludes
 `dist/ocr` from its precache. This `/ocr/*` serving path belongs to the Vite
-harness, not the `web.bundler: metro` target in `app.json`. No EAS project or
-archive exists here, so the real EAS/OTA artifact was not inspected.
+harness, not the `web.bundler: metro` target in `app.json`. `eas.json` has build
+profiles, but no EAS project is linked and no archive exists here, so the real
+EAS/OTA artifact was not inspected.
 
 ## Platform resolution
 
@@ -149,11 +162,13 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 ```
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
-and `--no-bytecode` minified JS) and enforces the 4.06 MB / 2.94 MB native
-budgets: the measured current exports plus ~10 KB of platform jitter. The gate
-was raised from 3.82/2.76 for the two social screens, deliberately and with the
-measured delta recorded in the root README. It is part of the main CI verify
-job and needs no Android SDK or Xcode.
+and `--no-bytecode` minified JS) and enforces the 4.22 MB / 3.06 MB native
+budgets: the current exports are Android 4,215,215 B HBC / 3,045,211 B JS and
+iOS 4,202,543 B / 3,037,196 B. The Android HBC has 4.8 KB left. The gate was
+raised from 3.82/2.76 for the two social screens, then to
+4.09/2.97, and later to 4.22/3.06 for the community relay; the gate history is
+recorded in the root README and ROADMAP. It is part of the main CI verify job and needs no
+Android SDK or Xcode.
 
 A Metro release bundle is a single file, so `import()` in it defers evaluation but
 splits nothing; the screen split lives in `registry.web.tsx` and native imports

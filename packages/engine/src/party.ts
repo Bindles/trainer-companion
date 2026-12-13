@@ -1,5 +1,11 @@
 import { breakpointPlan } from './breakpoints.js';
-import { incomingDps, moveCycle, moveMultipliers, raidStats } from './damage.js';
+import {
+  incomingDpsValue,
+  moveCycleDps,
+  moveDamageAtMultiplier,
+  moveMultiplierValue,
+  raidStats,
+} from './damage.js';
 import { cpAtLevel } from './iv.js';
 import { bestMoveset } from './moveset.js';
 import { powerUpCostBetween } from './powerup.js';
@@ -35,12 +41,15 @@ export interface PartyInput {
 interface Candidate {
   mon: OwnedPokemon;
   form: Form;
-  ivs: Ivs;
   fast: Move;
   charged: Move;
   dps: number;
   tdoWorst: number;
   tdoBest: number;
+  /** False until the boss movesets were evaluated for this candidate. */
+  tdoReady: boolean;
+  /** Ranking score, computed once before the selection sort. */
+  score: number;
   hp: number;
   defence: number;
   levelX2: number;
@@ -101,13 +110,22 @@ export function buildParty(input: PartyInput): PartyResult {
   if (boss.startsAt > now) warnings.push('This boss has not hatched yet.');
 
   const megaTypes = megaForm ? formTypes(megaForm) : undefined;
+  // Only these modes rank by survival. Max DPS and cheapest can skip boss
+  // damage for the whole box and pay for it on the six picked rows.
+  const needsTdo =
+    config.mode === 'max_tdo' || config.mode === 'survive_clock' || config.mode === 'keep_one_each';
   const candidates: Candidate[] = [];
+  // raidStats and cpAtLevel read the IVs immediately and never keep them.
+  // Reuse one object instead of allocating one per box row.
+  const ivs: Ivs = { atk: 0, def: 0, sta: 0 };
   for (const mon of box) {
     if (mon.deletedAt !== null) continue;
     if (mon.flags.shadow && !config.filters.allowShadow) continue;
     const form = catalogue.forms.get(mon.formId);
     if (!form) continue;
-    const ivs = { atk: mon.ivAtk, def: mon.ivDef, sta: mon.ivSta };
+    ivs.atk = mon.ivAtk;
+    ivs.def = mon.ivDef;
+    ivs.sta = mon.ivSta;
     const stats = raidStats(form, ivs, mon.levelX2, {
       shadow: mon.flags.shadow,
       bestBuddy: mon.flags.bestBuddy,
@@ -131,68 +149,51 @@ export function buildParty(input: PartyInput): PartyResult {
     });
     if (!pair) continue;
 
-    const cycle = moveCycle(
+    const fastValue = moveMultiplierValue({
+      form,
+      move: pair.fast,
+      lobby: config.lobby,
+      bossTypes,
+      attackerTypes,
+      megaTypes,
+    });
+    const chargedValue = moveMultiplierValue({
+      form,
+      move: pair.charged,
+      lobby: config.lobby,
+      bossTypes,
+      attackerTypes,
+      megaTypes,
+    });
+    const dps = moveCycleDps(
       pair.fast,
       pair.charged,
-      stats.attack,
-      boss.bossDef,
-      [
-        moveMultipliers({
-          form,
-          move: pair.fast,
-          lobby: config.lobby,
-          bossTypes,
-          attackerTypes,
-          megaTypes,
-        }).value,
-      ],
-      [
-        moveMultipliers({
-          form,
-          move: pair.charged,
-          lobby: config.lobby,
-          bossTypes,
-          attackerTypes,
-          megaTypes,
-        }).value,
-      ],
+      moveDamageAtMultiplier(pair.fast.power, stats.attack, boss.bossDef, fastValue),
+      moveDamageAtMultiplier(pair.charged.power, stats.attack, boss.bossDef, chargedValue),
       config.lobby.partyPower && config.lobby.partySize >= 2,
       Math.min(4, Math.max(2, config.lobby.partySize)),
     );
 
-    let tdoWorst = Infinity;
-    let tdoBest = 0;
-    for (const moveset of movesets) {
-      const incoming = incomingDps(
-        boss.bossAtk,
-        stats.defence,
-        attackerTypes,
-        moveset,
-        config.lobby,
-        bossForm ?? pseudoForm(boss, bossTypes),
-      );
-      const survival = incoming.dps > 0 ? stats.hp / incoming.dps : Infinity;
-      const tdo = cycle.dps * survival;
-      tdoWorst = Math.min(tdoWorst, tdo);
-      tdoBest = Math.max(tdoBest, tdo);
-    }
-    if (!Number.isFinite(tdoWorst)) tdoWorst = 0;
-
-    candidates.push({
+    const candidate: Candidate = {
       mon,
       form,
-      ivs,
       fast: pair.fast,
       charged: pair.charged,
-      dps: cycle.dps,
-      tdoWorst,
-      tdoBest,
+      dps,
+      tdoWorst: 0,
+      tdoBest: 0,
+      tdoReady: false,
+      score: 0,
       hp: stats.hp,
       defence: stats.defence,
       levelX2: mon.levelX2,
       cp: cpAtLevel(form, ivs, mon.levelX2),
       assumedMoves: pair.assumed,
-    });
+    };
+    if (needsTdo) {
+      fillTdo(candidate, movesets, boss, config, bossForm ?? pseudoForm(boss, bossTypes), bossTypes);
+    }
+    candidates.push(candidate);
   }
 
   if (candidates.some((c) => c.assumedMoves)) {
@@ -200,6 +201,11 @@ export function buildParty(input: PartyInput): PartyResult {
   }
 
   const picked = selectParty(candidates, config);
+  // Max DPS and cheapest rank without survival, so only the winners need it.
+  if (!needsTdo) {
+    const bossPseudo = bossForm ?? pseudoForm(boss, bossTypes);
+    for (const c of picked) fillTdo(c, movesets, boss, config, bossPseudo, bossTypes);
+  }
   if (picked.length < 6) {
     warnings.push(`Only ${picked.length} usable counter${picked.length === 1 ? '' : 's'} in this box; the party will faint.`);
   }
@@ -224,7 +230,7 @@ export function buildParty(input: PartyInput): PartyResult {
       dps: round(c.dps),
       tdo: round(c.tdoWorst),
       damageShare: partyTdo > 0 ? round((c.tdoWorst / partyTdo) * 100) : 0,
-      ivs: c.ivs,
+      ivs: { atk: c.mon.ivAtk, def: c.mon.ivDef, sta: c.mon.ivSta },
       cp: c.cp,
       powerUpDust: cost.dust,
       powerUpCandy: cost.candy,
@@ -275,14 +281,52 @@ function formTypes(form: Form | undefined): TypeName[] {
 }
 
 /**
+ * Evaluate the boss movesets for one candidate. Called for every row in the
+ * survival modes, and only for the six winners in the DPS modes.
+ */
+function fillTdo(
+  candidate: Candidate,
+  movesets: Array<{ fast: Move; charged: Move }>,
+  boss: RaidBoss,
+  config: PartyConfig,
+  bossForm: Form,
+  bossTypes: TypeName[],
+): void {
+  if (candidate.tdoReady) return;
+  let tdoWorst = Infinity;
+  let tdoBest = 0;
+  const attackerTypes = formTypes(candidate.form);
+  for (const moveset of movesets) {
+    const incoming = incomingDpsValue(
+      boss.bossAtk,
+      candidate.defence,
+      attackerTypes,
+      moveset,
+      config.lobby,
+      bossForm,
+    );
+    const survival = incoming > 0 ? candidate.hp / incoming : Infinity;
+    const tdo = candidate.dps * survival;
+    tdoWorst = Math.min(tdoWorst, tdo);
+    tdoBest = Math.max(tdoBest, tdo);
+  }
+  candidate.tdoWorst = Number.isFinite(tdoWorst) ? tdoWorst : 0;
+  candidate.tdoBest = tdoBest;
+  candidate.tdoReady = true;
+}
+
+/**
  * Two passes: distinct forms first, then the best remaining duplicates. The
  * game allows duplicates; a party of six Garchomps is legal and occasionally
  * correct, so it is never forbidden — only avoided while a choice exists.
  */
 function selectParty(candidates: Candidate[], config: PartyConfig): Candidate[] {
   const scorer = MODE_SCORE[config.mode];
+  // Score once per candidate. The cheapest mode called the power-up cost on
+  // every comparator swap before this; the sort itself must not do real work.
+  for (const candidate of candidates) candidate.score = scorer(candidate);
   const sorted = [...candidates].sort(
-    (a, b) => scorer(b) - scorer(a) || b.dps - a.dps || a.mon.id.localeCompare(b.mon.id),
+    (a, b) => b.score - a.score || b.dps - a.dps || a.mon.id.localeCompare(b.mon.id),
   );
   const picked: Candidate[] = [];
   const seenForms = new Set<string>();
@@ -337,14 +381,14 @@ function worstMoveset(
   for (const set of movesets) {
     let total = 0;
     for (const c of picked) {
-      total += incomingDps(
+      total += incomingDpsValue(
         boss.bossAtk,
         c.defence,
         formTypes(c.form),
         set,
         config.lobby,
         bossForm ?? pseudoForm(boss, bossTypes),
-      ).dps;
+      );
     }
     if (total > highest) {
       highest = total;
@@ -476,7 +520,7 @@ function bestUpgrade(
   for (const c of picked.slice(0, 3)) {
     const plan = breakpointPlan({
       form: c.form,
-      ivs: c.ivs,
+      ivs: { atk: c.mon.ivAtk, def: c.mon.ivDef, sta: c.mon.ivSta },
       fromLevelX2: c.levelX2,
       move: c.fast,
       bossDefence,

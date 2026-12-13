@@ -18,3 +18,9 @@ apps/mobile/ios/
 apps/mobile/android/
 
 apps/mobile/deploy/worker.js
+apps/mobile/deploy/.wrangler/
+
+# Local release artefacts and caches; not part of the source tree.
+artifacts/
+backups/
+bun.lock

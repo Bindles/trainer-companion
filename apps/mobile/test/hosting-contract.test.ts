@@ -1,36 +1,84 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { Route } from '../src/navigation';
+import { routePath, SCAN_PATH } from '../src/navigation/paths';
 
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 
+// A representative route for every name in the Route union. The Record is
+// exhaustive on purpose: adding a route without teaching the hosting contract
+// about it is a type error before it can become a production 307.
+const routeCases: Record<Route['name'], Route> = {
+  today: { name: 'today', key: 'test:today' },
+  event: { name: 'event', key: 'test:event', eventId: 'winter' },
+  box: { name: 'box', key: 'test:box' },
+  pokemon: { name: 'pokemon', key: 'test:pokemon', pokemonId: 'pikachu__normal__t1' },
+  triage: { name: 'triage', key: 'test:triage' },
+  trash: { name: 'trash', key: 'test:trash' },
+  dex: { name: 'dex', key: 'test:dex' },
+  dexEntry: { name: 'dexEntry', key: 'test:dexEntry', dex: 25 },
+  types: { name: 'types', key: 'test:types' },
+  scans: { name: 'scans', key: 'test:scans' },
+  raidHub: { name: 'raidHub', key: 'test:raidHub' },
+  bosses: { name: 'bosses', key: 'test:bosses' },
+  boss: { name: 'boss', key: 'test:boss', bossIdOrFormId: 'pikachu__normal__t1' },
+  parties: { name: 'parties', key: 'test:parties' },
+  breakpoints: { name: 'breakpoints', key: 'test:breakpoints' },
+  cups: { name: 'cups', key: 'test:cups' },
+  cupCandidate: { name: 'cupCandidate', key: 'test:cupCandidate', cupId: 'great', pokemonId: 'pikachu' },
+  chat: { name: 'chat', key: 'test:chat' },
+  settings: { name: 'settings', key: 'test:settings' },
+  account: { name: 'account', key: 'test:account' },
+  data: { name: 'data', key: 'test:data' },
+  pro: { name: 'pro', key: 'test:pro' },
+  tools: { name: 'tools', key: 'test:tools' },
+  catchCheck: { name: 'catchCheck', key: 'test:catchCheck' },
+  huntBoard: { name: 'huntBoard', key: 'test:huntBoard' },
+  tradeShelf: { name: 'tradeShelf', key: 'test:tradeShelf' },
+  searchBuilder: { name: 'searchBuilder', key: 'test:searchBuilder' },
+  eventChecklists: { name: 'eventChecklists', key: 'test:eventChecklists' },
+  friends: { name: 'friends', key: 'test:friends' },
+  meetups: { name: 'meetups', key: 'test:meetups' },
+  relay: { name: 'relay', key: 'test:relay' },
+  move: { name: 'move', key: 'test:move' },
+};
+
 describe('hosted routing contract', () => {
   it('serves every client route from the SPA shell', () => {
-    const redirects = read('web/_redirects');
-    for (const path of [
-      '/account',
-      '/today',
-      '/box',
-      '/raids',
-      '/battle',
-      '/chat',
-      '/more',
-      '/scan',
-      '/types',
-      '/scans',
-      '/dex',
-      '/data',
-      '/pro',
-      '/raid-hub',
-      '/auth/callback',
-      '/tools',
-      '/tools/events',
-    ]) {
-      expect(redirects).toContain(`${path} / 200`);
+    const rules = read('web/_redirects')
+      .split(/\r?\n/)
+      .flatMap((line) => {
+        const clean = line.trim();
+        if (!clean || clean.startsWith('#')) return [];
+        const [from, to, status] = clean.split(/\s+/);
+        if (!from || !to || !status) return [];
+        return [{ from, to, status }];
+      });
+    const covers = (path: string) =>
+      path === '/' ||
+      rules.some(
+        ({ from, to, status }) =>
+          to === '/' &&
+          status === '200' &&
+          (from.endsWith('/*') ? path.startsWith(from.slice(0, -1)) : path === from),
+      );
+
+    for (const [name, route] of Object.entries(routeCases)) {
+      const path = routePath(route, 'today');
+      expect(covers(path), `${name} (${path})`).toBe(true);
+      if (path !== '/') expect(covers(`${path}/`), `${name} (${path}/)`).toBe(true);
+    }
+    for (const path of [SCAN_PATH, '/auth/callback', '/join/ABC123', '/party/ABC123']) {
+      expect(covers(path), path).toBe(true);
     }
     for (const pattern of ['/dex/*', '/boss/*', '/event/*', '/join/*', '/party/*', '/tools/*']) {
-      expect(redirects).toContain(`${pattern} / 200`);
+      expect(
+        rules.map((rule) => rule.from),
+        pattern,
+      ).toContain(pattern);
     }
+    expect(covers('/definitely-not-a-route')).toBe(false);
   });
 
   it('never lets the fallback swallow a missing asset or an auth route', () => {

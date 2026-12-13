@@ -32,6 +32,7 @@ describe('routePath', () => {
     expect(path('data')).toBe('/data');
     expect(path('pro')).toBe('/pro');
     expect(path('account')).toBe('/account');
+    expect(path('move')).toBe('/move');
     expect(path('tools')).toBe('/tools');
     expect(path('catchCheck')).toBe('/tools/catch');
     expect(path('huntBoard')).toBe('/tools/hunts');
@@ -107,6 +108,7 @@ describe('parsePath', () => {
       [route('boss', { bossIdOrFormId: 'pikachu__normal__t1' }), 'raids'],
       [route('event', { eventId: 'winter' }), 'today'],
       [route('raidHub'), 'raids'],
+      [route('move'), 'more'],
       [route('raidHub', { mode: 'join', code: 'ABC 123' }), 'raids'],
     ];
     for (const [source, tab] of destinations) {

@@ -1,5 +1,5 @@
 import { WEATHER_BOOSTED_TYPES } from './constants.js';
-import { incomingDps, raidStats, typeEffectiveness } from './damage.js';
+import { incomingDpsValue, raidStats, typeEffectiveness } from './damage.js';
 import { cpAtLevel } from './iv.js';
 import { bestMoveset } from './moveset.js';
 import { TYPES } from './types.js';
@@ -156,8 +156,8 @@ function worstIncoming(
     const fast = moves.get(moveset.fast);
     const charged = moves.get(moveset.charged);
     if (!fast || !charged) continue;
-    const result = incomingDps(boss.bossAtk, stats.defence, attackerTypes, { fast, charged }, lobby, bossForm);
-    if (result.dps > worst) worst = result.dps;
+    const dps = incomingDpsValue(boss.bossAtk, stats.defence, attackerTypes, { fast, charged }, lobby, bossForm);
+    if (dps > worst) worst = dps;
   }
   return worst;
 }

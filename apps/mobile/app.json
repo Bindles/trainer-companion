@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.trainercompanion.app",
+      "buildNumber": "1",
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.trainercompanion.app"
@@ -21,6 +22,7 @@
     },
     "android": {
       "package": "com.trainercompanion.app",
+      "versionCode": 1,
       "permissions": [
         "READ_MEDIA_IMAGES",
         "POST_NOTIFICATIONS"

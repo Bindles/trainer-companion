@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { raidMembers, raidStatusOf, type ChatMessage, type ChatRoom, type RaidStatus } from '../chat/types';
 import { createRaidCard, isRoomCode, normalizeRoomCode, parseInvite } from '../chat/flows';
-import { openTeamUpLobbies, ownedTeamUpListings, teamUpCard, TEAM_UP_CODE } from '../teamUp';
+import { RELAY_PUBLIC_WARNING } from '../chat/relay-copy';
+import { openTeamUpLobbies, ownedTeamUpListings, teamUpCard, TEAM_UP_CODE, type TeamUpLobby } from '../teamUp';
 import { useChat } from '../chat/ChatProvider';
 import { LivePill, RoomGlyph } from './chat/parts';
 import { useApp } from '../store';
@@ -15,15 +16,31 @@ import {
   Chip,
   Divider,
   EmptyState,
-  Input,
   Screen,
   SectionTitle,
   Segmented,
   Text,
+  Input,
 } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
 import { copyText } from '../platform/clipboard';
 import { shareText } from '../platform/share';
+import { confirmAction } from '../platform/confirm';
+import {
+  addReport,
+  blockCode,
+  blockHandle,
+  createReport,
+  emptyModeration,
+  filterLobbiesByBlocked,
+  isMessageHidden,
+  normalizeCode,
+  normalizeHandle,
+  readModeration,
+  reportText,
+  writeModeration,
+  type ModerationState,
+} from '../moderation';
 import { countdown } from '../format';
 
 type HubMode = 'host' | 'join';
@@ -99,6 +116,7 @@ export function RaidHubScreen() {
   const [hosted, setHosted] = useState<HostedLobby | null>(null);
   const [publishBoard, setPublishBoard] = useState(false);
   const [boardRoom, setBoardRoom] = useState<ChatRoom | null>(null);
+  const [moderation, setModeration] = useState<ModerationState>(emptyModeration);
 
   const boss = available.find((entry) => entry.id === bossId) ?? available[0];
   const form = boss ? forms.get(boss.formId) : undefined;
@@ -106,8 +124,14 @@ export function RaidHubScreen() {
   const parsedInvite = useMemo(() => parseInvite(joinText), [joinText]);
   const friends = settings.social.friends;
   const lobbies = useMemo(
-    () => (boardRoom ? openTeamUpLobbies(messages, boardRoom.id, now) : []),
+    // Read more than the six shown so blocked hosts cannot empty the board
+    // when the newest listings belong to them.
+    () => (boardRoom ? openTeamUpLobbies(messages, boardRoom.id, now, 30) : []),
     [boardRoom, messages, now],
+  );
+  const visibleLobbies = useMemo(
+    () => filterLobbiesByBlocked(lobbies, moderation).slice(0, 6),
+    [lobbies, moderation],
   );
   const myListings = useMemo(
     () => (boardRoom ? ownedTeamUpListings(messages, boardRoom.id, identity.id) : []),
@@ -126,6 +150,82 @@ export function RaidHubScreen() {
         .slice(0, 6),
     [rooms],
   );
+
+  useEffect(() => {
+    let active = true;
+    void readModeration().then((state) => {
+      if (active) setModeration(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const reportLobby = async (lobby: TeamUpLobby) => {
+    const report = createReport({
+      kind: 'lobby',
+      roomName: 'Team Up board',
+      roomCode: lobby.roomCode,
+      authorName: lobby.card.hostName ?? '',
+      trainerCode: lobby.card.trainerCode ?? '',
+      excerpt: `${lobby.card.bossName} · ${raidMembers(lobby.card).length}/${lobby.card.slots} slots`,
+      detail: 'Reported from the Team Up board.',
+    });
+    const next = addReport(moderation, report);
+    setModeration(next);
+    await writeModeration(next);
+    const copied = await copyText(reportText(report));
+    showNotice(
+      copied
+        ? tr(
+            'Report copied. Send it to support@trainercompanion.app. It is also saved on this device.',
+            '通報をコピーしました。support@trainercompanion.app へ送ってください。この端末にも保存されます。',
+          )
+        : tr(
+            'Report saved on this device. Email it to support@trainercompanion.app.',
+            '通報をこの端末に保存しました。support@trainercompanion.app へメールしてください。',
+          ),
+      copied ? 'success' : 'warning',
+    );
+  };
+
+  const blockLobbyHost = async (lobby: TeamUpLobby) => {
+    const code = normalizeCode(lobby.card.trainerCode ?? '');
+    const handle = normalizeHandle(lobby.card.hostName ?? '');
+    const displayName = (lobby.card.hostName ?? '').trim() || handle;
+    const useCode = code.length === 12;
+    if (!useCode && !handle) {
+      showNotice(
+        tr('This listing has no host name or trainer code to block.', 'この掲載にはブロックできるホスト名もトレーナーコードもありません。'),
+        'warning',
+      );
+      return;
+    }
+    const ok = await confirmAction(
+      tr('Block this host?', 'このホストをブロック？'),
+      useCode
+        ? tr(
+            'Their listings and raid cards will be hidden on this device. The listing stays on the public relay, and other devices still show it.',
+            'このホストの掲載とレイドカードはこの端末で非表示になります。掲載は公開リレーに残り、他の端末では表示されます。',
+          )
+        : tr(
+            `This listing has no trainer code, so the host name “${displayName}” is blocked. Other hosts with that name are hidden too. The listing stays on the relay.`,
+            `この掲載にはトレーナーコードがないため、ホスト名「${displayName}」をブロックします。同じ名前の他のホストも非表示になります。掲載はリレーに残ります。`,
+          ),
+      tr('Block host', 'ホストをブロック'),
+    );
+    if (!ok) return;
+    const next = useCode ? blockCode(moderation, code) : blockHandle(moderation, handle);
+    setModeration(next);
+    await writeModeration(next);
+    showNotice(
+      tr(
+        'Host hidden on this device. Their listing stays on the relay; manage blocks in Chat → Safety.',
+        'この端末でホストを非表示にしました。掲載はリレーに残ります。チャット → 安全 で管理できます。',
+      ),
+      'success',
+    );
+  };
 
   const ensureBoard = async (): Promise<ChatRoom | null> => {
     if (boardRoom) return boardRoom;
@@ -173,8 +273,8 @@ export function RaidHubScreen() {
       relayReady
         ? ''
         : relayConfigured
-          ? tr('Sign in under More to use the project relay; until then the code stays on this device.', 'Moreでサインインするとプロジェクトリレーを使えます。それまではこの端末内だけです。')
-          : tr('This build has no relay: the code stays on this device.', 'このビルドはリレー未設定のため、コードはこの端末内だけです。'),
+          ? tr('The relay is configured but not connected; until it does, the code stays on this device. Check More → Cross-device relay.', 'リレーは設定済みですが未接続です。接続まではコードはこの端末内だけです。More → 端末間リレーを確認してください。')
+          : tr('No relay is configured: set one up under More → Cross-device relay to reach another device.', 'リレー未設定です。別端末に届けるには More → 端末間リレーで設定してください。'),
     ].filter(Boolean).join('\n');
   };
 
@@ -344,6 +444,7 @@ export function RaidHubScreen() {
         (message) =>
           message.card?.kind === 'raid' &&
           message.deletedAt === null &&
+          !isMessageHidden(moderation, message, identity.id) &&
           rooms.some(
             (room) =>
               room.id === message.roomId &&
@@ -360,7 +461,7 @@ export function RaidHubScreen() {
       out.push(message);
     }
     return out.slice(0, 6);
-  }, [messages, rooms]);
+  }, [identity.id, messages, moderation, rooms]);
 
   if (available.length === 0) {
     return (
@@ -410,23 +511,39 @@ export function RaidHubScreen() {
       />
 
       {!relayReady ? (
-        <Callout
-          tone="warning"
-          title={
-            relayConfigured
-              ? tr('Sign in for cross-device rooms', '端末間ルームにはサインイン')
-              : tr('Local-only in this build', 'このビルドはローカルのみ')
-          }
-        >
-          {relayConfigured
-            ? tr(
-                'The project relay is configured but needs your optional account. Sign in under More, or prepare a lobby locally and copy the invite into any group chat.',
-                'プロジェクトリレーは設定済みですが、任意のアカウントが必要です。Moreでサインインするか、ローカルでロビーを準備して招待を任意のグループチャットへコピーしてください。',
-              )
-            : tr(
-                'Room codes work across devices only when the optional chat relay is configured. You can still prepare a lobby and copy the invite into any group chat.',
-                'ルームコードは任意のチャットリレー設定時のみ端末間で機能します。ロビーを準備して招待を任意のグループチャットへコピーすることはできます。',
-              )}
+        <>
+          <Callout
+            tone="warning"
+            title={
+              relayConfigured
+                ? tr('Relay configured, not connected', 'リレー設定済み・未接続')
+                : tr('Local-only until the relay is set up', 'リレー設定まではローカルのみ')
+            }
+          >
+            {relayConfigured
+              ? tr(
+                  'The project relay is configured but not connected. Check the URL and key under More → Cross-device relay, or prepare a lobby locally and copy the invite into any group chat.',
+                  'プロジェクトリレーは設定済みですが未接続です。More → 端末間リレーでURLとキーを確認するか、ローカルでロビーを準備して招待を任意のグループチャットへコピーしてください。',
+                )
+              : tr(
+                  'Room codes reach another device only when the optional relay is set up. Add your own free Supabase project in one screen; no account is needed. You can still prepare a lobby and copy the invite into any group chat.',
+                  'ルームコードが別端末に届くのは任意のリレー設定時だけです。無料のSupabaseプロジェクトを1画面で設定でき、アカウントは不要です。ロビーを準備して招待を任意のグループチャットへコピーすることもできます。',
+                )}
+          </Callout>
+          <Button
+            label={relayConfigured ? tr('Open relay settings', 'リレー設定を開く') : tr('Set up cross-device relay', '端末間リレーを設定')}
+            onPress={() => push({ name: 'relay', key: `relay:${Date.now()}` })}
+            variant="secondary"
+          />
+        </>
+      ) : null}
+
+      {relayConfigured ? (
+        <Callout tone="warning" title={tr(RELAY_PUBLIC_WARNING.title.en, RELAY_PUBLIC_WARNING.title.ja)}>
+          {tr(
+            RELAY_PUBLIC_WARNING.body.en,
+            RELAY_PUBLIC_WARNING.body.ja,
+          )}
         </Callout>
       ) : null}
 
@@ -529,8 +646,8 @@ export function RaidHubScreen() {
             />
             <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
               {tr(
-                'Opt in to publish this lobby to the shared board. Anyone on this relay can see the boss, host and room code. No queue or archive.',
-                'このロビーを共有ボードに掲載します。このリレーの誰でもボス・ホスト・ルームコードを見られます。キューや保管庫はありません。',
+                'Opt in to publish this lobby to the shared board. No queue or archive.',
+                'このロビーを共有ボードに掲載します。キューや保管庫はありません。',
               )}
             </Text>
             <Button
@@ -659,7 +776,7 @@ export function RaidHubScreen() {
             {tr('Raid rooms are normal chat rooms: they keep the card, party plan and conversation together.', 'レイドルームは通常のチャットルームです。カード・パーティ計画・会話をひとつに保ちます。')}
           </Text>
 
-          <SectionTitle action={<Text variant="caption" color={colors.faint}>{lobbies.length}</Text>}>
+          <SectionTitle action={<Text variant="caption" color={colors.faint}>{visibleLobbies.length}</Text>}>
             {tr('Team Up board', 'Team Upボード')}
           </SectionTitle>
           <Card>
@@ -668,22 +785,46 @@ export function RaidHubScreen() {
                 ? tr('Open lobbies shared on this relay. Join takes you to the host room and copies their code.', 'このリレーで共有されているロビー。参加するとホストのルームを開き、コードをコピーします。')
                 : tr('Local board only: the optional relay is not connected, so other devices cannot publish here yet.', 'ローカルボードのみ：任意のリレーが未接続のため、他の端末はまだ掲載できません。')}
             </Text>
-            {lobbies.length === 0 ? (
+            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+              {tr(
+                'Blocking a host hides their rows on this device only; it does not remove the listing.',
+                'ホストをブロックするとこの端末で行を隠すだけで、掲載は削除されません。',
+              )}
+            </Text>
+            {visibleLobbies.length === 0 ? (
               <Text variant="small" color={colors.muted}>
-                {tr('No open lobbies yet. Host one above with “List on Team Up board”.', 'まだロビーはありません。上でボード掲載をオンにしてホストしてください。')}
+                {lobbies.length > 0
+                  ? tr('All open lobbies are hidden by your blocks on this device.', '募集中のロビーはすべて、この端末のブロックで非表示です。')
+                  : tr('No open lobbies yet. Host one above with “List on Team Up board”.', 'まだロビーはありません。上でボード掲載をオンにしてホストしてください。')}
               </Text>
             ) : (
-              lobbies.map((lobby) => {
+              visibleLobbies.map((lobby) => {
                 const startsIn = Math.max(0, Math.floor((lobby.card.startsAt - now) / 60_000));
                 return (
-                  <View key={lobby.messageId} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <Text variant="small" style={{ fontWeight: '800' }} numberOfLines={1}>{lobby.card.bossName}</Text>
-                      <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }} numberOfLines={1}>
-                        {lobby.card.hostName || tr('Raid host', 'レイドホスト')} · {raidMembers(lobby.card).length}/{lobby.card.slots} · {startsIn === 0 ? tr('now', '今') : `${startsIn}m`}
-                      </Text>
+                  <View key={lobby.messageId} style={{ gap: 4, paddingVertical: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                      <View style={{ flex: 1, gap: 1 }}>
+                        <Text variant="small" style={{ fontWeight: '800' }} numberOfLines={1}>{lobby.card.bossName}</Text>
+                        <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }} numberOfLines={1}>
+                          {lobby.card.hostName || tr('Raid host', 'レイドホスト')} · {raidMembers(lobby.card).length}/{lobby.card.slots} · {startsIn === 0 ? tr('now', '今') : `${startsIn}m`}
+                        </Text>
+                      </View>
+                      <Chip label={tr('Join', '参加')} onPress={() => void joinWith(lobby.roomCode, lobby.card.trainerCode)} />
                     </View>
-                    <Chip label={tr('Join', '参加')} onPress={() => void joinWith(lobby.roomCode, lobby.card.trainerCode)} />
+                    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                      <Button
+                        label={tr('Report', '通報')}
+                        onPress={() => void reportLobby(lobby)}
+                        variant="ghost"
+                        style={{ flex: 1 }}
+                      />
+                      <Button
+                        label={tr('Block host', 'ホストをブロック')}
+                        onPress={() => void blockLobbyHost(lobby)}
+                        variant="secondary"
+                        style={{ flex: 1 }}
+                      />
+                    </View>
                   </View>
                 );
               })
@@ -788,8 +929,8 @@ export function RaidHubScreen() {
 
       <Callout tone="info" title={tr('No matchmaking queue', '自動マッチングなし')}>
         {tr(
-          'This is a private lobby, not a public queue. Share the code with people you trust; the optional relay is project-wide and not end-to-end encrypted.',
-          '公開キューではなくプライベートロビーです。信頼できる相手にコードを共有してください。任意のリレーはプロジェクト全体に公開され、エンドツーエンド暗号化ではありません。',
+          'This is a private lobby, not a public queue. Share the code with people you trust.',
+          '公開キューではなくプライベートロビーです。信頼できる相手にコードを共有してください。',
         )}
       </Callout>
     </Screen>

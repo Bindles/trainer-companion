@@ -73,6 +73,7 @@ export function cloudBackupAccess(input: {
   return 'ready';
 }
 
+
 export function backupPlatform(os: string): BackupPlatform {
   return os === 'ios' || os === 'android' || os === 'web' ? os : 'unknown';
 }
@@ -380,6 +381,9 @@ export function portableCloudSettings(settings: Settings): Settings {
     hunts: [],
     eventChecklistDone: [],
     meetups: [],
+    // Measurement is a per-device choice. A backup must never opt a new device
+    // in; the restore path keeps the choice already made on that device.
+    metricsOptIn: false,
   };
 }
 

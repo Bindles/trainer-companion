@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => {
         env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
       ),
       'process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''),
+      'process.env.EXPO_PUBLIC_COMMUNITY_RELAY_URL': JSON.stringify(env.EXPO_PUBLIC_COMMUNITY_RELAY_URL ?? ''),
+      'process.env.EXPO_PUBLIC_COMMUNITY_RELAY_KEY': JSON.stringify(env.EXPO_PUBLIC_COMMUNITY_RELAY_KEY ?? ''),
       'process.env.EXPO_PUBLIC_FREEBUFF_AUTH': JSON.stringify(freebuffAuth),
     },
     optimizeDeps: {

@@ -16,15 +16,47 @@ export interface Persisted {
   seeded: boolean;
 }
 
+/** Top-level records a web store may write independently. */
+export const PERSISTED_PARTS = [
+  'box',
+  'parties',
+  'scans',
+  'settings',
+  'entitlement',
+  'chat',
+  'seeded',
+] as const;
+
+export type PersistedPart = (typeof PERSISTED_PARTS)[number];
+
+/** Finer hint for a split store. It may still ignore this and write everything. */
+export interface WebStoreChange {
+  chat?: {
+    /** Messages written since the last save. Empty means only the rooms changed. */
+    messageIds?: readonly string[];
+    /** Messages trimmed by the 1,200 cap, whose records can be deleted. */
+    removedIds?: readonly string[];
+  };
+}
+
 /**
- * The repository keeps its state in memory and hands whole snapshots to this
+ * The repository keeps its state in memory and hands snapshots to this
  * adapter. Native has SQLite; web uses IndexedDB when available and falls back
  * to the original localStorage snapshot when it is not.
  */
 export interface WebStore {
   readonly kind: 'memory' | 'indexeddb';
   load(): Promise<Persisted | null>;
-  save(state: Persisted): Promise<void> | void;
+  /**
+   * Save `state`. `parts` names the top-level records that changed, so a store
+   * with split records can clone only those. It is a hint: a whole-snapshot
+   * store may ignore it and write everything. Omitted means every part.
+   */
+  save(
+    state: Persisted,
+    parts?: readonly PersistedPart[],
+    change?: WebStoreChange,
+  ): Promise<void> | void;
   close?(): void;
 }
 

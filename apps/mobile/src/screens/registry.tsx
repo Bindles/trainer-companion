@@ -26,6 +26,7 @@ export {
   CupsScreen,
 } from './group-collection';
 export {
+  EventScreen,
   BossListScreen,
   BossScreen,
   SavedPartiesScreen,
@@ -50,4 +51,6 @@ export {
   EventChecklistsScreen,
   FriendsScreen,
   MeetupsScreen,
+  RelayScreen,
+  MoveScreen,
 } from './group-rest';

@@ -308,4 +308,22 @@ describe('Meetups screen', () => {
       expect.objectContaining({ question: 'Coming to Sunday Safari?' }),
     );
   });
+
+  it('shows the shared public-relay warning when the relay is configured', async () => {
+    chatState.current = {
+      messages: [],
+      rooms: [],
+      selectRoom: vi.fn(),
+      createRoom: vi.fn(async () => null),
+      postToRoom: vi.fn(async () => null),
+      relayConfigured: true,
+    };
+    await render(<MeetupsScreen />);
+
+    expect(container?.textContent).toContain('Public relay');
+    expect(container?.textContent).toContain(
+      'Anyone with the relay URL and key can read chat rooms, Team Up listings and meetup polls.',
+    );
+    expect(container?.textContent).toContain('not end-to-end encrypted');
+  });
 });

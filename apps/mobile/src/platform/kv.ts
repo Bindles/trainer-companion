@@ -1,45 +1,50 @@
-import { File, Paths } from 'expo-file-system';
-
-/** Minimal async key-value contract; the web adapter uses localStorage. */
+/**
+ * Minimal async key-value contract for small local artefacts.
+ *
+ * The real adapters are platform files: `kv.native.ts` uses expo-file-system,
+ * and `kv.web.ts` uses localStorage. This base file is the safe fallback for
+ * tests and any environment without a platform-specific store, so a module
+ * that imports the contract never pulls React Native or Expo into a test.
+ */
 export interface KvStore {
   read(key: string): Promise<string | null>;
   write(key: string, value: string): Promise<void>;
   remove(key: string): Promise<void>;
 }
 
-const PREFIX = 'trainer-companion-';
+const memory = new Map<string, string>();
 
-function fileFor(key: string): File {
-  const safe = key.replace(/[^a-z0-9._-]/gi, '_');
-  return new File(Paths.document, `${PREFIX}${safe}.json`);
+function storage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
 }
 
-/**
- * Native storage for small OCR artefacts: cached screen profiles and a bounded
- * failure queue. Nothing here is uploaded, and deleting a key is explicit.
- */
 export const kv: KvStore = {
   async read(key) {
     try {
-      const file = fileFor(key);
-      return file.exists ? await file.text() : null;
+      return storage()?.getItem(key) ?? memory.get(key) ?? null;
     } catch {
-      return null;
+      return memory.get(key) ?? null;
     }
   },
   async write(key, value) {
     try {
-      await fileFor(key).write(value);
+      const store = storage();
+      if (store) store.setItem(key, value);
+      else memory.set(key, value);
     } catch {
-      // A full disk must not break scanning; the caller keeps its in-memory copy.
+      memory.set(key, value);
     }
   },
   async remove(key) {
     try {
-      const file = fileFor(key);
-      if (file.exists) file.delete();
+      storage()?.removeItem(key);
     } catch {
-      // Ignore missing/unreadable files.
+      // Ignore storage failures.
     }
+    memory.delete(key);
   },
 };

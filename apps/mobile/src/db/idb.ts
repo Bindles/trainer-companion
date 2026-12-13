@@ -1,11 +1,15 @@
+import type { ChatMessage, ChatRoom } from '../chat/types';
 import {
   clearPersisted,
   isPersistedShape,
   normalizePersisted,
+  PERSISTED_PARTS,
   readPersistedStrict,
   StorageWriteError,
   type Persisted,
+  type PersistedPart,
   type WebStore,
+  type WebStoreChange,
 } from './storage';
 
 const DB_NAME = 'trainer-companion';
@@ -13,6 +17,12 @@ const DB_VERSION = 1;
 const STATE_STORE = 'state';
 const CURRENT_KEY = 'current';
 const REVISION_KEY = 'revision';
+/** One record per top-level collection, so a save clones only what changed. */
+const PART_PREFIX = 'part:';
+const CHAT_KEY = PART_PREFIX + 'chat';
+const CHAT_ORDER_KEY = PART_PREFIX + 'chat-order';
+const CHAT_MESSAGE_PREFIX = PART_PREFIX + 'chat-message:';
+const TOP_LEVEL_PARTS = PERSISTED_PARTS.filter((part) => part !== 'chat');
 const BACKEND_KEY = 'trainer-companion:backend';
 const DIRTY_KEY = 'trainer-companion:idb-dirty';
 const FALLBACK_PREFIX = 'trainer-companion:idb-fallback:';
@@ -127,6 +137,126 @@ function parseRevision(value: unknown): RevisionInfo {
     }
   }
   return { revision: 0, at: 0 };
+}
+
+interface StoredSnapshot {
+  state: Persisted | null;
+  revision: number;
+  at: number;
+  /** Written by an older build as one `current` record. */
+  legacy: boolean;
+  /** Chat messages are separate records instead of one chat blob. */
+  chatChunked: boolean;
+}
+
+/**
+ * Read the revision and every part in one transaction. An older build wrote one
+ * `current` record; it is read only while no part exists, then migrated.
+ * Chat messages have their own records: the order is read first, then every
+ * message request is issued inside its success callback, so the readonly
+ * transaction stays active until the last message arrives.
+ */
+function readStoredSnapshot(objectStore: IDBObjectStore): Promise<StoredSnapshot> {
+  const revisionRequest = objectStore.get(REVISION_KEY);
+  const currentRequest = objectStore.get(CURRENT_KEY);
+  const partRequests = TOP_LEVEL_PARTS.map((part) => objectStore.get(PART_PREFIX + part));
+  const chatRequest = objectStore.get(CHAT_KEY);
+  const orderRequest = objectStore.get(CHAT_ORDER_KEY);
+
+  const chatPromise = new Promise<{ order: string[] | null; messages: ChatMessage[] }>(
+    (resolve, reject) => {
+      orderRequest.onsuccess = () => {
+        const value = orderRequest.result;
+        if (!Array.isArray(value)) {
+          resolve({ order: null, messages: [] });
+          return;
+        }
+        const order = value.map(String);
+        Promise.all(
+          order.map((id) => requestResult(objectStore.get(CHAT_MESSAGE_PREFIX + id))),
+        ).then(
+          (messages) => resolve({ order, messages: messages as ChatMessage[] }),
+          reject,
+        );
+      };
+      orderRequest.onerror = () =>
+        reject(orderRequest.error ?? new Error('IndexedDB chat order read failed'));
+    },
+  );
+
+  return Promise.all([
+    requestResult(revisionRequest),
+    requestResult(currentRequest),
+    ...partRequests.map((request) => requestResult(request)),
+    requestResult(chatRequest),
+    chatPromise,
+  ]).then((values) => {
+    const info = parseRevision(values[0]);
+    const current = values[1];
+    const partValues = values.slice(2, 2 + TOP_LEVEL_PARTS.length);
+    const chatValue = values[2 + TOP_LEVEL_PARTS.length] as
+      | { rooms?: unknown; messages?: unknown }
+      | undefined;
+    const chatParts = values[3 + TOP_LEVEL_PARTS.length] as {
+      order: string[] | null;
+      messages: ChatMessage[];
+    };
+    const present = partValues.filter((value) => value !== undefined && value !== null).length;
+
+    if (present > 0) {
+      // A partial set would silently lose a collection. Refuse it instead.
+      if (present !== TOP_LEVEL_PARTS.length || !chatValue || !Array.isArray(chatValue.rooms)) {
+        throw new Error('The local database snapshot is incomplete.');
+      }
+      const rooms = chatValue.rooms as ChatRoom[];
+      let messages: ChatMessage[];
+      let chatChunked: boolean;
+      // The first split format kept one chat record with its messages. Accept it
+      // and let the next chat save convert it.
+      if (Array.isArray(chatValue.messages)) {
+        messages = chatValue.messages as ChatMessage[];
+        if (messages.some((message) => !message || typeof message.id !== 'string')) {
+          throw new Error('The local database snapshot is unreadable.');
+        }
+        chatChunked = false;
+      } else {
+        // A hole in the order would render an undefined message. Treat it as an
+        // incomplete snapshot so the recovery path runs instead.
+        if (
+          chatParts.order === null ||
+          chatParts.order.length !== chatParts.messages.length ||
+          chatParts.messages.some(
+            (message, index) => !message || message.id !== chatParts.order![index],
+          )
+        ) {
+          throw new Error('The local database snapshot is incomplete.');
+        }
+        messages = chatParts.messages;
+        chatChunked = true;
+      }
+      const state = {
+        ...Object.fromEntries(TOP_LEVEL_PARTS.map((part, index) => [part, partValues[index]])),
+        chat: { rooms, messages },
+      } as unknown as Persisted;
+      if (!isPersistedShape(state)) {
+        throw new Error('The local database snapshot is unreadable.');
+      }
+      return { state, revision: info.revision, at: info.at, legacy: false, chatChunked };
+    }
+    if (current !== undefined && current !== null) {
+      if (!isPersistedShape(current)) {
+        throw new Error('The local database snapshot is unreadable.');
+      }
+      return {
+        state: current as Persisted,
+        revision: info.revision,
+        at: info.at,
+        legacy: true,
+        chatChunked: false,
+      };
+    }
+    return { state: null, revision: info.revision, at: info.at, legacy: false, chatChunked: false };
+  });
 }
 
 function readFallbackMeta(): { revision: number; writerId: string; nonce: string } | null {
@@ -302,7 +432,7 @@ function clearFallbackRecord(record: FallbackRecord): void {
  * common save path does not JSON.stringify the whole collection on the main
  * thread. Every save is a compare-and-swap on a revision record: a tab whose
  * base revision was replaced by another tab aborts instead of writing its
- * stale whole snapshot.
+ * stale state.
  *
  * Each tab's failed write gets its own fallback record. Two tabs can fail
  * independently without overwriting each other; the next load migrates the
@@ -326,42 +456,43 @@ export async function createIndexedDbStore(
 
   const writerId = tabWriterId();
   let baseRevision = 0;
+  /** True once every part record exists, so a subset write cannot orphan state. */
+  let partsReady = false;
+  /** True once chat messages are stored as one record per message. */
+  let chatReady = false;
+  /** Message ids currently stored, so an evicted message record can be removed. */
+  let knownMessageIds: string[] = [];
 
   const reportConflict = () => {
     const count = readFallbackRecords().length + (readLegacyFallback() ? 1 : 0);
     if (count > 0) options.onFallbackConflict?.(count);
   };
 
-  const read = async (): Promise<{ state: Persisted | null; revision: number; at: number }> => {
+  const read = async (): Promise<StoredSnapshot> => {
     const transaction = db.transaction(STATE_STORE, 'readonly');
     const done = transactionDone(transaction);
-    const objectStore = transaction.objectStore(STATE_STORE);
-    const stateRequest = objectStore.get(CURRENT_KEY);
-    const revisionRequest = objectStore.get(REVISION_KEY);
-    const [state, revision] = await Promise.all([requestResult(stateRequest), requestResult(revisionRequest)]);
+    const stored = await readStoredSnapshot(transaction.objectStore(STATE_STORE));
     await done;
-    const info = parseRevision(revision);
-    if (state !== undefined && state !== null && !isPersistedShape(state)) {
-      throw new Error('The local database snapshot is unreadable.');
-    }
-    return {
-      state: (state as Persisted | undefined) ?? null,
-      revision: info.revision,
-      at: info.at,
-    };
+    return stored;
   };
 
   /**
-   * Read the revision and write the state + next revision in one transaction.
-   * The get's onsuccess callback issues both puts synchronously, so the
-   * transaction stays active; awaiting the promise would let it auto-commit.
+   * Read the revision and write the changed parts + next revision in one
+   * transaction. The get's onsuccess callback issues every put synchronously,
+   * so the transaction stays active; awaiting the promise would auto-commit.
    */
-  const write = async (state: Persisted, expectedRevision: number): Promise<number> => {
+  const write = async (
+    state: Persisted,
+    expectedRevision: number,
+    parts: readonly PersistedPart[] = PERSISTED_PARTS,
+    change?: WebStoreChange,
+  ): Promise<{ revision: number; messageIds: string[] | null }> => {
     const transaction = db.transaction(STATE_STORE, 'readwrite');
     const done = transactionDone(transaction);
     const objectStore = transaction.objectStore(STATE_STORE);
     let stale = false;
     let failure: unknown = null;
+    let messageIds: string[] | null = null;
 
     const revisionRequest = objectStore.get(REVISION_KEY);
     revisionRequest.onsuccess = () => {
@@ -376,7 +507,40 @@ export async function createIndexedDbStore(
         return;
       }
       try {
-        objectStore.put(state, CURRENT_KEY);
+        // A chat save clones only the records it changed; the box, scans and the
+        // rest keep their stored copies. All parts still commit with the
+        // revision in one transaction, so a reader never sees a half save.
+        for (const part of parts) {
+          if (part !== 'chat') objectStore.put(state[part], PART_PREFIX + part);
+        }
+        if (parts.includes('chat')) {
+          const order = state.chat.messages.map((message) => message.id);
+          messageIds = order;
+          objectStore.put({ rooms: state.chat.rooms }, CHAT_KEY);
+          objectStore.put(order, CHAT_ORDER_KEY);
+          if (!chatReady || !change?.chat) {
+            // A full chat write after a load, a migration or a whole-state save.
+            for (const message of state.chat.messages) {
+              objectStore.put(message, CHAT_MESSAGE_PREFIX + message.id);
+            }
+            // A full write is rare, so one cleanup set is acceptable here.
+            const keep = new Set(order);
+            for (const id of knownMessageIds) {
+              if (!keep.has(id)) objectStore.delete(CHAT_MESSAGE_PREFIX + id);
+            }
+          } else {
+            for (const id of change.chat.messageIds ?? []) {
+              const message = state.chat.messages.find((entry) => entry.id === id);
+              if (message) objectStore.put(message, CHAT_MESSAGE_PREFIX + id);
+            }
+            // The repository names the messages that the cap dropped, so the
+            // hot path never builds a 1,200-entry set or scans every id.
+            for (const id of change.chat.removedIds ?? []) {
+              objectStore.delete(CHAT_MESSAGE_PREFIX + id);
+            }
+          }
+        }
+        if (parts.length === PERSISTED_PARTS.length) objectStore.delete(CURRENT_KEY);
         objectStore.put({ revision: current.revision + 1, at: Date.now() }, REVISION_KEY);
       } catch (error) {
         failure = error;
@@ -397,7 +561,7 @@ export async function createIndexedDbStore(
       if (stale) throw new StaleWriteError();
       throw failure ?? error;
     }
-    return expectedRevision + 1;
+    return { revision: expectedRevision + 1, messageIds };
   };
 
   let tail: Promise<void> = Promise.resolve();
@@ -409,7 +573,7 @@ export async function createIndexedDbStore(
       const legacy = records.length === 0 ? readLegacyFallback() : null;
       const candidates = legacy ? [...records, legacy] : records;
 
-      let current: { state: Persisted | null; revision: number; at: number };
+      let current: StoredSnapshot;
       try {
         current = await read();
       } catch (error) {
@@ -419,12 +583,38 @@ export async function createIndexedDbStore(
         // failure so the app can offer Retry and an export of the fallback.
         throw new Error('Local database could not be read. Retry, or export recovery data.', { cause: error });
       }
+      // Compare a fallback with the revision that was stored before migration.
+      // A failed save at N+1 must still win over the migrated N+1 record, or the
+      // trainer's last edit is stranded as a tie.
+      const storedRevision = current.revision;
       baseRevision = current.revision;
+      if (current.legacy && current.state) {
+        try {
+          const next = await write(current.state, current.revision, PERSISTED_PARTS);
+          baseRevision = next.revision;
+          knownMessageIds = next.messageIds ?? [];
+          partsReady = true;
+          chatReady = true;
+        } catch {
+          // Keep the legacy record. A later full save can migrate it instead.
+        }
+      } else {
+        partsReady = current.state !== null;
+        chatReady = current.chatChunked;
+        knownMessageIds = current.state ? current.state.chat.messages.map((message) => message.id) : [];
+      }
 
       let fallback = newestFallback(candidates.filter((record) => !record.stale));
-      if (fallback && isNewer(fallback, current)) {
+      if (
+        fallback &&
+        isNewer(fallback, { state: current.state, revision: storedRevision, at: current.at })
+      ) {
         try {
-          baseRevision = await write(fallback.state, current.revision);
+          const next = await write(fallback.state, baseRevision);
+          baseRevision = next.revision;
+          knownMessageIds = next.messageIds ?? [];
+          partsReady = true;
+          chatReady = true;
           clearFallbackRecord(fallback);
         } catch (error) {
           throw new StorageWriteError(
@@ -446,7 +636,11 @@ export async function createIndexedDbStore(
       fallback = newestFallback(candidates);
       if (fallback) {
         try {
-          baseRevision = await write(fallback.state, current.revision);
+          const next = await write(fallback.state, baseRevision);
+          baseRevision = next.revision;
+          knownMessageIds = next.messageIds ?? [];
+          partsReady = true;
+          chatReady = true;
           clearFallbackRecord(fallback);
         } catch (error) {
           throw new StorageWriteError(
@@ -461,7 +655,11 @@ export async function createIndexedDbStore(
       const legacyState = readPersistedStrict();
       if (!legacyState) return null;
       try {
-        baseRevision = await write(legacyState, current.revision);
+        const next = await write(legacyState, baseRevision);
+        baseRevision = next.revision;
+        knownMessageIds = next.messageIds ?? [];
+        partsReady = true;
+        chatReady = true;
         clearLegacySnapshot();
       } catch {
         // Keep the legacy snapshot in place; the repository can still run and
@@ -469,11 +667,19 @@ export async function createIndexedDbStore(
       }
       return legacyState;
     },
-    save(state) {
+    save(state, parts = PERSISTED_PARTS, change?: WebStoreChange) {
+      // Before the first full write or load, a subset would leave an incomplete
+      // snapshot. Write everything in that case.
+      const writing = partsReady ? parts : PERSISTED_PARTS;
       const run = tail.then(async () => {
         try {
-          const next = await write(state, baseRevision);
-          baseRevision = next;
+          const next = await write(state, baseRevision, writing, change);
+          baseRevision = next.revision;
+          if (next.messageIds !== null) {
+            knownMessageIds = next.messageIds;
+            chatReady = true;
+          }
+          partsReady = true;
         } catch (error) {
           // A stale snapshot must never be written over the newer revision.
           // It must not become a dirty fallback either: on the next load that
@@ -523,18 +729,11 @@ export async function readRecoverableState(): Promise<Persisted | null> {
       try {
         const transaction = database.transaction(STATE_STORE, 'readonly');
         const done = transactionDone(transaction);
-        const objectStore = transaction.objectStore(STATE_STORE);
-        const currentRequest = objectStore.get(CURRENT_KEY);
-        const revisionRequest = objectStore.get(REVISION_KEY);
-        const [current, revision] = await Promise.all([
-          requestResult(currentRequest),
-          requestResult(revisionRequest),
-        ]);
+        const stored = await readStoredSnapshot(transaction.objectStore(STATE_STORE));
         await done;
-        const state = isPersistedShape(current) ? normalizePersisted(current) : null;
-        const info = parseRevision(revision);
+        const state = stored.state ? normalizePersisted(stored.state) : null;
         const fallback = newestFallback(readFallbackRecords().filter((record) => !record.stale));
-        if (fallback && isNewer(fallback, { state, revision: info.revision, at: info.at })) {
+        if (fallback && isNewer(fallback, { state, revision: stored.revision, at: stored.at })) {
           return normalizePersisted(fallback.state);
         }
         if (state) return state;

@@ -11,7 +11,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { accountHandle } from '../auth/helpers';
 import { useApp } from '../store';
 import { latestRoomTimestamp, raidMembers, roomKindInfo, type ChatCard, type ChatIdentity, type ChatMessage, type ChatRoom, type ChatRoomKind, type ChatRelayStatus, type RaidStatus } from './types';
-import { cloudRelayConfigured, createLiveRelay, type LiveEvent, type LivePeer, type LiveRelay } from './live';
+import { createLiveRelay, type LiveEvent, type LivePeer, type LiveRelay } from './live';
+import { useRelay } from './RelayProvider';
 import {
   createCodeRoom,
   createUniqueRoomCode,
@@ -33,6 +34,8 @@ import {
   unreadCounts,
 } from './flows';
 import { TEAM_UP_CODE } from '../teamUp';
+import { takeRelayQuota, type RelayQuotaKind } from './relay-quota';
+import { relayQuotaBlockedCopy } from './relay-copy';
 
 interface SendMessageInput {
   body: string;
@@ -58,7 +61,7 @@ interface ChatContextValue {
   status: ChatRelayStatus;
   /** The optional project relay is configured in this build. */
   relayConfigured: boolean;
-  /** The lazy auth client is loaded, so the project relay can actually connect. */
+  /** The lazy relay client is loaded, so the project relay can actually connect. */
   relayReady: boolean;
   peers: LivePeer[];
   typingNames: string[];
@@ -70,7 +73,11 @@ interface ChatContextValue {
   updateRoom: (room: ChatRoom, patch: Partial<ChatRoom>) => Promise<void>;
   sendMessage: (input: SendMessageInput) => Promise<ChatMessage | null>;
   /** Post without changing the open room (used by the public Team Up board). */
-  postToRoom: (room: ChatRoom, input: SendMessageInput) => Promise<ChatMessage | null>;
+  postToRoom: (
+    room: ChatRoom,
+    input: SendMessageInput,
+    options?: { quota?: boolean },
+  ) => Promise<ChatMessage | null>;
   openRoomByCode: (
     code: string,
     options?: { select?: boolean; name?: string; topic?: string; kind?: ChatRoomKind },
@@ -96,11 +103,15 @@ function newMessageId(): string {
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
-  const { chat, settings, setSetting, saveChatRoom, saveChatMessage } = useApp();
-  const { profile, client: supabaseClient } = useAuth();
-  // A configured project is not usable until the lazy auth client is present.
-  // Signed-out Chat stays local instead of advertising a relay it cannot join.
-  const relayReady = cloudRelayConfigured && supabaseClient !== null;
+  const { chat, settings, setSetting, saveChatRoom, saveChatMessage, showNotice, tr } = useApp();
+  const { profile } = useAuth();
+  const relaySetup = useRelay();
+  // The relay has its own public-key client, so rooms work signed out. Until
+  // that lazy client is present Chat stays local instead of advertising a
+  // relay it cannot join.
+  const relayConfigured = relaySetup.configured;
+  const relayReady = relayConfigured && relaySetup.client !== null;
+  const communityRelay = relaySetup.config?.source === 'community';
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [status, setStatus] = useState<ChatRelayStatus>('off');
   const [peers, setPeers] = useState<LivePeer[]>([]);
@@ -205,8 +216,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           authorAccent: room.accent,
           body: relayReady
             ? `${identity.name} opened room ${normalized}. Asking peers on this relay for the saved thread.`
-            : cloudRelayConfigured
-              ? `${identity.name} opened room ${normalized}. The room starts on this device because the project relay needs an account.`
+            : relayConfigured
+              ? `${identity.name} opened room ${normalized}. The room starts on this device while the project relay connects.`
               : `${identity.name} opened room ${normalized}. No relay is configured, so this room stays on this device.`,
           createdAt: room.createdAt,
           editedAt: null,
@@ -393,7 +404,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       onEvent: (event) => handleLiveEvent.current(event),
       onPeers: setPeers,
       onStatus: setStatus,
-    }, supabaseClient);
+    }, relaySetup.client);
     relayRef.current = relay;
     return () => {
       relay.close();
@@ -401,9 +412,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     };
     // The author ID is the stable ownership key. Name/accent updates are sent
     // through updateIdentity so typing a profile name does not tear down the
-    // relay and interrupt an in-flight code handshake. `supabaseClient` is
-    // null until the lazy auth chunk loads; the local relay covers that gap.
-  }, [identity.id, supabaseClient]);
+    // relay and interrupt an in-flight code handshake. `relay.client` is null
+    // until the relay setup has loaded; the local relay covers that gap.
+  }, [identity.id, relaySetup.client]);
 
   useEffect(() => {
     relayRef.current?.updateIdentity(identity);
@@ -415,15 +426,29 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // A reconnect should re-request the room snapshot; the first handshake may
-    // have been sent while the channel was still connecting.
-    if (status !== 'cloud' || !activeRoomId) return;
-    const room = chatRef.current.rooms.find((entry) => entry.id === activeRoomId);
-    if (!room) return;
-    relayRef.current?.send({
-      type: 'code-hello',
-      code: normalizeRoomCode(room.inviteCode),
-      requesterId: identity.id,
-    });
+    // have been sent while the channel was still connecting. The Team Up board
+    // is opened with `select: false`, so it is not the active room but still
+    // needs the same handshake after the relay connects.
+    if (status !== 'cloud') return;
+    const active = activeRoomId
+      ? chatRef.current.rooms.find((entry) => entry.id === activeRoomId) ?? null
+      : null;
+    const board =
+      chatRef.current.rooms.find(
+        (entry) => normalizeRoomCode(entry.inviteCode) === TEAM_UP_CODE,
+      ) ?? null;
+    const handshake = new Map<string, ChatRoom>();
+    if (active) handshake.set(active.id, active);
+    if (board) handshake.set(board.id, board);
+    for (const room of handshake.values()) {
+      relayRef.current?.send({
+        type: 'code-hello',
+        code: normalizeRoomCode(room.inviteCode),
+        requesterId: identity.id,
+      });
+    }
+    if (!active) return;
+    const room = active;
     // Re-assert lobby state: a join or ready tap made while the relay was down
     // is otherwise lost, and the host would never list this trainer.
     const latestRaid = chatRef.current.messages
@@ -454,10 +479,38 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
   }, [activeRoomId, identity.id, identity.name, status]);
 
+  const takeCommunityQuota = useCallback(
+    async (kind: RelayQuotaKind): Promise<boolean> => {
+      if (!communityRelay) return true;
+      const result = await takeRelayQuota(kind);
+      if (result.ok) return true;
+      const reset = new Date(result.resetsAt).toLocaleTimeString();
+      const copy = relayQuotaBlockedCopy(kind, result.limit, reset);
+      showNotice(
+        tr(
+          copy.en,
+          copy.ja,
+        ),
+        'warning',
+      );
+      return false;
+    },
+    [communityRelay, showNotice, tr],
+  );
+
   const postToRoom = useCallback(
-    async (room: ChatRoom, input: SendMessageInput): Promise<ChatMessage | null> => {
+    async (
+      room: ChatRoom,
+      input: SendMessageInput,
+      options?: { quota?: boolean },
+    ): Promise<ChatMessage | null> => {
       const body = input.body.trim();
       if (!body && !input.card) return null;
+      const quotaKind: RelayQuotaKind =
+        room.inviteCode.toUpperCase() === TEAM_UP_CODE && input.card?.kind === 'raid'
+          ? 'listing'
+          : 'message';
+      if (options?.quota !== false && !(await takeCommunityQuota(quotaKind))) return null;
       const createdAt = Date.now();
       const message: ChatMessage = {
         id: newMessageId(),
@@ -476,15 +529,31 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         pinned: false,
         kind: 'text',
       };
-      await saveChatMessage(message);
+      // Local state updates immediately. The two saves share the
+      // chat window in the background, so the relay is not delayed by storage.
+      // A rejected save is reported once; it must not become an unhandled
+      // rejection or show the same warning twice.
+      let saveFailureReported = false;
+      const reportSaveFailure = () => {
+        if (saveFailureReported) return;
+        saveFailureReported = true;
+        showNotice(
+          tr(
+            'The message was sent, but some chat data could not be saved on this device.',
+            'メッセージは送信されましたが、一部のチャットデータをこの端末に保存できませんでした。',
+          ),
+          'warning',
+        );
+      };
+      void saveChatMessage(message).catch(reportSaveFailure);
       const nextRoom = { ...room, updatedAt: createdAt, lastReadAt: createdAt };
-      await saveChatRoom(nextRoom);
+      void saveChatRoom(nextRoom).catch(reportSaveFailure);
       // The relay copy strips the sender's read cursor and organization flags.
       // Receivers merge the room title/kind while keeping their own local state.
       relayRef.current?.send({ type: 'message', message, room: relayRoom(nextRoom) });
       return message;
     },
-    [identity, saveChatMessage, saveChatRoom],
+    [identity, saveChatMessage, saveChatRoom, showNotice, takeCommunityQuota, tr],
   );
 
   /** A host's status change becomes a fresh board snapshot for remote joiners. */
@@ -506,7 +575,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           (entry.card.roomCode ?? '').toUpperCase() === roomCode,
       );
       if (!listed) return;
-      await postToRoom(board, { body: '', card: message.card });
+      // This is an automatic status refresh, not a new listing. It must not
+      // spend the host's daily listing allowance.
+      await postToRoom(board, { body: '', card: message.card }, { quota: false });
     },
     [identity.id, postToRoom],
   );
@@ -525,6 +596,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     async (input: CreateRoomInput): Promise<ChatRoom | null> => {
       const name = input.name.trim();
       if (!name) return null;
+      if (!(await takeCommunityQuota('room'))) return null;
       const now = Date.now();
       const inviteCode = createUniqueRoomCode(chatRef.current.rooms, now);
       const room: ChatRoom = {
@@ -551,9 +623,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         authorAccent: room.accent,
         body: relayReady
           ? `${identity.name} opened ${room.name}. Code ${room.inviteCode} joins this room from another device on the same relay.`
-          : cloudRelayConfigured
-            ? `${identity.name} opened ${room.name}. Code ${room.inviteCode} reopens it on this device; the project relay needs an account to reach another device.`
-            : `${identity.name} opened ${room.name}. Code ${room.inviteCode} reopens it on this device; no relay is configured.`,
+            : relayConfigured
+              ? `${identity.name} opened ${room.name}. Code ${room.inviteCode} reopens it here; cross-device rooms wait for the project relay to connect.`
+              : `${identity.name} opened ${room.name}. Code ${room.inviteCode} reopens it on this device; no relay is configured.`,
         createdAt: now,
         editedAt: null,
         deletedAt: null,
@@ -598,27 +670,29 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }
       return room;
     },
-    [identity, saveChatMessage, saveChatRoom],
+    [identity, saveChatMessage, saveChatRoom, takeCommunityQuota],
   );
 
   const updateRoom = useCallback(
     async (room: ChatRoom, patch: Partial<ChatRoom>) => {
+      if (!(await takeCommunityQuota('message'))) return;
       const next = { ...room, ...patch, updatedAt: Date.now() };
       await saveChatRoom(next);
       // Room title/topic changes (a meetup edit) should not stay on one device.
       // relayRoom strips local read/pin/mute state before it leaves.
       relayRef.current?.send({ type: 'room', room: relayRoom(next) });
     },
-    [saveChatRoom],
+    [saveChatRoom, takeCommunityQuota],
   );
 
   const updateMessage = useCallback(
     async (message: ChatMessage, patch: Partial<ChatMessage>) => {
+      if (!(await takeCommunityQuota('message'))) return;
       const next = { ...message, ...patch };
       await saveChatMessage(next);
       relayRef.current?.send({ type: 'message', message: next });
     },
-    [saveChatMessage],
+    [saveChatMessage, takeCommunityQuota],
   );
 
   const editMessage = useCallback(
@@ -662,6 +736,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const react = useCallback(
     async (message: ChatMessage, emoji: string) => {
+      if (!(await takeCommunityQuota('message'))) return;
       const next = mergeLiveReaction(message, emoji, identity.id);
       await saveChatMessage(next);
       relayRef.current?.send({
@@ -672,12 +747,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         userId: identity.id,
       });
     },
-    [identity.id, saveChatMessage],
+    [identity.id, saveChatMessage, takeCommunityQuota],
   );
 
   const votePoll = useCallback(
     async (message: ChatMessage, optionId: string) => {
       if (message.card?.kind !== 'poll') return;
+      if (!(await takeCommunityQuota('message'))) return;
       const next = mergeLivePollVote(message, optionId, identity.id);
       if (!next) return;
       await saveChatMessage(next);
@@ -704,12 +780,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [identity.id, saveChatMessage, setSetting, settings.meetups],
+    [identity.id, saveChatMessage, setSetting, settings.meetups, takeCommunityQuota],
   );
 
   const joinRaid = useCallback(
     async (message: ChatMessage) => {
       if (message.card?.kind !== 'raid') return;
+      if (!(await takeCommunityQuota('message'))) return;
       const next = mergeLiveRaidJoin(message, identity.id, identity.name);
       if (!next || next.card === message.card) return;
       await saveChatMessage(next);
@@ -724,12 +801,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       });
       await refreshTeamUpListing(next);
     },
-    [identity.id, identity.name, refreshTeamUpListing, saveChatMessage],
+    [identity.id, identity.name, refreshTeamUpListing, saveChatMessage, takeCommunityQuota],
   );
 
   const setRaidReady = useCallback(
     async (message: ChatMessage) => {
       if (message.card?.kind !== 'raid') return;
+      if (!(await takeCommunityQuota('message'))) return;
       const next = mergeLiveRaidReady(message, identity.id);
       if (!next || next.card === message.card) return;
       await saveChatMessage(next);
@@ -746,12 +824,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       });
       await refreshTeamUpListing(next);
     },
-    [identity.id, refreshTeamUpListing, saveChatMessage],
+    [identity.id, refreshTeamUpListing, saveChatMessage, takeCommunityQuota],
   );
 
   const setRaidStatus = useCallback(
     async (message: ChatMessage, status: RaidStatus) => {
       if (message.card?.kind !== 'raid') return;
+      if (!(await takeCommunityQuota('message'))) return;
       const next = mergeLiveRaidStatus(message, status);
       if (!next) return;
       await saveChatMessage(next);
@@ -763,7 +842,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       });
       await refreshTeamUpListing(next);
     },
-    [refreshTeamUpListing, saveChatMessage],
+    [refreshTeamUpListing, saveChatMessage, takeCommunityQuota],
   );
 
   const setTradeStatus = useCallback(
@@ -807,7 +886,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     activeRoom,
     activeRoomId,
     status,
-    relayConfigured: cloudRelayConfigured,
+    relayConfigured,
     relayReady,
     peers,
     typingNames,

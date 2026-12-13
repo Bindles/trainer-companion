@@ -19,7 +19,8 @@ import {
   type PvpRank,
   type TriageResult,
 } from '@pt/engine';
-import { SCREEN_PROFILES, type ScanResult, type ScreenProfile } from '@pt/scanner';
+import { SCREEN_PROFILES } from '@pt/scanner/profiles';
+import type { ScanResult, ScreenProfile } from '@pt/scanner';
 import { createRepository, readRecoverableState } from './db';
 import { buildRecoveryText } from './db/recovery';
 import { readRawPersisted, type Persisted } from './db/storage';
@@ -33,10 +34,15 @@ import type {
   SavedParty,
   ScanRecord,
 } from './db/types';
+import { clearStoredRelayEndpoint } from './chat/relay-store';
+import { clearRelayQuota } from './chat/relay-quota';
 import { seedChat } from './chat/seed';
 import type { ChatMessage, ChatRoom, ChatState } from './chat/types';
 import { newId } from './ids';
 import { defaultSettings, mergeSettings, type Language, type Settings } from './settings';
+import { removeMetrics, setMetricsOptIn, track } from './metrics';
+import { clearModerationStore } from './moderation';
+import { wipeLocalUserData } from './local-wipe';
 import { triageCacheKey } from './triage-cache';
 import { autoScanDedupeKey, parseAutoScanResult } from './auto/autoScan';
 import { consumeAutoCaptureResult, onAutoCaptureResult, setAutoCaptureNotifications } from './native/autoCapture';
@@ -44,7 +50,6 @@ import { consumeAutoScanNotification, onNotificationResponse } from './platform/
 import { loadProfiles, refreshProfiles as refreshOcrProfileSet, type ProfileRefresh } from './ocr/profiles';
 import { clearFailures } from './ocr/failures';
 import type { CloudBackupData } from './cloud/backup';
-import { restorePortableCloudBackup } from './cloud/restore';
 
 /** Build the three league ranks a naming format can infer from. */
 function namingRanks(form: Form, mon: Pick<OwnedPokemon, 'ivAtk' | 'ivDef' | 'ivSta'>) {
@@ -370,6 +375,21 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     if (repo) void repo.saveSettings(settings);
   }, [repo, settings]);
 
+  // Keep the metrics module's opt-in flag in step with the saved setting. Waits
+  // for the snapshot so the default false cannot disable a stored opt-in.
+  useEffect(() => {
+    if (loading) return;
+    void setMetricsOptIn(settings.metricsOptIn);
+  }, [loading, settings.metricsOptIn]);
+
+  const appOpenTracked = useRef(false);
+  useEffect(() => {
+    if (loading || appOpenTracked.current) return;
+    appOpenTracked.current = true;
+    // Create the opt-in row first, so the first enabled launch counts itself.
+    void setMetricsOptIn(settings.metricsOptIn).then(() => track('app_open'));
+  }, [loading, settings.metricsOptIn]);
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const flush = (event: PageTransitionEvent) => {
@@ -502,6 +522,7 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
       await repo.savePokemon(mon);
       setBox((prev) => [mon, ...prev]);
       await recordScan(result, platform, raw);
+      void track('scan_saved');
       return mon;
     },
     [forms, language, recordScan, repo, settings.naming],
@@ -629,6 +650,7 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
       if (repo) await repo.saveParty(party);
       if (staleWriteRef.current !== staleAt) return party;
       setParties((prev) => (existing ? prev.map((p) => (p.id === party.id ? party : p)) : [party, ...prev]));
+      void track('party_saved');
       return party;
     },
     [parties, repo],
@@ -636,19 +658,21 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
 
   const saveChatRoom = useCallback(
     async (room: ChatRoom) => {
-      if (repo) await repo.saveChatRoom(room);
+      // Show the room change immediately; persistence can run in the background.
       setChat((prev) => {
         const index = prev.rooms.findIndex((entry) => entry.id === room.id);
         const rooms = index >= 0 ? prev.rooms.map((entry) => (entry.id === room.id ? room : entry)) : [room, ...prev.rooms];
         return { ...prev, rooms };
       });
+      if (repo) await repo.saveChatRoom(room);
     },
     [repo],
   );
 
   const saveChatMessage = useCallback(
     async (message: ChatMessage) => {
-      if (repo) await repo.saveChatMessage(message);
+      // Show the message before the batched web save resolves. A send must not
+      // wait for the 120 ms chat window before it reaches the relay.
       setChat((prev) => {
         const index = prev.messages.findIndex((entry) => entry.id === message.id);
         const messages =
@@ -657,6 +681,7 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
             : [...prev.messages, message].slice(-1200);
         return { ...prev, messages };
       });
+      if (repo) await repo.saveChatMessage(message);
     },
     [repo],
   );
@@ -706,6 +731,7 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   const exportJson = useCallback(async () => {
     if (!repo) return '{}';
     const snapshot = await repo.exportSnapshot();
+    void track('export_json');
     return JSON.stringify({ format: 'trainer-companion-export', version: 1, exportedAt: Date.now(), ...snapshot }, null, 2);
   }, [repo]);
 
@@ -748,26 +774,33 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
       if (!Array.isArray(box) || !Array.isArray(parties)) {
         throw new Error(tr('That file is not a Trainer Companion export.', 'Trainer Companionのエクスポートではありません。'));
       }
+      // Measurement is a per-device choice. A move file or export must not
+      // opt this device in or out without the switch being touched.
+      const importedSettings = mergeSettings(parsed.settings);
+      importedSettings.metricsOptIn = settings.metricsOptIn;
       const snapshot = await repo.replaceSnapshot((current) => ({
         box,
         parties,
         scans: parsed.scans ?? [],
         // A box-only export must not wipe the local chat back to seed samples.
         chat: parsed.chat ?? current.chat,
-        settings: mergeSettings(parsed.settings),
+        settings: importedSettings,
         entitlement: parsed.entitlement ?? { plan: 'none', expiresAt: null, source: 'none' },
       }));
       applySnapshot(snapshot);
       triageCache.clear();
       showNotice(tr('Import complete.', 'インポートが完了しました。'), 'success');
     },
-    [applySnapshot, repo, showNotice, tr],
+    [applySnapshot, repo, settings.metricsOptIn, showNotice, tr],
   );
 
   const restoreCloudBackup = useCallback(
     async (data: CloudBackupData) => {
       if (!repo) throw new Error(tr('Local storage is not ready.', 'ローカルストレージの準備ができていません。'));
-      const snapshot = await restorePortableCloudBackup(repo, data);
+      // Cloud restore is rare. Keep its compression and format code out of the
+      // first-screen entry chunk.
+      const { restorePortableCloudBackup } = await import('./cloud/restore');
+      const snapshot = await restorePortableCloudBackup(repo, data, settings.metricsOptIn);
       applyPortable(snapshot);
       triageCache.clear();
       showNotice(
@@ -778,18 +811,20 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
         'success',
       );
     },
-    [applyPortable, repo, showNotice, tr],
+    [applyPortable, repo, settings.metricsOptIn, showNotice, tr],
   );
 
   const deleteAllUserData = useCallback(async () => {
     if (!repo) return;
-    await repo.deleteAllUserData();
-    // The OCR failure queue is local user data too: "delete everything" must
-    // not leave header crops behind.
-    await clearFailures();
-    // Settings live in user.db too; deleting everything must not silently reset
-    // the language or notification choices after the screen says they stay.
-    await repo.saveSettings(settings);
+    const resetSettings = await wipeLocalUserData({
+      deleteAllUserData: () => repo.deleteAllUserData(),
+      clearRelayEndpoint: clearStoredRelayEndpoint,
+      clearRelayQuota,
+      clearFailures,
+      clearMetrics: removeMetrics,
+      clearModeration: clearModerationStore,
+      language: settings.language,
+    });
     const emptyChat = seedChat(Date.now(), false);
     // Persist the welcome-only chat as well. Otherwise native sees zero rooms
     // on the next launch and restores the full sample conversation.
@@ -799,11 +834,14 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     setParties([]);
     setScans([]);
     setChat(emptyChat);
+    setSettings(resetSettings);
     setEntitlement({ plan: 'none', expiresAt: null, source: 'none' });
+    setPendingAutoScan(null);
     setStorageBytes(await repo.sizeBytes());
     triageCache.clear();
-    showNotice(tr('Local collection deleted. The catalogue is intact.', 'ローカルデータを削除しました。カタログは残っています。'), 'success');
-  }, [repo, saveChatMessage, saveChatRoom, settings, showNotice, tr]);
+    rankCache.clear();
+    showNotice(tr('Local data deleted. The catalogue is intact.', 'ローカルデータを削除しました。カタログは残っています。'), 'success');
+  }, [repo, saveChatMessage, saveChatRoom, settings.language, showNotice, tr]);
 
   const refreshStorage = useCallback(async () => {
     if (repo) setStorageBytes(await repo.sizeBytes());

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { messagePreview, type ChatCard, type ChatMessage, type RaidCard, type TradeCard } from '../../chat/types';
 import { codeShareMode, createPollCard, createRaidCard, createTradeCard } from '../../chat/flows';
+import { RELAY_PUBLIC_WARNING } from '../../chat/relay-copy';
 import type { SavedParty } from '../../db/types';
 import { chatPalette } from '../../chat/palette';
 import { chatStatusCopy, useChat } from '../../chat/ChatProvider';
@@ -18,6 +19,20 @@ import { useApp } from '../../store';
 import { copyText } from '../../platform/clipboard';
 import { makeFriendEntry, withFriendEntry } from '../../friends';
 import { confirmAction } from '../../platform/confirm';
+import {
+  addReport,
+  blockCode,
+  blockHandle,
+  createReport,
+  emptyModeration,
+  isMessageHidden,
+  normalizeCode,
+  normalizeHandle,
+  readModeration,
+  reportText,
+  writeModeration,
+  type ModerationState,
+} from '../../moderation';
 import { Button, Chip, Input, Text } from '../../components/ui';
 import { colors, radius, spacing } from '../../theme';
 import { ChatAvatar, ChatCardView, LivePill, MessageBubble, RoomGlyph } from './parts';
@@ -60,15 +75,20 @@ export function ChatRoomView() {
   const [choosing, setChoosing] = useState(false);
   const [draftCard, setDraftCard] = useState<ChatCard | null>(null);
   const [menu, setMenu] = useState(false);
+  const [moderation, setModeration] = useState<ModerationState>(emptyModeration);
   const scrollRef = useRef<FlatList<ChatMessage>>(null);
 
   const room = activeRoom;
   const roomMessages = useMemo(
     () =>
-      (room ? messages.filter((message) => message.roomId === room.id) : []).sort(
-        (a, b) => a.createdAt - b.createdAt,
-      ),
-    [messages, room],
+      (room
+        ? messages.filter(
+            (message) =>
+              message.roomId === room.id && !isMessageHidden(moderation, message, identity.id),
+          )
+        : []
+      ).sort((a, b) => a.createdAt - b.createdAt),
+    [identity.id, messages, moderation, room],
   );
   const displayedMessages = useMemo(() => [...roomMessages].reverse(), [roomMessages]);
   const messageById = useMemo(
@@ -96,6 +116,9 @@ export function ChatRoomView() {
   );
   const palette = useMemo(() => chatPalette(settings.chat.accent), [settings.chat.accent]);
   const shareMode = codeShareMode(relayReady, status);
+  const privacyLabel = relayConfigured
+    ? tr(`${RELAY_PUBLIC_WARNING.title.en} · not private`, `${RELAY_PUBLIC_WARNING.title.ja}・非公開ではありません`)
+    : null;
   const online = useMemo(() => {
     // Presence is relay-wide. Only show peers who told the relay they are in
     // this room, otherwise someone in a trade room looks like a raid member.
@@ -153,6 +176,16 @@ export function ChatRoomView() {
     },
     [room?.id, setSetting, settings.social, showNotice, tr],
   );
+
+  useEffect(() => {
+    let active = true;
+    void readModeration().then((state) => {
+      if (active) setModeration(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     // Inverted lists anchor at offset 0 (the newest message).
@@ -253,8 +286,8 @@ export function ChatRoomView() {
             : shareMode === 'offline'
               ? tr(`Room code ${room.inviteCode} copied. Relay offline; this stays local until it reconnects.`, `ルームコード ${room.inviteCode} をコピーしました。リレーオフラインのため、再接続までローカル保存です。`)
               : relayConfigured
-                ? tr(`Room code ${room.inviteCode} copied. Sign in under More to share it across devices.`, `ルームコード ${room.inviteCode} をコピーしました。端末間で共有するにはMoreでサインインしてください。`)
-                : tr(`Room code ${room.inviteCode} copied. Local-only — no relay is configured.`, `ルームコード ${room.inviteCode} をコピーしました。ローカル専用 — リレー未設定です。`),
+                ? tr(`Room code ${room.inviteCode} copied. Heads up: the relay is configured but not connected, so this stays local until it does.`, `ルームコード ${room.inviteCode} をコピーしました。リレーは設定済みですが未接続のため、接続まではローカル保存です。`)
+                : tr(`Room code ${room.inviteCode} copied. Local-only — set up the relay under More → Cross-device relay.`, `ルームコード ${room.inviteCode} をコピーしました。ローカル専用 — More → 端末間リレーで設定できます。`),
         'success',
       );
     } catch {
@@ -294,6 +327,79 @@ export function ChatRoomView() {
     }
   };
 
+  const reportSelected = async () => {
+    if (!selected || !room || selected.authorId === identity.id) return;
+    const report = createReport({
+      kind: 'chat',
+      roomName: room.name,
+      roomCode: room.inviteCode,
+      authorName: selected.authorName,
+      authorHandle: selected.authorHandle,
+      trainerCode: selected.card?.kind === 'raid' ? selected.card.trainerCode ?? '' : '',
+      excerpt: selected.body || messagePreview(selected),
+      detail: selected.card ? 'Reported from a chat card.' : 'Reported from a chat message.',
+    });
+    const next = addReport(moderation, report);
+    setModeration(next);
+    await writeModeration(next);
+    const copied = await copyText(reportText(report));
+    showNotice(
+      copied
+        ? tr(
+            'Report copied. Send it to support@trainercompanion.app. It is also saved on this device.',
+            '通報をコピーしました。support@trainercompanion.app へ送ってください。この端末にも保存されます。',
+          )
+        : tr(
+            'Report saved on this device. Email it to support@trainercompanion.app.',
+            '通報をこの端末に保存しました。support@trainercompanion.app へメールしてください。',
+          ),
+      copied ? 'success' : 'warning',
+    );
+    setSelectedId(null);
+  };
+
+  const blockSelected = async () => {
+    if (!selected || !room || selected.authorId === identity.id) return;
+    const handle = normalizeHandle(selected.authorHandle);
+    const code = selected.card?.kind === 'raid' ? normalizeCode(selected.card.trainerCode ?? '') : '';
+    const useHandle = handle.length > 0 && handle !== 'local.trainer';
+    if (!useHandle && code.length !== 12) {
+      showNotice(
+        tr(
+          'This sender has no handle or trainer code to block. Save their raid card first, then block the code.',
+          'この送信者にはブロックできるハンドルもトレーナーコードもありません。先にレイドカードを保存し、コードでブロックしてください。',
+        ),
+        'warning',
+      );
+      return;
+    }
+    const ok = await confirmAction(
+      tr('Block this sender?', 'この送信者をブロック？'),
+      useHandle
+        ? tr(
+            `Messages from @${handle} will be hidden on this device. They stay on the public relay, and other devices still show them.`,
+            `@${handle} のメッセージはこの端末で非表示になります。公開リレーには残り、他の端末では表示されます。`,
+          )
+        : tr(
+            'This trainer’s raid cards and messages will be hidden on this device. Their listing stays on the public relay, and other devices still show it.',
+            'このトレーナーのレイドカードとメッセージはこの端末で非表示になります。掲載は公開リレーに残り、他の端末では表示されます。',
+          ),
+      tr('Block', 'ブロック'),
+    );
+    if (!ok) return;
+    const next = useHandle ? blockHandle(moderation, handle) : blockCode(moderation, code);
+    setModeration(next);
+    await writeModeration(next);
+    showNotice(
+      tr(
+        'Sender hidden on this device. Manage blocks in Chat → Safety.',
+        '送信者をこの端末で非表示にしました。チャット → 安全 で管理できます。',
+      ),
+      'success',
+    );
+    setSelectedId(null);
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.roomHeader}>
@@ -303,8 +409,22 @@ export function ChatRoomView() {
         <RoomGlyph icon={room.icon} accent={room.accent} size={34} />
         <View style={{ flex: 1, gap: 1 }}>
           <Text variant="heading" numberOfLines={1}>{room.name}</Text>
-          <Text variant="caption" color={colors.muted} numberOfLines={1} style={{ textTransform: 'none' }}>
-            {chatStatusCopy(status, tr)} · {room.topic || tr('Room chat', 'ルームチャット')}
+          <Text
+            variant="caption"
+            color={relayConfigured ? colors.warn : colors.muted}
+            numberOfLines={1}
+            style={{ textTransform: 'none' }}
+          >
+            {chatStatusCopy(status, tr)}
+            {privacyLabel ? ` · ${privacyLabel}` : ''}
+          </Text>
+          <Text
+            variant="caption"
+            color={colors.faint}
+            numberOfLines={1}
+            style={{ textTransform: 'none', fontSize: 10 }}
+          >
+            {room.topic || tr('Room chat', 'ルームチャット')}
           </Text>
         </View>
         <Pressable
@@ -357,14 +477,14 @@ export function ChatRoomView() {
             style={{ textTransform: 'none', lineHeight: 18 }}
           >
             {shareMode === 'shared'
-              ? tr('Anyone using this relay can enter this code to join the same room. The relay is public to this project, so codes and the recent-message handshake are not private. Messages stay local; the relay is not an archive.', 'このリレーを使う人は同じコードで同じルームに参加できます。リレーはこのプロジェクトに公開されるため、コードと直近メッセージの同期は非公開ではありません。メッセージはローカル保存で、リレーは保管庫ではありません。')
+              ? tr('Anyone using this relay can enter this code to join the same room. The joining device receives recent messages; the relay keeps no archive.', 'このリレーを使う人は同じコードで同じルームに参加できます。参加する端末には直近のメッセージが送られ、リレーは保管庫ではありません。')
               : shareMode === 'connecting'
                 ? tr('Relay connecting. The code is saved locally and sharing starts when the connection is ready.', 'リレー接続中です。コードはローカルに保存され、接続準備ができ次第共有されます。')
                 : shareMode === 'offline'
                   ? tr('Relay offline. This is a local-only code until the relay reconnects.', 'リレーがオフラインです。再接続するまでローカル専用のコードです。')
                   : relayConfigured
-                  ? tr('Local-only: sign in under More to use the project relay. This code opens the room on this device until then.', 'ローカル専用：Moreでサインインするとプロジェクトリレーを使えます。それまではこの端末でルームを開きます。')
-                  : tr('Local-only: no relay is configured. This code opens the room on this device, but it cannot reach another device until Supabase Realtime keys are added.', 'ローカル専用：リレー未設定です。このコードはこの端末でルームを開きますが、Supabase Realtimeキーを追加するまで他の端末には届きません。')}
+                  ? tr('Local-only right now: the relay is configured but not connected. Check it under More → Cross-device relay; the code opens here until it reconnects.', '現在ローカルのみ：リレーは設定済みですが未接続です。More → 端末間リレーで確認してください。再接続まではこの端末で開きます。')
+                  : tr('Local-only: no relay is configured. Set one up under More → Cross-device relay to reach another device; until then the code opens here.', 'ローカル専用：リレー未設定です。More → 端末間リレーで設定すると別端末に届きます。それまではこの端末で開きます。')}
           </Text>
         </View>
       ) : null}
@@ -456,6 +576,22 @@ export function ChatRoomView() {
                 <Chip label={tr('Delete', '削除')} onPress={() => void remove()} />
               ) : null}
             </View>
+            {selected.authorId !== identity.id && !selected.deletedAt && selected.kind !== 'system' ? (
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <Button
+                  label={tr('Report', '通報')}
+                  onPress={() => void reportSelected()}
+                  variant="secondary"
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  label={tr('Block', 'ブロック')}
+                  onPress={() => void blockSelected()}
+                  variant="ghost"
+                  style={{ flex: 1 }}
+                />
+              </View>
+            ) : null}
             {!selected.deletedAt && selected.kind !== 'system' ? (
               <View style={styles.reactionRow}>
                 <Text variant="caption" color={colors.faint}>{tr('REACT', 'リアクション')}</Text>

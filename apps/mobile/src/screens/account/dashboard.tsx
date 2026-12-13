@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 import type { TypeName } from '@pt/engine';
+import {
+  deletionRequestMailto,
+  deletionSteps,
+  localExportFileName,
+  type AccountLifecycleStepId,
+} from '../../account-lifecycle';
 import { useAuth } from '../../auth/AuthProvider';
 import { accountHandle, providerLabel } from '../../auth/helpers';
 import { AccountAvatar, AuroraField, ProviderMark } from '../../components/account';
@@ -8,10 +14,21 @@ import { Button, Callout, Card, Divider, Screen, SectionTitle, Text } from '../.
 import { formatDate, formatNumber } from '../../format';
 import { useNav } from '../../navigation';
 import { confirmAction } from '../../platform/confirm';
+import { copyText } from '../../platform/clipboard';
+import { downloadText } from '../../platform/download';
+import { shareText } from '../../platform/share';
 import { useApp } from '../../store';
 import { colors, spacing, typeColors, typeName } from '../../theme';
 import { DEMO_PROFILE } from './demo';
-import { AccountRow, DashboardMetric, MiniStat, QuickAction, StatusPill, authErrorCopy } from './parts';
+import {
+  AccountRow,
+  DashboardMetric,
+  LifecycleStep,
+  MiniStat,
+  QuickAction,
+  StatusPill,
+  authErrorCopy,
+} from './parts';
 import { CloudBackupCard } from './cloud';
 import { styles } from './styles';
 
@@ -26,6 +43,7 @@ export function Dashboard() {
     bestRankFor,
     storageBytes,
     refreshStorage,
+    exportJson,
     showNotice,
   } = useApp();
   const { back, push, openScan, selectTab } = useNav();
@@ -33,7 +51,19 @@ export function Dashboard() {
   const person = profile ?? DEMO_PROFILE;
   const isPreview = !profile;
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const errorCopy = error ? authErrorCopy(error.code, tr, method) : null;
+
+  const lifecycle = useMemo(() => {
+    const copy = {} as Record<AccountLifecycleStepId, { label: string; detail: string }>;
+    for (const step of deletionSteps()) {
+      copy[step.id] =
+        language === 'ja'
+          ? { label: step.labelJa, detail: step.detailJa }
+          : { label: step.labelEn, detail: step.detailEn };
+    }
+    return copy;
+  }, [language]);
 
   useEffect(() => {
     void refreshStorage();
@@ -100,15 +130,51 @@ export function Dashboard() {
     }
   };
 
-  const contactSupport = async () => {
-    const subject = encodeURIComponent('Trainer Companion account deletion');
-    const body = encodeURIComponent(
-      `Please remove the account${profile?.email ? ` for ${profile.email}` : ''}. My local collection can stay on this device.`,
-    );
+  const exportCopy = async () => {
+    setExporting(true);
     try {
-      await Linking.openURL(`mailto:support@trainercompanion.app?subject=${subject}&body=${body}`);
+      const payload = await exportJson();
+      const filename = localExportFileName(new Date());
+      if (Platform.OS === 'web' && downloadText(filename, payload)) {
+        showNotice(
+          tr(
+            'Export downloaded. Keep the file somewhere safe.',
+            'エクスポートをダウンロードしました。安全な場所に保管してください。',
+          ),
+          'success',
+        );
+      } else {
+        // Same fallback as Data and storage: copy for the clipboard, then open
+        // the system share sheet so the file can leave the app either way.
+        const copied = await copyText(payload);
+        const shared = await shareText(payload);
+        showNotice(
+          copied
+            ? tr(
+                'Export copied to the clipboard. Keep it somewhere safe.',
+                'エクスポートをクリップボードにコピーしました。安全な場所に保管してください。',
+              )
+            : shared
+              ? tr('Export opened in the share sheet. Keep it somewhere safe.', 'エクスポートを共有シートで開きました。安全な場所に保管してください。')
+              : tr('Export could not open the share sheet. Use Export JSON in Data and storage.', 'エクスポートの共有シートを開けませんでした。データとストレージの「JSON書き出し」を使ってください。'),
+          copied ? 'success' : shared ? 'info' : 'warning',
+        );
+      }
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : tr('Export failed.', 'エクスポート失敗'), 'danger');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const requestDeletion = async () => {
+    try {
+      await Linking.openURL(deletionRequestMailto(profile));
     } catch {
-      showNotice(tr('Email support@trainercompanion.app to remove your account.', 'アカウント削除は support@trainercompanion.app へ。'), 'info');
+      showNotice(
+        tr('Email support@trainercompanion.app to remove your account.', 'アカウント削除は support@trainercompanion.app へ。'),
+        'info',
+      );
     }
   };
 
@@ -364,51 +430,102 @@ export function Dashboard() {
                 'サインインは身元の連携です。クラウドバックアップを明示的に保存しない限り、コレクションのデータはアップロードされません。ダッシュボードは端末内で計算されます。',
               )}
         </Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
-          <Button
-            label={tr('Export backup', 'バックアップ書き出し')}
-            onPress={() => push({ name: 'data', key: `data:${Date.now()}` })}
-            variant="secondary"
-            style={{ flex: 1 }}
-          />
-          {isPreview ? (
-            configured ? (
-              <Button label={tr('Connect account', 'アカウント接続')} onPress={exitPreview} style={{ flex: 1 }} />
-            ) : null
-          ) : (
-            <Button label={tr('Sign out', 'サインアウト')} onPress={() => void doSignOut()} variant="secondary" loading={busy} style={{ flex: 1 }} />
-          )}
-        </View>
-        {!isPreview && method !== 'freebuff' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={tr('Sign out on every device', 'すべての端末からサインアウト')}
-            onPress={() => void doSignOut('global')}
-            style={styles.supportRow}
-          >
-            <Text variant="caption" color={colors.muted} style={{ flex: 1, textTransform: 'none' }}>
-              {tr('Sign out on every device', 'すべての端末からサインアウト')}
-            </Text>
-            <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>
-              {tr('Security', 'セキュリティ')} ›
-            </Text>
-          </Pressable>
-        ) : null}
-        {!isPreview ? (
-          <Pressable accessibilityRole="button" onPress={() => void contactSupport()} style={styles.supportRow}>
-            <Text variant="caption" color={colors.muted} style={{ flex: 1, textTransform: 'none' }}>
-              {tr('Account deletion & privacy', 'アカウント削除とプライバシー')}
-            </Text>
-            <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>
-              {tr('Email support', 'サポートへ')} ›
-            </Text>
-          </Pressable>
-        ) : null}
       </Card>
 
       {/* Freebuff is identity-only in this build; do not offer a Supabase
           backup card that can never be configured here. */}
       {method === 'freebuff' ? null : <CloudBackupCard />}
+
+      {!isPreview ? (
+        <>
+          <SectionTitle>{tr('Leaving or deleting', '退会・削除')}</SectionTitle>
+          <Card>
+            <Text variant="small" color={colors.muted}>
+              {tr(
+                'An account is optional. These steps are in order, and none of them touches the catalogue. Only do what you need.',
+                'アカウントは任意です。以下の手順は順番どおりで、どれもカタログには触れません。必要なものだけ行ってください。',
+              )}
+            </Text>
+
+            <LifecycleStep number={1} label={lifecycle.export.label} detail={lifecycle.export.detail}>
+              <Button
+                label={tr('Export a copy first', 'まずコピーを書き出す')}
+                onPress={() => void exportCopy()}
+                loading={exporting}
+                disabled={exporting}
+                variant="secondary"
+              />
+            </LifecycleStep>
+            <Divider />
+            <LifecycleStep number={2} label={lifecycle.backups.label} detail={lifecycle.backups.detail}>
+              <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+                {method !== 'freebuff' && configured
+                  ? tr('Use Delete all backups in the backup card above.', '上のバックアップカードの「すべてのバックアップを削除」を使います。')
+                  : tr('No cloud backups exist in this build.', 'このビルドにはクラウドバックアップがありません。')}
+              </Text>
+            </LifecycleStep>
+            <Divider />
+            <LifecycleStep number={3} label={lifecycle.sessions.label} detail={lifecycle.sessions.detail}>
+              <Button
+                label={tr('Sign out', 'サインアウト')}
+                onPress={() => void doSignOut()}
+                loading={busy}
+                variant="secondary"
+              />
+              {method !== 'freebuff' ? (
+                <Button
+                  label={tr('Sign out everywhere', 'すべての端末からサインアウト')}
+                  onPress={() => void doSignOut('global')}
+                  disabled={busy}
+                  variant="secondary"
+                />
+              ) : null}
+            </LifecycleStep>
+            <Divider />
+            <LifecycleStep number={4} label={lifecycle.identity.label} detail={lifecycle.identity.detail}>
+              <Button
+                label={tr('Request account deletion', 'アカウント削除を依頼')}
+                onPress={() => void requestDeletion()}
+                variant="secondary"
+              />
+              <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }} selectable>
+                {tr(
+                  'If email does not open, write to support@trainercompanion.app.',
+                  'メールが開かない場合は support@trainercompanion.app へご連絡ください。',
+                )}
+              </Text>
+            </LifecycleStep>
+            <Divider />
+            <LifecycleStep number={5} label={lifecycle.device.label} detail={lifecycle.device.detail}>
+              <Button
+                label={tr('Open Data and storage', 'データとストレージを開く')}
+                onPress={() => push({ name: 'data', key: `data:${Date.now()}` })}
+                variant="secondary"
+              />
+            </LifecycleStep>
+
+            <Text variant="caption" color={colors.muted} style={{ textTransform: 'none', marginTop: spacing.sm }}>
+              {tr('WHAT IS DELETED', '削除されるもの')}
+            </Text>
+            <AccountRow
+              label={tr('Cloud backups', 'クラウドバックアップ')}
+              value={
+                method !== 'freebuff' && configured
+                  ? tr('Now · in the backup card', '今すぐ・バックアップカード')
+                  : tr('Not used', '未使用')
+              }
+            />
+            <AccountRow
+              label={tr('Account identity', 'アカウント身元')}
+              value={tr('Support request', 'サポート依頼')}
+            />
+            <AccountRow
+              label={tr('This device', 'この端末')}
+              value={tr('Now · in Data and storage', '今すぐ・データとストレージ')}
+            />
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle>{tr('Quick actions', 'クイックアクション')}</SectionTitle>
       <View style={styles.quickGrid}>

@@ -9,6 +9,7 @@ import { AppErrorBoundary } from './components/error-boundary';
 import { colors, spacing } from './theme';
 import { parsePath } from './navigation/paths';
 import { ChatProvider, useChat } from './chat/ChatProvider';
+import { RelayProvider } from './chat/RelayProvider';
 import { unreadTotal as sumUnread } from './chat/flows';
 import { downloadText } from './platform/download';
 import { copyText } from './platform/clipboard';
@@ -16,7 +17,7 @@ import { shareText } from './platform/share';
 import type { StorageFailure } from './store';
 // Today is the first screen: keep it in the startup chunk so the default route
 // does not wait on a second request.
-import { EventScreen, TodayScreen } from './screens/today';
+import { TodayScreen } from './screens/today';
 // Screens come from the platform registry: web fetches the two lazy chunks,
 // native imports the same barrels eagerly because a Metro bundle is one file.
 import {
@@ -34,15 +35,18 @@ import {
   DataScreen,
   DexEntryScreen,
   DexScreen,
+  EventScreen,
   EventChecklistsScreen,
   FriendsScreen,
   MeetupsScreen,
+  MoveScreen,
   InboundPartyModal,
   OnboardingModal,
   PokemonScreen,
   ProScreen,
   QuickFindModal,
   RaidHubScreen,
+  RelayScreen,
   SearchBuilderScreen,
   SavedPartiesScreen,
   ScanModal,
@@ -120,6 +124,10 @@ function RouteView({ route }: { route: Route }) {
       return <FriendsScreen />;
     case 'meetups':
       return <MeetupsScreen />;
+    case 'relay':
+      return <RelayScreen />;
+    case 'move':
+      return <MoveScreen />;
   }
 }
 
@@ -491,15 +499,17 @@ function ModalLayer({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
-      <AppProvider>
-        <NavProvider>
-          <ChatProvider>
-            <AppErrorBoundary>
-              <Shell />
-            </AppErrorBoundary>
-          </ChatProvider>
-        </NavProvider>
-      </AppProvider>
+      <RelayProvider>
+        <AppProvider>
+          <NavProvider>
+            <ChatProvider>
+              <AppErrorBoundary>
+                <Shell />
+              </AppErrorBoundary>
+            </ChatProvider>
+          </NavProvider>
+        </AppProvider>
+      </RelayProvider>
     </AuthProvider>
   );
 }
@@ -513,7 +523,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     paddingTop: 6,
   },
-  tab: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: 4 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1, paddingVertical: 4, minHeight: 44 },
   tabBadge: {
     position: 'absolute',
     top: 0,

@@ -171,6 +171,20 @@ export const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     minHeight: 30,
   },
+  lifecycleStep: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+  },
+  lifecycleNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cloudStatus: {
     flexDirection: 'row',
     alignItems: 'center',

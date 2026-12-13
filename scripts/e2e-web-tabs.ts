@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium, type Page } from 'playwright';
-import type { TabsView } from './e2e-web-tabs-page';
+import type { StorageShape, TabsView } from './e2e-web-tabs-page';
 
 const PAGE_ENTRY = resolve('scripts/e2e-web-tabs-page.ts');
 
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
     check(recoveredTwo.dirty === true, 'the unresolved fallback lost its dirty marker');
     console.log('PASS: recovery keeps and reports the other tab\'s conflicting fallback.');
 
-    // Concurrent saves must produce one winner, not two whole-snapshot writes.
+    // Concurrent saves must produce one winner, not two writes.
     await call<void>(tabB, 'restoreIdbWrites');
     await call<void>(tabB, 'close');
     await call<TabsView>(tabA, 'seed');
@@ -281,6 +281,80 @@ async function main(): Promise<void> {
       `no concurrent conflict record was kept: ${simultaneousA.fallbackNames.join(', ')}`,
     );
     console.log('PASS: simultaneous writes produce exactly one stored winner.');
+
+    // The previous build wrote the whole state as one `current` record. Existing
+    // trainers must open that snapshot, not an empty database.
+    await call<void>(tabB, 'close');
+    await call<void>(tabA, 'seedLegacy');
+    const legacy = await call<TabsView>(tabA, 'open');
+    check(legacy.revision === 8, `legacy migration revision: ${legacy.revision}, expected 8`);
+    check(
+      legacy.displayName === 'Local Trainer',
+      `legacy snapshot display name: ${legacy.displayName}`,
+    );
+    const legacyShape = await call<StorageShape>(tabA, 'shape');
+    check(!legacyShape.current, 'the old current record survived migration');
+    check(
+      legacyShape.parts > 7 && legacyShape.messages > 0,
+      `split records after migration: ${legacyShape.parts} parts, ${legacyShape.messages} messages`,
+    );
+    console.log('PASS: the old one-record snapshot migrates to split records.');
+
+    // A failed save at revision 8 must still win over the migrated snapshot.
+    await call<void>(tabA, 'seedLegacy', 'Legacy fallback');
+    const legacyFallback = await call<TabsView>(tabA, 'open');
+    check(
+      legacyFallback.displayName === 'Legacy fallback',
+      `legacy fallback was not recovered: ${legacyFallback.displayName}`,
+    );
+    check(
+      legacyFallback.revision === 9,
+      `legacy fallback revision: ${legacyFallback.revision}, expected 9`,
+    );
+    check(legacyFallback.dirty === false, 'the migrated legacy fallback was not cleared');
+    console.log('PASS: a legacy snapshot plus a newer fallback recovers the fallback.');
+
+    // The 1,200-message cap must delete the oldest stored message record, not
+    // only drop it from the order. This drives a real send through the repository.
+    await call<void>(tabA, 'seedCap', 1200);
+    await call<TabsView>(tabA, 'open');
+    const capBefore = await call<StorageShape>(tabA, 'shape');
+    check(capBefore.messages === 1200, `cap seed has ${capBefore.messages} message records`);
+    check(capBefore.order === 1200, `cap seed order has ${capBefore.order} entries`);
+    check(
+      capBefore.messageIds.includes('cap-0'),
+      'the oldest seeded message record is missing before the send',
+    );
+
+    await call<TabsView>(tabA, 'sendChat', 'cap-new');
+    const capAfter = await call<StorageShape>(tabA, 'shape');
+    check(capAfter.messages === 1200, `cap after the send has ${capAfter.messages} records`);
+    check(capAfter.order === 1200, `cap after the send has ${capAfter.order} order entries`);
+    check(capAfter.messageIds.includes('cap-new'), 'the new message record was not written');
+    check(
+      !capAfter.messageIds.includes('cap-0'),
+      'the oldest message record survived after the cap dropped it',
+    );
+    console.log('PASS: a send at the 1,200 cap deletes the oldest message record.');
+
+    // A missing message record must be refused, not rendered as an undefined
+    // message or silently replaced with an empty snapshot.
+    await call<void>(tabA, 'seedHole');
+    let holeError = '';
+    try {
+      await call<TabsView>(tabA, 'open');
+    } catch (error) {
+      holeError = error instanceof Error ? error.message : String(error);
+    }
+    check(
+      /could not be read|incomplete/i.test(holeError),
+      `a missing message record did not stop the load: ${holeError || 'no error'}`,
+    );
+    const holeShape = await call<StorageShape>(tabA, 'shape');
+    check(holeShape.messages === 1, `hole seed has ${holeShape.messages} message records`);
+    check(holeShape.order === 2, `hole seed has ${holeShape.order} order entries`);
+    check(!holeShape.current, 'the incomplete seed gained a legacy current record');
+    console.log('PASS: a missing message record is refused, not rendered.');
 
     check(problems.length === 0, `browser errors: ${problems.join('; ')}`);
     console.log('\n2-tab web repository browser test passed.');

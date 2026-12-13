@@ -79,6 +79,7 @@ export const BreakpointScreen = lazyScreen('collection', 'BreakpointScreen');
 export const CupCandidateScreen = lazyScreen('collection', 'CupCandidateScreen');
 export const CupsScreen = lazyScreen('collection', 'CupsScreen');
 
+export const EventScreen = lazyScreen('rest', 'EventScreen');
 export const BossListScreen = lazyScreen('rest', 'BossListScreen');
 export const BossScreen = lazyScreen('rest', 'BossScreen');
 export const SavedPartiesScreen = lazyScreen('rest', 'SavedPartiesScreen');
@@ -103,3 +104,5 @@ export const SearchBuilderScreen = lazyScreen('rest', 'SearchBuilderScreen');
 export const EventChecklistsScreen = lazyScreen('rest', 'EventChecklistsScreen');
 export const FriendsScreen = lazyScreen('rest', 'FriendsScreen');
 export const MeetupsScreen = lazyScreen('rest', 'MeetupsScreen');
+export const RelayScreen = lazyScreen('rest', 'RelayScreen');
+export const MoveScreen = lazyScreen('rest', 'MoveScreen');

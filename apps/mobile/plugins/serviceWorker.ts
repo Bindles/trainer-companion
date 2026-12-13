@@ -36,7 +36,10 @@ export function serviceWorker(): Plugin {
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
     },
-    closeBundle() {
+    // `writeBundle` runs after Vite has written the output directory. Reading
+    // it in `closeBundle` only appeared to work while a previous build's files
+    // were still on disk; a clean dist failed with "index.html is missing".
+    writeBundle() {
       const allFiles = walk(outDir).map((path) =>
         relative(outDir, path).split(sep).join(posix.sep),
       );
