@@ -253,7 +253,7 @@ exercised; the weather setting is truthful.
 
 - Device matrix: four Android tiers incl. an OEM skin; three iPhone sizes; two
   current OS versions.
-- 200-screenshot gate: 100 per platform, 20 each EN/JA; CP, species, IVs,
+- 200-screenshot gate: 100 per platform, 50 EN + 50 JA; CP, species, IVs,
   full-read, auto-save precision/recall, p50/p95 latency.
 - Per-device calibration and signed profile updates with offline fallback.
 - Auto IV lifecycle: foreground service, permission denial, battery

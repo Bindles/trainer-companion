@@ -180,7 +180,7 @@ message both ways, all eight rows, and screenshots.
 ### C10 · Native OCR 200-screen gate — BLOCKED
 
 **Done when:** on real Android and iOS hardware, 100 screens per platform
-(20 each EN/JA) meet:
+(5 groups × 20, each group 10 EN + 10 JA, so 50 per language) meet:
 
 | Measure | Gate |
 |---|---|
@@ -192,17 +192,26 @@ message both ways, all eight rows, and screenshots.
 | False-save rate, first 1,000 beta reads | < 0.5% |
 | p95 latency | recorded per device |
 
+**Runbook:** [`apps/mobile/DEVICE_TESTS.md`](apps/mobile/DEVICE_TESTS.md) —
+exact screens, steps and both record files.
+
 **Evidence to attach:** the per-device matrix, screen count, OCR profile,
 build hash, and every failure.
 
 ### C11 · Native reminder and share checks — BLOCKED
 
-**Done when:** on both Android and iOS, all six checks pass: a 2-minute
-daily-reset reminder arrives at local time with the app backgrounded; a denied
-permission shows the path to Settings; quiet hours that cover midnight cancel
-the reminder; the share sheet offers Files for a trainer-card SVG and a meetup
-SVG; the `.ics` meetup file imports into the calendar; background Auto IV with
-screen capture revoked recovers without a low-confidence save.
+**Done when:** on both Android and iOS, all six checks pass: a daily-reset
+reminder arrives at local midnight when scheduled about two minutes before it
+(set the phone clock to 23:58; the build has no 2-minute trigger) with the app
+backgrounded; a denied permission shows the path to Settings; quiet hours that
+cover midnight cancel the reminder; the share sheet offers Files for a
+trainer-card SVG and a meetup SVG; the `.ics` meetup file imports into the
+calendar; background Auto IV with screen capture revoked recovers without a
+low-confidence save. The six checks fill seven rows, because check 4 has a
+trainer-card row and a meetup row.
+
+**Runbook:** [`apps/mobile/DEVICE_TESTS.md`](apps/mobile/DEVICE_TESTS.md) —
+exact steps, thresholds and 14 rows.
 
 **Evidence to attach:** two device recordings or dated checklists, with the
 OS version and build hash.
@@ -215,15 +224,16 @@ change; tag `v1.0.0` points at it; and the CI verify job is green. No push or
 deploy happens before you say so.
 
 **Progress (13 Dec 2026):** the cache is ignored; one local commit holds the
-change and `git status` is clean; tag `v1.0.0` points at that commit. The CI
+change and `git status` is clean; tag `v1.0.0` points at release commit `9fe14a9`.
+A later docs commit follows the tag; it does not change the release. The CI
 step is open because this checkout has no git remote, so no push or CI run is
 possible. The main CI verify-job steps ran locally (typecheck, tests, free-tier
 audit, admin build, web build, native export, budgets, both browser suites);
 the separate native Android/iOS compile workflow did not run. The web build was
 deployed on request and passed the 24-check production smoke.
 
-**Evidence to attach:** `git log -1 --format='%H %s'`, the tag, and the CI run
-URL. The first two exist; the URL needs a remote.
+**Evidence to attach:** `git show -s --format='%H %s' 9fe14a9`, the tag, and the
+CI run URL. The first two exist; the URL needs a remote.
 
 ### C13 · Signed build and rollback — BLOCKED
 
@@ -235,10 +245,12 @@ failure is fixed or in the release notes.
 
 **Progress (13 Dec 2026):** the web build from this tree is deployed to
 https://trainer-companion-wjxl2c.freebuff.site and the 24-check production
-smoke passes. Settings → About on the live site shows **1.0.0 · December 2026**
-and the seven 1.0 notes, checked in a clean browser profile against
-`index-Dk7wTeS5.js`. Signed Android and iOS builds, the two device smoke tables
-and the rollback are open, so this card stays BLOCKED.
+smoke passes. Settings → About on the live site was re-checked on 13 Dec 2026:
+it shows **1.0.0 · December 2026** and all seven 1.0 notes, including the save,
+share, relay and checklist notes, at 420 px and 360 px wide and in Japanese.
+The console had no error and every script and data chunk returned 200. The page
+serves `index-Dk7wTeS5.js`. Signed Android and iOS builds, the two device smoke
+tables and the rollback are open, so this card stays BLOCKED.
 
 **Evidence to attach:** both artifact hashes, the two smoke tables, the deploy
 URL, and the rollback note.

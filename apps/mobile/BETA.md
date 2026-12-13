@@ -50,7 +50,8 @@ npm --workspace @pt/mobile run start
 1. Fresh install → Today in under 2 s (p75 over five launches).
 2. Scan an appraisal with Auto IV. Confirm the banner, a confident save, an
    ambiguous review and a permission-denied path.
-3. Run the 200-screenshot accuracy gate: 100 per platform, 20 each EN/JA.
+3. Run the 200-screenshot accuracy gate with
+   [`DEVICE_TESTS.md`](DEVICE_TESTS.md): 100 per platform, 50 EN + 50 JA.
    Record full-read, CP exact, IV exact, auto-save precision and p95 latency.
 4. Deny notifications, then enable Daily reset in More → Settings. Confirm the
    permission prompt and the scheduled time. Change quiet hours to cover 00:00
