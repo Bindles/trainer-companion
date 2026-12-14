@@ -10,6 +10,6 @@
     "react-native": "*"
   },
   "dependencies": {
-    "expo-modules-core": "*"
+    "expo-modules-core": "^59.0.0"
   }
 }
