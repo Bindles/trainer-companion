@@ -99,7 +99,12 @@ export function TodayScreen() {
             <AccountAvatar profile={profile} size={25} />
           </Pressable>
           <SearchAction />
-          <Pressable accessibilityRole="button" accessibilityLabel={tr('Auto IV AI scan', '自動IV AIスキャン')} onPress={openScan} style={{ padding: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr('Auto IV AI scan', '自動IV AIスキャン')}
+            onPress={openScan}
+            style={{ minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center', padding: 6 }}
+          >
             <Text variant="heading" color={colors.accent}>
               ⌗
             </Text>
