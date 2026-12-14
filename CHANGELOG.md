@@ -10,6 +10,9 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
   app still reports version 1.0.0; the `v1.0.0` tag is behind the live build.
   Entry, worker, service-worker and card details are in
   `docs/OPERATIONS.md#last-deploy`.
+- The 1200×630 share card is served from the site origin and is not in the
+  service-worker precache. Precaching it pushed the decoded footprint to
+  2,144.8 / 2,000 KiB; CI caught it, so the worker skips it.
 - A denied notification permission keeps the warning and adds an **Open
   notification settings** button on Android and iOS.
 

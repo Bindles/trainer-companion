@@ -36,7 +36,8 @@ copies the PNG to `apps/mobile/web/social-preview.png` (served at
 
 The web build copies the PNG to `/social-preview.png` on the site origin, and
 the page head points there with the content hash, so the live page and the card
-are deployed together and a later commit cannot change the live preview.
+are deployed together and a later commit cannot change the live preview. The
+service worker does not precache the card: only crawlers fetch it.
 `docs/screenshots/social-preview.png` is the canonical file; do not edit
 `apps/mobile/web/social-preview.png`, which the script writes.
 

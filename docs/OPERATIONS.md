@@ -100,17 +100,17 @@ failures as a P1 incident.
 
 ### Last deploy
 
-14 December 2026, 04:33 UTC, `main`: entry `index-Bvq_9La3.js`
+14 December 2026, 04:41 UTC, `main`: entry `index-Bvq_9La3.js`
 (SHA-256 `2ebc9e38…`), catalogue `bundle.v1-DTx1pkiG.json` (674,607 B; 62,049 B
 brotli), worker 54,342 B (SHA-256 `f0d9c26e…`) and service worker
-`01fea345a144` (16 precache files). The head points at
-`/social-preview.png?v=5fb020e0` on this origin (288,602 B, 1200×630). The
-preview deploy and production each passed 24/24. A first production pass at
-04:21 UTC served the same entry with the card on GitHub; the 04:33 rebuild
-changed only the head and added the card asset. The previous deployment was the
-`v1.0.0` tag at `9fe14a9` (`index-Dk7wTeS5.js`); no previous artifact file was
-kept, so the rollback path below is a rebuild from that commit. The deployed
-startup was not re-measured in the 1.6 Mbps profile.
+`2192afef9234` (16 precache files; the share card is deliberately not
+precached). The head points at `/social-preview.png?v=5fb020e0` on this origin
+(288,602 B, 1200×630). The preview deploy and production each passed 24/24.
+Earlier passes that day moved the card to this origin, then removed it from the
+precache after CI measured the decoded footprint at 2,144.8 / 2,000 KiB. The
+previous deployment was the `v1.0.0` tag at `9fe14a9` (`index-Dk7wTeS5.js`); no
+previous artifact file was kept, so the rollback path below is a rebuild from
+that commit. The live startup was not re-measured in the 1.6 Mbps profile.
 
 ### Rollback (web)
 

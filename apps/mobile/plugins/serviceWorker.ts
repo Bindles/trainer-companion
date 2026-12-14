@@ -61,6 +61,9 @@ export function serviceWorker(): Plugin {
             // The brotli twin is chosen by the host, never fetched by the app.
             !path.endsWith('.br') &&
             !path.startsWith('ocr/') &&
+            // The share card is fetched by link crawlers, not by the app shell;
+            // precaching it would add ~280 KiB decoded for no offline benefit.
+            path !== 'social-preview.png' &&
             !authPaths.has(path),
         )
         .sort();
