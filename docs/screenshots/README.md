@@ -15,6 +15,21 @@ The warning is not hidden. The repository ships curated sample rotation data
 with an old source timestamp; the app correctly says so. A production data
 refresh would remove that banner.
 
+## Social preview
+
+[`social-preview.png`](social-preview.png) is the **1200 × 630** card for link
+shares. It is built from `box.png` and `raids.png`, so every pixel in it comes
+from the real web build. `apps/mobile/index.html` uses it as `og:image` and as
+the `summary_large_image` Twitter card.
+
+```sh
+bun scripts/make-social-preview.ts
+```
+
+The script lays the two captures out in headless Chromium and stops with an
+error if the card is not exactly 1200 × 630, if the text or the phones leave the
+safe area, or if an input image did not decode.
+
 ## Regenerate
 
 ```sh

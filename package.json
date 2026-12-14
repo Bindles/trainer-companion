@@ -27,6 +27,7 @@
     "e2e:a11y": "tsx scripts/e2e-a11y.ts",
     "e2e:routes": "tsx scripts/e2e-routes.ts",
     "screenshots": "bun scripts/capture-screenshots.ts",
+    "social": "bun scripts/make-social-preview.ts",
     "check:secrets": "tsx scripts/check-client-secrets.ts",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
     "sbom": "npm sbom --sbom-format=cyclonedx > sbom.cdx.json",

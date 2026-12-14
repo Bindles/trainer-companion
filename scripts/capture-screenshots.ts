@@ -8,6 +8,7 @@
  *   npm --workspace @pt/mobile run web:build
  *   npx playwright install chromium   # once
  *   bun scripts/capture-screenshots.ts
+ *   bun scripts/make-social-preview.ts   # rebuilds the 1200×630 share card
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
