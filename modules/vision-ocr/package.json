@@ -7,7 +7,7 @@
   "types": "src/index.ts",
   "peerDependencies": {
     "expo": "*",
-    "react-native": "*"
+    "react-native": "^0.89.0"
   },
   "dependencies": {
     "expo-modules-core": "*"
