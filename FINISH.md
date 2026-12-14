@@ -297,7 +297,9 @@ build; About shows **1.0.1 · December 2026**, so the tag and the site agree.
 The entry, catalogue, worker and service-worker versions and their hashes are
 in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The preview and
 production deploys each passed the 24-check smoke; at 390 px About showed the
-version and the new notification note with no console error. `v1.0.0` stays at
+version and the new notification note with no console error. Two live 1.6 Mbps
+runs measured cold app-ready 2,751 ms and 2,739 ms (median of three), and
+repeat 323 ms and 347 ms. `v1.0.0` stays at
 `9fe14a9`. Signed Android and iOS builds, the two device smoke tables and the
 rollback are open, so this card stays BLOCKED.
 

@@ -12,6 +12,11 @@ production deploys each passed the 24-check production smoke. Artifact hashes
 and the rollback path are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
+- The live build measured at 1.6 Mbps / 150 ms / 4× CPU: cold app-ready
+  **2,751 ms** and **2,739 ms** in two runs, and repeat **323 ms** and
+  **347 ms**, with no app JS. The local build still passes 9/9 startup checks;
+  the live host serves the catalogue at 85 KiB brotli instead of the
+  62,049-byte `.br` twin, so a live run passes 7 of 8.
 - Settings → About reports **1.0.1 · December 2026**, so the live site and the
   shipped tag agree. `APP_VERSION`, the root and mobile package versions and
   `REPORT_APP_VERSION` moved to 1.0.1. The native build number and version code

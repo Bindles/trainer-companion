@@ -8,6 +8,11 @@
  *   cold    first paint from an empty cache, service worker blocked
  *   repeat  second visit after the service worker has precached the build
  *
+ * Pass a deployed origin to measure it instead of the local build, for example
+ * `bun scripts/measure-startup.ts https://trainer-companion-wjxl2c.freebuff.site`.
+ * The decoded precache footprint check needs the local files and is skipped for
+ * a remote origin.
+ *
  * The repeat visit is the point: it must download no app JS at all. If the
  * precache is lost or a chunk stops being listed in `sw.js`, this fails.
  *
@@ -233,6 +238,15 @@ function precacheSize(): number {
   return precacheList().length;
 }
 
+/** Read the precache count from the deployed service worker. */
+async function livePrecacheSize(origin: string): Promise<number> {
+  const response = await fetch(`${origin}/sw.js`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`the deployed sw.js returned ${response.status}`);
+  const list = /const PRECACHE = (\[[\s\S]*?\]);/.exec(await response.text())?.[1];
+  if (!list) throw new Error('the deployed sw.js has no precache list');
+  return (JSON.parse(list) as string[]).length;
+}
+
 /** Raw bytes the first visit eventually downloads after the app is usable. */
 function precacheBytes(): { files: number; bytes: number } {
   const paths = precacheList();
@@ -285,8 +299,19 @@ async function main(): Promise<void> {
     throw error;
   }
 
-  const { server, origin } = await startStaticServer();
+  const remote = process.argv.slice(2).find((arg) => arg.startsWith('http')) ?? null;
+  let server: Server | null = null;
+  let origin: string;
+  if (remote) {
+    origin = remote.replace(/\/+$/, '');
+    console.log(`\nMeasuring the deployed site at ${origin}`);
+  } else {
+    const local = await startStaticServer();
+    server = local.server;
+    origin = local.origin;
+  }
   const budgets = PERFORMANCE_BUDGETS.startup;
+  const expectedPrecache = remote ? await livePrecacheSize(origin) : precacheSize();
   try {
     // Single samples made the gate flip between runs on the same host. Take
     // three cold and three repeat samples, gate on the median, and show the
@@ -307,7 +332,7 @@ async function main(): Promise<void> {
       await seedOnboarding(context);
       const { page, cdp } = await preparePage(context);
       await measure(page, cdp, origin, false); // first visit installs the precache
-      await waitForPrecache(page, precacheSize());
+      await waitForPrecache(page, expectedPrecache);
       // The repeat sample must carry the collection the first visit saved, not
       // the tiny onboarding seed. A reset here would measure a fresh install.
       const stored = await readWebStateLength(page);
@@ -317,7 +342,7 @@ async function main(): Promise<void> {
       await context.close();
     }
     const repeat = medianRun(repeatRuns);
-    const cache = precacheBytes();
+    const cache = remote ? null : precacheBytes();
 
     const checks = [
       {
@@ -362,20 +387,28 @@ async function main(): Promise<void> {
         ok: repeat.appReadyMs <= budgets.repeatAppReadyMs,
         detail: `${repeat.appReadyMs.toFixed(0)} ms median / ${budgets.repeatAppReadyMs} ms (range ${spread(repeatRuns.map((run) => run.appReadyMs))}) — cold ${cold.appReadyMs.toFixed(0)} ms`,
       },
-      {
+    ];
+    if (cache) {
+      checks.push({
         name: 'Post-ready precache footprint',
         ok: cache.bytes <= budgets.precacheKib * KIB,
         detail: `${formatKib(cache.bytes)} decoded / ${budgets.precacheKib} KiB (${cache.files} files, includes the catalogue)`,
-      },
-    ];
+      });
+    }
 
     console.log('\nTrainer Companion — startup budgets (1.6 Mbps, 150 ms RTT, 4× CPU)\n');
     for (const check of checks) console.log(`${check.ok ? 'PASS' : 'FAIL'}  ${check.name} — ${check.detail}`);
     const failures = checks.filter((check) => !check.ok);
     console.log(`\n${checks.length - failures.length}/${checks.length} startup checks passed.`);
-    console.log(
-      `\nPost-ready service-worker precache: ${cache.files} files, ${formatKib(cache.bytes)} decoded cache footprint (not wire). Startup wire before ready: ${formatKib(cold.totalBytes)}.`,
-    );
+    if (cache) {
+      console.log(
+        `\nPost-ready service-worker precache: ${cache.files} files, ${formatKib(cache.bytes)} decoded cache footprint (not wire). Startup wire before ready: ${formatKib(cold.totalBytes)}.`,
+      );
+    } else {
+      console.log(
+        `\nPost-ready service-worker precache: ${expectedPrecache} files (the decoded footprint is checked on the local build only). Startup wire before ready: ${formatKib(cold.totalBytes)}.`,
+      );
+    }
     if (failures.length > 0) {
       console.error('\nFailures:');
       for (const failure of failures) console.error(`- ${failure.name}: ${failure.detail}`);
@@ -383,7 +416,7 @@ async function main(): Promise<void> {
     }
   } finally {
     await browser.close();
-    server.close();
+    server?.close();
   }
 }
 

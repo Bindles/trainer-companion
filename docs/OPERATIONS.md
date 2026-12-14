@@ -32,9 +32,9 @@ There is no game-server connection, no push server and no analytics backend.
 |---|---|---|---|
 | Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 after the v1.0.0 deploy (13 Dec 2026), the 04:41 `main` deploy and the 19:52 `v1.0.1` deploy (both 14 Dec 2026); 6 h workflow exists |
 | `/api/health` | 99.9% | Smoke check | 24/24 includes health |
-| Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave 1 local; **2,657 ms** median on the 13 Dec v1.0.0 deploy (the 14 Dec builds were not re-measured) |
-| Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave 1 local; **295 ms** median on the 13 Dec v1.0.0 deploy |
-| Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave 1; **196.8 KiB** on the 13 Dec v1.0.0 deploy |
+| Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave-1 local; **2,657 ms** on the 13 Dec v1.0.0 deploy; **2,751 ms** and **2,739 ms** on two 14 Dec v1.0.1 live runs (medians of three) |
+| Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave-1 local; **295 ms** on the 13 Dec v1.0.0 deploy; **323 ms** and **347 ms** on the two 14 Dec v1.0.1 live runs |
+| Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave-1 local; **196.8 KiB** on the 13 Dec v1.0.0 deploy and **197.6 KiB** on the 14 Dec v1.0.1 deploy |
 | Relay availability | 99.5% when a relay is configured | Supabase status + a room probe | No hosted project exists here; not measured |
 | Data freshness | p95 < 6 h when a live feed is active | `packages/data/out/meta.json` and app stale banner | **Not active.** The shipped rotation is labelled sample data |
 | Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 24/24 on 13 Dec and on the 04:41 and 19:52 builds on 14 Dec; schedule every 6 h |
@@ -111,9 +111,19 @@ showed **1.0.1 · December 2026** at 390 px with no console error and no
 horizontal overflow. The earlier deployment that day was the `main` tree at
 `3644156` (`index-Bvq_9La3.js`, service worker `2192afef9234`); its artifact
 was not kept, so the rollback path below is a rebuild from that commit. `v1.0.0`
-stays at `9fe14a9` (`index-Dk7wTeS5.js`). No 14 December build was measured in
-the 1.6 Mbps profile. The `v1.0.1` tag's own tree predates this section; read
-this page on `main` for the deploy record.
+stays at `9fe14a9` (`index-Dk7wTeS5.js`). The live build was measured on
+14 December in the 1.6 Mbps / 150 ms / 4× CPU profile with
+`bun scripts/measure-startup.ts https://trainer-companion-wjxl2c.freebuff.site`.
+Two runs gave a cold app-ready median of **2,751 ms** (range 2,709–5,477;
+one slow-start sample) and **2,739 ms** (range 2,726–2,823). Repeat app-ready
+was **323 ms** (range 318–351) and **347 ms** (range 335–359), and the repeat
+downloaded no app JS. Startup JS was 197.6–197.7 KiB and the total was
+296.8–296.9 KiB. The live catalogue arrived at 84.9–85.2 KiB brotli because the
+host compresses the JSON itself instead of serving the 62,049-byte `.br` twin
+next to it, so
+each live run passed 7 of the 8 startup checks; the local build passes 9/9. The
+`v1.0.1` tag's own tree predates this section; read this page on `main` for the
+deploy record.
 
 ### Rollback (web)
 

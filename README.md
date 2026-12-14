@@ -652,7 +652,11 @@ reported. The live site now serves the `v1.0.1` deploy
 (`index-CWL_cPe7.js`), so the deployed numbers above belong to
 the earlier v1.0.0 build. The current tree measured 408 ms cold paint /
 2,926 ms app-ready and 64 / 389 ms on a repeat, locally on the same profile on
-14 December; the `v1.0.1` deploy was not re-measured in that profile.
+14 December. The live v1.0.1 build measured on 14 December in the same profile:
+cold app-ready **2,751 ms** and **2,739 ms** in two runs of three samples, and
+repeat **323 ms** and **347 ms**, with no app JS. The live catalogue arrives at
+84.9–85.2 KiB brotli because the host compresses the JSON instead of serving
+the 62,049-byte `.br` twin next to it.
 
 The PLAN-100 wave 1 tree was measured in the same profile on 13 December: cold
 first paint 316 ms and app-ready 2,338 ms; repeat 40 ms and 286 ms, with no app
@@ -792,8 +796,10 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   moderation test passed locally for the bump. The bump changes the version
   string and the notes only, so the wave-1 gate results below still cover the
   code. `check-budgets` passed **9/9** at 437.2 KiB on 14 December. The `ci`,
-  security, CodeQL and native workflows are green on `18ad8e1`. The preview
-  deploy passed **24/24**, then the live site **24/24**. The live
+  security, CodeQL and native workflows are green on `18ad8e1`. Live startup at
+  1.6 Mbps: cold app-ready **2,751 ms** and **2,739 ms**; repeat **323 ms** and
+  **347 ms** (two runs, medians of three). The preview deploy passed **24/24**,
+  then the live site **24/24**. The live
   head carries the 1200×630 card from the site's own origin (`?v=5fb020e0`),
   the card returns 200 `image/png` to a crawler, `/api/health` answers
   `trainer-companion`, and `/dex/25` returns 200. Settings → About on the live
