@@ -41,7 +41,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      # The Ubuntu runner ships the Android SDK. Do not run setup-android:
+      # its default `tools` package was removed from the current SDK channel.
       - run: npm ci
       - name: Check the native bundle size
         run: npm run perf:native
