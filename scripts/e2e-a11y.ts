@@ -258,6 +258,8 @@ async function openAs(
     viewport,
     locale: language === 'ja' ? 'ja-JP' : 'en-US',
   });
+  // tsx adds this esbuild helper to serialized callbacks; the page needs it.
+  await context.addInitScript('globalThis.__name = globalThis.__name || ((fn) => fn);');
   await context.addInitScript(
     ({ key, state }) => {
       try {
