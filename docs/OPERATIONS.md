@@ -30,7 +30,7 @@ There is no game-server connection, no push server and no analytics backend.
 
 | SLI | Proposed SLO | How it is measured | Current evidence |
 |---|---|---|---|
-| Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 checks on 13 Dec 2026 after the v1.0.0 deploy; 6 h workflow exists |
+| Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 after the v1.0.0 deploy (13 Dec 2026) and after the `main` deploy (14 Dec 2026); 6 h workflow exists |
 | `/api/health` | 99.9% | Smoke check | 24/24 includes health |
 | Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave 1 local; deployed **2,657 ms** median (13 Dec) |
 | Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave 1 local; deployed **295 ms** median |
@@ -97,6 +97,16 @@ failures as a P1 incident.
    site at 420 px and 360 px, in English and Japanese. Confirm the version,
    notes, console and precache count.
 5. Keep the previous artifact and its hashes until the next release is green.
+
+### Last deploy
+
+14 December 2026, `main` at `f8fae68`: entry `index-Bvq_9La3.js`, catalogue
+`bundle.v1-DTx1pkiG.json` (674,607 B; 62,049 B brotli), worker 54,342 B and
+service worker `c1777cbf2620`. The local workerd run, the preview deploy and
+production each passed 24/24. The previous deployment was the `v1.0.0` tag at
+`9fe14a9` (`index-Dk7wTeS5.js`); it was not kept as a file, so a rollback
+rebuilds it from that tag with `bun run site:build` before the deploy. The
+deployed startup was not re-measured in the 1.6 Mbps profile.
 
 ### Rollback (web)
 

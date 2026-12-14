@@ -33,9 +33,8 @@ safe area, if an input looks blank, or if both inputs are the same file. It also
 writes the content hash into both image URLs (`?v=…`), so a new card is not
 served from a crawler's cache.
 
-The live deploy keeps its old `<head>` until the next release, so these tags
-reach the live site only after that deploy. The GitHub raw URL serves the card as
-soon as the commit is pushed.
+The live site has served this card since the 14 December 2026 deploy of `main`:
+the page head and the GitHub raw URL both point at the versioned file.
 
 ## Regenerate
 

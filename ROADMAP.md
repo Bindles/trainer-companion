@@ -135,7 +135,7 @@ happens if I tap, and what is it based on?*
   JS. The live site serves the same `index-Dk7wTeS5.js` as the local v1.0.0
   build, so that result holds: cold app-ready is 77 ms slower and the repeat is
   89 ms faster.
-- **PLAN-100 wave 1 (unreleased, 13 December)** — 572 tests / 78 files; web
+- **PLAN-100 wave 1 (13 December; live since 14 December 2026)** — 572 tests / 78 files; web
   438.2 KiB gzip (440 cap); startup 316 ms / 2,338 ms cold and 40 / 286 ms
   repeat; Android 4,228,994 B HBC / 3,052,354 B JS and iOS 4,215,867 B /
   3,044,163 B against 4.24 / 3.06 MB caps; accessibility, 36-route reload and
@@ -143,10 +143,11 @@ happens if I tap, and what is it based on?*
   Quick Find and accessibility weight.
 - **Release state** — one local commit holds the change and tag `v1.0.0` points
   at it. The branch and tag are pushed to the public repository. The web build is deployed to
-  https://trainer-companion-wjxl2c.freebuff.site and passes the 24-check
-  production smoke. Every local gate ran: typecheck, the full suite, the
-  free-tier audit, the admin and web builds, the native export, budgets,
-  startup and both browser suites.
+  https://trainer-companion-wjxl2c.freebuff.site: the v1.0.0 build on
+  13 December, then the `main` tree at `f8fae68` on 14 December
+  (`index-Bvq_9La3.js`). Both pass the 24-check production smoke. Every local
+  gate ran: typecheck, the full suite, the free-tier audit, the admin and web
+  builds, the native export, budgets, startup and both browser suites.
 
 ### Shipped in H0 (4 December 2026)
 

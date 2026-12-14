@@ -3,8 +3,13 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
-## Unreleased
+## Unreleased (live on the web since 14 December 2026)
 
+- Deployed to the live site on 14 December 2026 from `main` at `f8fae68`:
+  entry `index-Bvq_9La3.js`, service worker `c1777cbf2620`. A local workerd
+  run, the preview deploy and production each passed the 24-check production
+  smoke. The app still reports version 1.0.0; the `v1.0.0` tag is behind the
+  live build.
 - A denied notification permission keeps the warning and adds an **Open
   notification settings** button on Android and iOS.
 

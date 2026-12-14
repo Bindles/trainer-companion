@@ -25,9 +25,10 @@ A product is complete when all four are true:
 
 - **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
   below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
-- The v1.0.0 web build is deployed and passes the 24-check production smoke;
-  the wave-1 tree is not deployed.
-- The unreleased wave 1 tree passes: typecheck, **572 tests / 78 files**, web
+- The wave-1 tree is deployed (14 December 2026, `main` at `f8fae68`, entry
+  `index-Bvq_9La3.js`) and passes the 24-check production smoke. The app still
+  reports version 1.0.0; the `v1.0.0` tag is behind the live build.
+- The wave-1 tree (live since 14 December 2026) passes: typecheck, **572 tests / 78 files**, web
   **438.2 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
   **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
   secret scan. CI is green on the public repository.

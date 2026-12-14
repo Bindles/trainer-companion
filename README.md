@@ -73,10 +73,13 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.0.0` is tagged. The live web build still
-serves the v1.0.0 deploy. The current tree also has the wave 1 work: a 36-route
-reload matrix, browser recovery, Quick Find, a11y checks, CI workflows and the
-performance record.
+`main` tracks this workspace and `v1.0.0` is tagged at `9fe14a9`. The live web
+build is the **14 December deploy of `main`** at `f8fae68`: `index-Bvq_9La3.js`,
+the wave 1 work and the new link preview. It reports **1.0.0 · December 2026**
+in Settings → About because the app version did not change. The tag is behind
+the live build, so the release page describes the first candidate, not the
+current site. The wave 1 work is a 36-route reload matrix, browser recovery,
+Quick Find, a11y checks, CI workflows and the performance record.
 
 [`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
 something this workspace does not have: a hosted Supabase project, two real
@@ -250,7 +253,8 @@ live feed for them. The web preview schedules no local notifications.
 **`npm run smoke:prod`** checks the deployed site from outside: SPA deep links,
 `/api/health`, the hashed script, `/sw.js`, a same-origin signed-out 401 and a
 foreign-origin 403. A scheduled GitHub workflow runs it every six hours. The
-v1.0.0 deploy passed **24/24** on 13 December 2026.
+v1.0.0 deploy passed **24/24** on 13 December 2026; the 14 December `main`
+deploy passed **24/24**, and its preview deploy passed **24/24** first.
 
 ### Auto IV (default scan mode)
 
@@ -643,13 +647,16 @@ The live cold transfer is 196.8 KiB of startup JS and 295.5 KiB total, against
 191.8 / 256.3 KiB locally; the live figure includes the host's session request
 and headers, and the app entry is the same hashed file. The first pass measured
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
-reported. The live site still serves the v1.0.0 build; later local commits are
-not deployed.
+reported. The live site now serves the 14 December `main` deploy
+(`index-Bvq_9La3.js`, commit `f8fae68`), so the deployed numbers above belong to
+the earlier v1.0.0 build. The current tree measured 408 ms cold paint /
+2,926 ms app-ready and 64 / 389 ms on a repeat, locally on the same profile on
+14 December; the new deploy was not re-measured in that profile.
 
-The unreleased PLAN-100 wave 1 tree was measured in the same profile on 13
-December: cold first paint 316 ms and app-ready 2,338 ms; repeat 40 ms and 286
-ms, with no app JS. Cold startup JS is 192.6 KiB and the total is 255.3 KiB.
-These are the current tree's numbers, not the shipped v1.0.0 build.
+The PLAN-100 wave 1 tree was measured in the same profile on 13 December: cold
+first paint 316 ms and app-ready 2,338 ms; repeat 40 ms and 286 ms, with no app
+JS. Cold startup JS is 192.6 KiB and the total is 255.3 KiB. These are the
+tree's numbers; that tree has been the live build since 14 December 2026.
 
 The party builder's hot loop was measured and cut in the 9 December pass. On the
 same 2,000-Pokémon box, 30 runs after one warm-up went from median 36.1 ms /
@@ -779,12 +786,22 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
+- **Web deploy (14 December 2026):** local gates: typecheck exit 0; **572 tests
+  in 78 files**; free-tier **13/13**; web budgets **9/9** at 437.1 KiB; startup
+  **9/9** (cold 408 ms paint / 2,926 ms app-ready, repeat 64 / 389 ms); web E2E
+  **13/13**; two-tab pass; accessibility and the 36-route reload matrix green;
+  client secret scan clean. A local workerd run of the Worker passed **24/24**,
+  then the preview deploy **24/24** and the live site **24/24**. The live head
+  carries the 1200×630 card (`?v=5fb020e0`), `/api/health` answers
+  `trainer-companion`, `/dex/25` returns 200, the service worker is
+  `c1777cbf2620`, and Today and Account loaded at 390 px with no console error.
+  Settings → About on the live site shows **1.0.0 · December 2026**.
 - **v1.0.0 gate run (13 December 2026):** typecheck exit 0; **542 tests in 76
   files**; free-tier audit **13/13**; admin and web builds; native **4/4**; web
   budgets **9/9** at 435.6 KiB; startup **9/9**; web E2E **13/13**; two-tab
   storage **10/10**; production smoke **24/24** after the web deploy. One local
   commit and tag `v1.0.0`; pushed to the public repository after the release.
-- **PLAN-100 wave 1 (unreleased, 13 December 2026):** typecheck exit 0;
+- **PLAN-100 wave 1 (13 December 2026; live since 14 December):** typecheck exit 0;
   **572 tests in 78 files**; free-tier **13/13**; web **9/9** at 438.2 KiB;
   startup **9/9** (cold 316 ms paint / 2,338 ms app-ready, repeat 40 / 286);
   native **4/4** at 4,228,994 B Android HBC / 4,215,867 B iOS HBC against the
