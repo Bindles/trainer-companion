@@ -118,9 +118,10 @@ happens if I tap, and what is it based on?*
   package versions to 1.0.1 and adds the notification settings note. The live
   entry is `index-CWL_cPe7.js`; the preview and production deploys each passed
   24/24. The service worker moved to `136f1ee3dfdb` with 16 precache files, and
-  the share card stays out of the cache. Two live 1.6 Mbps runs measured cold
-  app-ready 2,751 / 2,739 ms and repeat 323 / 347 ms. Signed native builds and
-  the device tables are still open, so C13 stays blocked.
+  the share card stays out of the cache. The live 1.6 Mbps startup was measured
+  twice; the numbers are in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
+  Signed native builds and the device tables are still open, so C13 stays
+  blocked.
 
 ### Tagged v1.0.0 (13 December 2026)
 

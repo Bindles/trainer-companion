@@ -227,11 +227,14 @@ async function seedOnboarding(context: BrowserContext): Promise<void> {
   }, APP_STATE_KEY);
 }
 
-function precacheList(): string[] {
-  const sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
-  const list = /const PRECACHE = (\[[\s\S]*?\]);/.exec(sw)?.[1];
-  if (!list) throw new Error('dist/sw.js has no precache list; run web:build');
+function parsePrecache(source: string, where: string): string[] {
+  const list = /const PRECACHE = (\[[\s\S]*?\]);/.exec(source)?.[1];
+  if (!list) throw new Error(`${where} has no precache list`);
   return JSON.parse(list) as string[];
+}
+
+function precacheList(): string[] {
+  return parsePrecache(readFileSync(join(DIST, 'sw.js'), 'utf8'), 'dist/sw.js (run web:build)');
 }
 
 function precacheSize(): number {
@@ -242,9 +245,26 @@ function precacheSize(): number {
 async function livePrecacheSize(origin: string): Promise<number> {
   const response = await fetch(`${origin}/sw.js`, { cache: 'no-store' });
   if (!response.ok) throw new Error(`the deployed sw.js returned ${response.status}`);
-  const list = /const PRECACHE = (\[[\s\S]*?\]);/.exec(await response.text())?.[1];
-  if (!list) throw new Error('the deployed sw.js has no precache list');
-  return (JSON.parse(list) as string[]).length;
+  return parsePrecache(await response.text(), 'the deployed sw.js').length;
+}
+
+/** The optional deployed origin. A malformed value must fail, not measure locally. */
+function remoteOrigin(): string | null {
+  const arg = process.argv.slice(2).find((entry) => !entry.startsWith('-')) ?? null;
+  if (!arg) return null;
+  let url: URL;
+  try {
+    url = new URL(arg);
+  } catch {
+    throw new Error(`not a valid origin: ${arg}`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`not an http origin: ${arg}`);
+  }
+  if (url.pathname !== '/' || url.search || url.hash) {
+    throw new Error(`pass an origin, not a path: ${arg}`);
+  }
+  return url.origin;
 }
 
 /** Raw bytes the first visit eventually downloads after the app is usable. */
@@ -281,6 +301,7 @@ function formatKib(bytes: number): string {
 }
 
 async function main(): Promise<void> {
+  const remote = remoteOrigin();
   if (!existsSync(join(DIST, 'sw.js'))) {
     console.error('Startup budget needs a web build: run npm --workspace @pt/mobile run web:build first.');
     process.exit(1);
@@ -299,11 +320,10 @@ async function main(): Promise<void> {
     throw error;
   }
 
-  const remote = process.argv.slice(2).find((arg) => arg.startsWith('http')) ?? null;
   let server: Server | null = null;
   let origin: string;
   if (remote) {
-    origin = remote.replace(/\/+$/, '');
+    origin = remote;
     console.log(`\nMeasuring the deployed site at ${origin}`);
   } else {
     const local = await startStaticServer();
