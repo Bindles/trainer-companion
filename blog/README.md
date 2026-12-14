@@ -13,7 +13,7 @@ separate content site.
 
 | Date | Post | What it covers |
 |---|---|---|
-| 13 December 2026 | [v1.0.0: faster saves, a finish board, and a live web build](v1.0.0.md) | The first release candidate, the split-record save path, and the six cards that still need evidence. |
+| 13 December 2026 | [v1.0.0: faster saves, a finish board, and a live web build](v1.0.0.md) | The first release candidate, the split-record save path, and the cards that were still open at release. |
 
 ## Why a blog in the repository
 

@@ -83,13 +83,14 @@ npm --workspace @pt/mobile run start
 
 ## Known gaps before the first build
 
-- Native OCR and Auto IV have never been compiled in this workspace.
+- The local workspace has not compiled the native OCR modules, but public CI
+  compiles Android and the iOS simulator, including the Auto IV extension.
 - The iOS Broadcast Upload Extension needs App Group signing in Xcode or EAS.
 - No EAS project, build history or published update exists yet. There is no
   EAS CLI, Java, Android SDK or macOS host here, so no signed build was made.
 - No Android or iOS device is connected. The 200-screen OCR gate and the
   reminder, share and Auto IV checks in this runbook are open.
-- No git remote exists in this workspace, so the CI verify job has not run.
-  Run `npm run typecheck`, `npm test`, `npm run perf:native`,
-  `npm run perf:budget`, `npm run e2e` and `npm run e2e:tabs` before a build.
+- CI verify is green on `main`; the native Android compile passes. Run
+  `npm run typecheck`, `npm test`, `npm run perf:native`, `npm run perf:budget`,
+  `npm run e2e` and `npm run e2e:tabs` before a build.
 - Store billing and push notifications are not configured.

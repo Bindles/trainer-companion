@@ -278,9 +278,9 @@ image source in JS memory, not thirty.
 - App Group signing and provisioning need a Mac/Xcode or EAS build.
 - Real notification banners, screen-capture permission dialogs and two-device
   flows cannot be exercised in the browser harness.
-- The `native` workflow has not run on this host (no Android SDK or Xcode). Its
-  steps are the compile gate; the first CI run is still the proof that Kotlin
-  and Swift build cleanly.
+- The local host has no Android SDK or Xcode. Public CI now compiles Android and
+  the iOS simulator, including the Auto IV extension; that is the compile proof.
+  The signed-build and real-device checks are still open.
 - The native header/bar changes were not compiled or run on a device. Their
   coordinates mirror the browser pipeline that passed the 60-screen corpus;
   the 200-screenshot real-device gate still applies before shipping.

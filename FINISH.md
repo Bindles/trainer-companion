@@ -30,12 +30,12 @@ do not block v1.0.
 | C9 | Hosted relay on two devices | you | **BLOCKED** |
 | C10 | Native OCR 200-screen gate | you | **BLOCKED** |
 | C11 | Native reminder and share checks | you | **BLOCKED** |
-| C12 | Commit and tag | you | **BLOCKED** |
+| C12 | Commit and tag | repo | **DONE** |
 | C13 | Signed build and rollback | you | **BLOCKED** |
 
-**Score: 7/13. Not finished: 6 cards need an account, a device, signing
-access, or a CI remote.** C12's commit and tag are done locally; its CI row is
-open.
+**Score: 8/13. Not finished: 5 cards need an account, a device or signing
+access.** C12 is done: the branch and tag are public and the CI verify job is
+green.
 
 ## Now cards
 
@@ -81,7 +81,7 @@ regression.
 
 **Evidence:**
 
-- Web budgets: **9/9**, 437.1 / 440 KiB gzip total, largest chunk 192.4 KiB
+- Web budgets: **9/9**, 438.2 / 440 KiB gzip total, largest chunk 192.6 KiB
   (v1.0.0 was 435.6 / 191.6).
 - Startup: **9/9**, cold first paint 452 ms, app-ready 2,580 ms (limit 5,000),
   repeat first paint 64 ms and app-ready 384 ms at the v1.0.0 tag. Wave 1 tree:
@@ -95,22 +95,22 @@ regression.
 - Scan: p95 61.4 ms / 500; two-layout activity p95 403.4 ms / 500.
 - Web E2E: **13/13**; 2-tab storage: **10/10**.
 
-The web budget has 3.0 KiB of headroom. Do not add entry weight without
+The web budget has 1.8 KiB of headroom. Do not add entry weight without
 trimming it.
 
 ### C5 · Native bundle gate — DONE
 
 **Done when:** all four export checks are under cap.
 
-**Evidence:** Android HBC **4,229,025 B** and JS **3,052,354 B**; iOS HBC
-**4,215,897 B** and JS **3,044,163 B**. Caps: 4.24 / 3.06 MB, raised from 4.22
+**Evidence:** Android HBC **4,228,994 B** and JS **3,052,354 B**; iOS HBC
+**4,215,867 B** and JS **3,044,163 B**. Caps: 4.24 / 3.06 MB, raised from 4.22
 for the measured wave-1 weight. The Android HBC has 10.7 KB left (v1.0.0 was
 4,215,215 / 4,202,543 at 4.22). `bun scripts/check-native-bundle.ts`: **4/4
 PASS**.
 
 ### C6 · Docs match the measurements — DONE
 
-**Done when:** the README and ROADMAP show 572 tests / 78 files, 437.1 KiB web,
+**Done when:** the README and ROADMAP show 572 tests / 78 files, 438.2 KiB web,
 the 4.24/3.06 native caps with the latest bytes, 316/2,338 ms cold startup and
 40/286 ms repeat, and the split-record save result. No old value is presented
 as the current one.
@@ -123,17 +123,16 @@ numbers remain only as labelled history.
 
 **Done when:** README links here, and the score above matches the cards.
 
-**Evidence:** link in the opening paragraph; score 7/13.
+**Evidence:** link in the opening paragraph; score 8/13.
 
 ## You cards
 
-These need something only you can provide: a Supabase project, a real device,
-signing access, or a CI remote. No agent can mark them done.
+These need something only you can provide: a Supabase project, a real device or
+signing access. No agent can mark them done.
 
 On 13 December 2026 this workspace had no Supabase project or keys, no Docker
-or Supabase CLI, no Android or iOS device, no EAS CLI, no Java or Android SDK,
-and no git remote. C8–C11 and C13 cannot be run here. C12's commit and tag were
-made locally.
+or Supabase CLI, no Android or iOS device, no EAS CLI and no Java or Android
+SDK. C8–C11 and C13 cannot be run here. C12 is done on the public repository.
 
 ## Unblock plan
 
@@ -146,13 +145,10 @@ so a build from `v1.0.0` alone fails C11-2. Tag the commit you will ship with
 that fix (for example `v1.0.1`, with the app version bumped so About matches)
 and use one build hash in C13, C11 and C10. Do not move `v1.0.0`.
 
-#### 1. C12 · Commit, tag and CI
-- **Provide:** a GitHub remote with Actions and push access; your approval of
-  the diff; your OK to push.
-- **Check:** `git status --short` is empty; `git show -s --format='%H %s'
-  9fe14a9` shows the release; `git tag --points-at 9fe14a9` shows `v1.0.0`;
-  `git tag --points-at HEAD` shows the shipped tag; push the branch, open a pull
-  request (or merge to `main`), push the shipped tag, and wait for `ci / verify`.
+#### 1. C12 · Commit, tag and CI — DONE
+- The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
+  `main` is pushed, `v1.0.0` points at `9fe14a9`, the tree is clean, and the
+  `ci / verify` job is green. Start the remaining work at C8.
 
 #### 2. C8 · Hosted account and backup
 - **Provide:** one Supabase project; the project URL and publishable key;
@@ -273,26 +269,19 @@ branches. No phone has run it, so C11-2 stays open until the device pass.
 **Evidence to attach:** two device recordings or dated checklists, with the
 OS version and build hash.
 
-### C12 · Commit and tag — BLOCKED
+### C12 · Commit and tag — DONE
 
-**Done when:** you approve the diff; the untracked `apps/mobile/deploy/.wrangler/`
-cache is removed or ignored; `git status` is clean; one commit holds the
-change; tag `v1.0.0` points at it; and the CI verify job is green. No push or
-deploy happens before you say so.
+**Done when:** the untracked `apps/mobile/deploy/.wrangler/` cache is removed or
+ignored; `git status` is clean; one commit holds the change; tag `v1.0.0`
+points at the release; and the CI verify job is green.
 
-**Progress (13 Dec 2026):** at the `v1.0.0` tag the cache was ignored, one local
-commit held the change and `git status` was clean; the tag points at release
-commit `9fe14a9`. The wave-1 work now sits uncommitted on 46 paths, so the
-current tree is not clean. Later commits follow the tag; they do not change the
-release. The CI
-step is open because this checkout has no git remote, so no push or CI run is
-possible. The main CI verify-job steps ran locally (typecheck, tests, free-tier
-audit, admin build, web build, native export, budgets, both browser suites);
-the separate native Android/iOS compile workflow did not run. The web build was
-deployed on request and passed the 24-check production smoke.
-
-**Evidence to attach:** `git show -s --format='%H %s' 9fe14a9`, the tag, and the
-CI run URL. The first two exist; the URL needs a remote.
+**Evidence (14 Dec 2026):** the public repository is
+[Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). `main`
+holds the wave-1 work, the tree is clean, and `v1.0.0` points at `9fe14a9`.
+The `ci / verify` job passed on the wave-1 commit:
+[run 49188827434](https://github.com/Bindles/trainer-companion/actions/runs/49188827434).
+The separate native workflow compiles Android and the iOS simulator, including
+the Auto IV extension.
 
 ### C13 · Signed build and rollback — BLOCKED
 

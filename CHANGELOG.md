@@ -25,12 +25,13 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
   the dirty marker and the legacy web snapshot after the primary wipe succeeds.
 - Imports and move files over 32 MiB are rejected before `JSON.parse`.
 - The native HBC cap rose from 4.22 to 4.24 MB for the measured Quick Find and
-  accessibility weight: Android 4,229,025 B HBC / 3,052,354 B JS; iOS
-  4,215,897 B / 3,044,163 B.
-- Verification: 572 tests / 78 files; typecheck 0; web 9/9 at 437.1/440 KiB;
+  accessibility weight: Android 4,228,994 B HBC / 3,052,354 B JS; iOS
+  4,215,867 B / 3,044,163 B.
+- Verification: 572 tests / 78 files; typecheck 0; web 9/9 at 438.2/440 KiB;
   startup 9/9 (cold 316/2,338 ms, repeat 40/286 ms); native 4/4; web E2E
   13/13; two-tab 10/10; accessibility, 36-route and secret gates green. The
-  CI workflows are added; their first public run is pending.
+  CI is green on `main`, and the native workflow compiles Android and the iOS
+  simulator.
 
 ## v1.0.0 — 13 December 2026
 
@@ -134,6 +135,5 @@ These are not fixed in this release and are tracked as blocked cards in
   recovery checks have not run on Android or iOS hardware.
 - No EAS project or signed Android/iOS build exists. The 10-step beta smoke and
   rollback are not recorded.
-- No git remote exists in this workspace, so the CI verify job has not run.
-  Every main CI verify-job step was run locally instead. The separate native
-  Android/iOS compile workflow did not run.
+- CI verify is green on `main`. The native workflow compiles Android and the
+  iOS simulator, including the Auto IV extension.

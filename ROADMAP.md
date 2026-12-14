@@ -46,7 +46,7 @@ happens if I tap, and what is it based on?*
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 572 tests / 78 files, typecheck, web 437.1 KiB gzip (440 cap), native 4,229,025 B / 3,052,354 B (4.24/3.06 MB cap) |
+| Quality | 572 tests / 78 files, typecheck, web 438.2 KiB gzip (440 cap), native 4,228,994 B / 3,052,354 B (4.24/3.06 MB cap) |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)
@@ -123,7 +123,7 @@ happens if I tap, and what is it based on?*
   half). The stale-tab, dirty-fallback, cap-eviction and missing-record cases
   have browser proof.
 - **Release board** — `FINISH.md` scores v1.0 with 13 binary cards. Seven are
-  done; six still need a hosted Supabase project, real Android and iOS devices,
+  done; five still need a hosted Supabase project, real Android and iOS devices,
   or a CI remote.
 - **v1.0.0 measured on 13 December** — 542 tests / 76 files; web 435.6 KiB gzip (440
   cap); cold first paint 452 ms and app-ready 2,580 ms, repeat 64 ms / 384 ms;
@@ -136,13 +136,13 @@ happens if I tap, and what is it based on?*
   build, so that result holds: cold app-ready is 77 ms slower and the repeat is
   89 ms faster.
 - **PLAN-100 wave 1 (unreleased, 13 December)** — 572 tests / 78 files; web
-  437.1 KiB gzip (440 cap); startup 316 ms / 2,338 ms cold and 40 / 286 ms
-  repeat; Android 4,229,025 B HBC / 3,052,354 B JS and iOS 4,215,897 B /
+  438.2 KiB gzip (440 cap); startup 316 ms / 2,338 ms cold and 40 / 286 ms
+  repeat; Android 4,228,994 B HBC / 3,052,354 B JS and iOS 4,215,867 B /
   3,044,163 B against 4.24 / 3.06 MB caps; accessibility, 36-route reload and
   client-secret gates green. The cap rose from 4.22 to 4.24 for the measured
   Quick Find and accessibility weight.
 - **Release state** — one local commit holds the change and tag `v1.0.0` points
-  at it. No git push was made (no remote). The web build is deployed to
+  at it. The branch and tag are pushed to the public repository. The web build is deployed to
   https://trainer-companion-wjxl2c.freebuff.site and passes the 24-check
   production smoke. Every local gate ran: typecheck, the full suite, the
   free-tier audit, the admin and web builds, the native export, budgets,
@@ -184,7 +184,7 @@ Native OCR/Auto IV on a device; the 200-screenshot accuracy gate; a hosted
 Supabase OAuth round trip; a hosted relay with two real devices (the community
 relay build path, BYO setup and wire protocol are implemented and tested
 locally, but no hosted credentials were available); the CI verify job (this
-workspace has no git remote); store billing; a live rotation feed; a weather
+workspace has no hosted backend); store billing; a live rotation feed; a weather
 provider; automatic sync and hosted party pages; EAS release artefacts;
 activation/retention instrumentation.
 

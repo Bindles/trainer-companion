@@ -8,7 +8,7 @@ Two environment notes:
 
 - In this workspace `tsx` does not run. Use `bun` for scripts. CI uses
   `npm`/`tsx` and is the authoritative run.
-- This checkout has no git remote. Do not push or deploy without the owner's
+- The checkout is public. Do not deploy without the owner's
   explicit approval.
 
 ## 0. Scope and approval

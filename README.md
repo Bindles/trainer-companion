@@ -72,9 +72,9 @@ serves the v1.0.0 deploy. The current tree also has the wave 1 work: a 36-route
 reload matrix, browser recovery, Quick Find, a11y checks, CI workflows and the
 performance record.
 
-[`FINISH.md`](FINISH.md) uses 13 binary cards. Seven pass today. Six still need
+[`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
 something this workspace does not have: a hosted Supabase project, two real
-devices on different networks, 200 real OCR screens, signing access, or store
+devices on different networks, 200 real OCR screens, or signing and store
 accounts. The app labels sample rotation data as sample data. No card is marked
 done without evidence.
 
@@ -570,7 +570,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 440 KiB total app JS (437.1
+`npm run perf:budget` gates these numbers in CI: 440 KiB total app JS (438.2
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -586,8 +586,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup loads no screen chunk for another tab — 192.4 KiB of
-the 437.1 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 192.6 KiB of
+the 438.2 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (event detail, raids, chat, settings, account, data, scans,
@@ -714,8 +714,8 @@ the path with a history of Android breakage — out of the shipped app.
 it exports the release twice — once as Hermes bytecode and once as minified JS
 with `--no-bytecode` — and fails if any artifact exceeds its 4.24 MB / 3.06 MB
 budget. The caps were raised deliberately and the current exports are close
-to them: Android HBC **4,229,025 B** and JS **3,052,354 B**, iOS HBC
-**4,215,897 B** and JS **3,044,163 B**. The Android HBC has **10.7 KB** left;
+to them: Android HBC **4,228,994 B** and JS **3,052,354 B**, iOS HBC
+**4,215,867 B** and JS **3,044,163 B**. The Android HBC has **10.7 KB** left;
 the JS files have about 7.9 KB. Treat a new native dependency as a cap
 decision, not a routine change. The gate was raised from 3.82/2.76
 for the two social screens, then to 4.09/2.97, later to 4.22/3.06 for the
@@ -763,12 +763,13 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   storage **10/10**; production smoke **24/24** after the web deploy. One local
   commit and tag `v1.0.0`; pushed to the public repository after the release.
 - **PLAN-100 wave 1 (unreleased, 13 December 2026):** typecheck exit 0;
-  **572 tests in 78 files**; free-tier **13/13**; web **9/9** at 437.1 KiB;
+  **572 tests in 78 files**; free-tier **13/13**; web **9/9** at 438.2 KiB;
   startup **9/9** (cold 316 ms paint / 2,338 ms app-ready, repeat 40 / 286);
-  native **4/4** at 4,229,025 B Android HBC / 4,215,897 B iOS HBC against the
+  native **4/4** at 4,228,994 B Android HBC / 4,215,867 B iOS HBC against the
   4.24/3.06 cap; web E2E **13/13**; two-tab **10/10**; accessibility, 36-route
-  reload and client-secret gates green. CI workflows are added; the first
-  public run is pending.
+  reload and client-secret gates green. CI is green on `main`; the native
+  workflow compiles Android and the iOS simulator, including the Auto IV
+  extension.
 - 572 offline tests across 78 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
   machine), 1,000 share-code round trips, a real six-Pokémon party
@@ -813,8 +814,8 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   errors. An Android `expo export` contained only the Hermes bundle and
   metadata, with no OCR, Tesseract or language-pack files, and the no-env web
   build opens Account directly on the local dashboard.
-- Native bundle gate: `npm run perf:native` exported Android **4,229,025-byte**
-  HBC / **3,052,354-byte** JS and iOS **4,215,897-byte** HBC /
+- Native bundle gate: `npm run perf:native` exported Android **4,228,994-byte**
+  HBC / **3,052,354-byte** JS and iOS **4,215,867-byte** HBC /
   **3,044,163-byte** JS. The gate is 4.24/3.06 MB. A synthetic 13%
   increase in either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
@@ -845,7 +846,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   it, marked it complete (the board row disappeared), withdrew a listing, and
   checked the Today next-meetup card, 44×44 chat action target, no nested
   controls and More rows, with no horizontal overflow. Web JS measured
-  437.1/440 KiB gzip with 9/9 budgets passing. The optional relay setup is
+  438.2/440 KiB gzip with 9/9 budgets passing. The optional relay setup is
   covered by 9 validation tests, 5 two-client board/room/meetup/status tests, 3
   provider republish tests (full/started/done), 4 quota tests, 4 device
   preference tests and one real two-client WebSocket test against a local

@@ -15,7 +15,8 @@ The browser harness seeds a demo box into `localStorage`. The native app starts
 empty and asks for a scan; it stores the collection in `user.db` and the
 catalogue in `catalog.db`.
 
-The release candidate is tag `v1.0.0`. It is committed locally and not pushed.
+The release candidate is tag `v1.0.0` on the public repository
+[Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
 `BETA.md` lists what a signed build still needs.
 
 ## Quick Find and first run
@@ -163,8 +164,8 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
 and `--no-bytecode` minified JS) and enforces the 4.24 MB / 3.06 MB native
-budgets: the current exports are Android 4,229,025 B HBC / 3,052,354 B JS and
-iOS 4,215,897 B / 3,044,163 B. The Android HBC has 10.7 KB left. The gate was
+budgets: the current exports are Android 4,228,994 B HBC / 3,052,354 B JS and
+iOS 4,215,867 B / 3,044,163 B. The Android HBC has 10.7 KB left. The gate was
 raised from 3.82/2.76 for the two social screens, then to
 4.09/2.97, later to 4.22/3.06 for the community relay, and to 4.24/3.06 for
 the PLAN-100 wave 1 features (Quick Find recents, no-result paths and the

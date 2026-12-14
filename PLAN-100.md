@@ -23,17 +23,16 @@ A product is complete when all four are true:
 
 ## Current position
 
-- **7/13** v1.0 cards on the FINISH board (its C1–C7). The PLAN task IDs below
-  are a separate list: PLAN C8–C13 need hosted keys, devices, signing or a CI
-  remote.
+- **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
+  below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
 - The v1.0.0 web build is deployed and passes the 24-check production smoke;
   the wave-1 tree is not deployed.
 - The unreleased wave 1 tree passes: typecheck, **572 tests / 78 files**, web
-  **437.1 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
+  **438.2 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
   **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
-  secret scan. CI has not run (no remote).
-- No git remote, Supabase project, Android/iOS device, EAS project, store
-  account, or legal review exists in this workspace.
+  secret scan. CI is green on the public repository.
+- The public repository, branch and `v1.0.0` tag are pushed. No Supabase project,
+  Android/iOS device, EAS project, store account or legal review exists here.
 - The C11-2 fix is committed after `v1.0.0`; it is not in a shipped tag.
 - `github.com/bindles/parrelel` returns 404. Delivery uses the built-in parallel
   agents instead.
@@ -69,7 +68,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 |---|---|---|---|
 | A1 | Ship the C11-2 fix in a tag (`v1.0.1`, version bump, About matches) | signed tag; build hash in C10/C11/C13 | NEEDS YOU |
 | A2 | Remove or ignore the deploy cache; clean tree; one release commit | `git status --short` empty | DOING |
-| A3 | Push branch, tag and CI verify job | CI run URL, green | NEEDS YOU |
+| A3 | Push branch, tag and CI verify job | CI run URL, green | DONE |
 | A4 | Hosted account and backup (C8) | 9-row checklist + 3 providers | NEEDS YOU |
 | A5 | Hosted relay on two devices (C9) | 8-row checklist | NEEDS YOU |
 | A6 | Native OCR 200-screen gate (C10) | 98% full read; 0 impossible saves | NEEDS YOU |
@@ -85,7 +84,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 | B3 | `CONTRIBUTING.md` with setup, gates, PR rules | new contributor runs the gates | DOING |
 | B4 | `CODE_OF_CONDUCT.md` with a private contact path | file linked from README | DONE |
 | B5 | `SUPPORT.md` with recovery and diagnostic steps | file linked from README | DONE |
-| B6 | Bug/feature issue forms and PR template | forms appear on GitHub | DOING |
+| B6 | Bug/feature issue forms and PR template | forms appear on GitHub | DONE |
 | B7 | Privacy policy and terms, reviewed by counsel | public URLs in both stores | NEEDS YOU |
 | B8 | Fan disclaimer, age rating, content rights | store listing approved | NEEDS YOU |
 
@@ -149,7 +148,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 
 | ID | Task | Check | Status |
 |---|---|---|---|
-| G1 | CI remote with branch protection | required checks on `main` | NEEDS YOU |
+| G1 | CI remote with branch protection | required checks on `main` | DOING |
 | G2 | EAS project, signing, internal track | install link for both platforms | NEEDS YOU |
 | G3 | Store listings: copy, screenshots, video, keywords | review-ready listing | NEEDS YOU |
 | G4 | Store privacy labels match `docs/DATA_MAP.md` | labels approved | DOING |
@@ -198,9 +197,9 @@ Six parallel workstreams, each with disjoint file ownership:
 
 All six workstreams landed on 13 December 2026. The locally run gates pass:
 
-- **Code:** typecheck 0; **572 tests / 78 files**; web **9/9** at 437.1 / 440
+- **Code:** typecheck 0; **572 tests / 78 files**; web **9/9** at 438.2 / 440
   KiB; startup **9/9** (cold 316 / 2,338 ms, repeat 40 / 286 ms); native **4/4**
-  at Android 4,229,025 B / iOS 4,215,897 B HBC against 4.24 / 3.06 MB; web E2E
+  at Android 4,228,994 B / iOS 4,215,867 B HBC against 4.24 / 3.06 MB; web E2E
   **13/13**; two-tab **10/10**.
 - **New gates:** accessibility **PASS** (six tab roots, Quick Find and First run;
   EN/JA; 320/420 px; the gate still warns on controls below the 44 px
@@ -213,11 +212,11 @@ All six workstreams landed on 13 December 2026. The locally run gates pass:
 
 Still open after wave 1:
 
-- CI has not run. The workflows, Dependabot, CodeQL, SBOM upload and secret scan
-  are written, but no remote exists. PLAN tasks C3–C7 and C13 stay **DOING**.
-- The worktree is not clean: 46 paths hold wave 1. A2 stays **DOING** until one
-  reviewed commit holds the work. The issue forms and PR template exist locally
-  but cannot appear on GitHub until a remote exists, so B6 stays **DOING**.
+- CI is green on `main`. Dependabot, CodeQL, the SBOM upload and the secret scan
+  have run. The native workflow compiles Android and the iOS simulator,
+  including the Auto IV extension.
+- The tree is clean and the wave-1 work is committed. A2 is done. B6 is done:
+  the issue forms and PR template are live on GitHub.
 - The production-smoke workflow has not run for 7 days; E8 stays **DOING**.
 - `/join/:code` now opens the room and writes `/chat/:code`; a reload reopens
   the room from the URL. The route matrix covers open, reload and close; the
@@ -225,19 +224,20 @@ Still open after wave 1:
 - Unknown paths render Today but keep the URL. The invalid `/party/:code` path
   is rewritten to `/`; other paths are not canonicalised.
 - The accessibility gate covers the tab roots and two dialogs, not every modal or
-  every dynamic state. It reports 44 px warnings (189 entries in the latest run);
+  every dynamic state. It reports 44 px warnings (the count varies by run, about
+  180–250);
   the same control repeats across routes and viewports, so this is not a
   unique-control count. WCAG AA is met.
 - The native cap moved 4.22 → 4.24 MB for measured features, leaving 10.7 KB
   HBC headroom. The next native feature needs a trim or a new cap decision.
 - No device, Supabase project, signing identity, store account or legal review
-  exists. The six v1.0 cards stay blocked.
+  exists. The five v1.0 cards stay blocked.
 
 ## Order after wave 1
 
 1. Run the full gate on the wave-1 tree; fix regressions.
-2. Ship `v1.0.1` with the C11-2 fix when you approve (A1), then push and run CI
-   (A3). Do not move `v1.0.0`.
+2. Ship `v1.0.1` with the C11-2 fix when you approve (A1). CI already runs on
+   `main`; do not move `v1.0.0`.
 3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
    gates (A6, A7) and signing (A8).
 4. Add coverage, fuzz and offline E2E (D1, D5, D6). Extract the i18n catalog
@@ -249,12 +249,11 @@ Still open after wave 1:
 
 - A licence decision and legal review of the privacy policy, terms and fan
   disclaimer.
-- A GitHub remote, push approval and CI access.
 - One Supabase project, publishable key, OAuth providers and two test accounts.
 - One Android and one iOS device, or a device farm, plus a calendar and Files app.
 - Apple/Google/EAS signing access and store accounts.
 - A licensed data source and a decision on E2E relay encryption.
 - Store listing assets and final privacy labels.
 
-Until those exist, the six blocked cards stay **BLOCKED**. The code and
+Until those exist, the five blocked cards stay **BLOCKED**. The code and
 runbooks can be ready; the evidence cannot be faked.
