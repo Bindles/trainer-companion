@@ -1,5 +1,20 @@
 import type { Page } from 'playwright';
 
+/**
+ * `tsx` compiles callback functions with an esbuild `__name` helper. Playwright
+ * serialises the function source into the page, where that helper does not
+ * exist. Define it once before the first evaluate (and on every navigation),
+ * so the measurement and E2E callbacks keep working under both tsx and Bun.
+ */
+const nameHelperPages = new WeakSet<Page>();
+async function ensureNameHelper(page: Page): Promise<void> {
+  if (nameHelperPages.has(page)) return;
+  const script = 'globalThis.__name = globalThis.__name || ((fn) => fn);';
+  await page.addInitScript(script);
+  await page.evaluate(script);
+  nameHelperPages.add(page);
+}
+
 export const APP_STATE_KEY = 'trainer-companion:v1';
 export const APP_DB_NAME = 'trainer-companion';
 export const APP_FALLBACK_PREFIX = 'trainer-companion:idb-fallback:';
@@ -33,6 +48,7 @@ export interface StoredWebState {
  * The schema names mirror apps/mobile/src/db/idb.ts.
  */
 export async function readWebState(page: Page): Promise<StoredWebState | null> {
+  await ensureNameHelper(page);
   return page.evaluate(async ({ key, dbName, parts, partPrefix }) => {
     const legacy = (): StoredWebState | null => {
       try {
@@ -112,6 +128,7 @@ export async function readWebStateLength(page: Page): Promise<number> {
 
 /** Read the newest per-tab dirty fallback, if any. */
 export async function readWebFallback(page: Page): Promise<StoredWebState | null> {
+  await ensureNameHelper(page);
   return page.evaluate((prefix) => {
     try {
       const records: { state: StoredWebState; revision: number; at: number }[] = [];
