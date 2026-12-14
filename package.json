@@ -1,6 +1,6 @@
 {
   "name": "trainer-companion",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Offline-first collection, raid-party and PvP companion for Pokémon GO players.",
   "workspaces": [

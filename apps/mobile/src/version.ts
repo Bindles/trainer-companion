@@ -1,5 +1,5 @@
 /** The user-facing release identity shown in Settings → About. */
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 export const BUILD_LABEL = 'December 2026';
 
 export interface BuildNote {
@@ -35,6 +35,10 @@ export const BUILD_NOTES: BuildNote[] = [
   {
     en: 'Quick Find reaches species, raids, events and every screen in one field.',
     ja: 'クイック検索は、種族・レイド・イベント・全画面へ1つの入力欄で移動できます。',
+  },
+  {
+    en: 'If the phone blocks notifications, Settings shows a warning and a button that opens the system notification settings.',
+    ja: '端末が通知をブロックしているときは、設定画面に警告と、システムの通知設定を開くボタンを表示します。',
   },
   {
     en: 'Offline startup and repeat visits stay fast; the catalogue ships with the app.',

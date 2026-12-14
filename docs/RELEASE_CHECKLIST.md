@@ -1,6 +1,6 @@
 # Release checklist — Trainer Companion
 
-Status: **v1.0.0 process, 13 December 2026.** Use this for every web or native
+Status: **v1.0.1 process, 14 December 2026.** Use this for every web or native
 release. It is deliberately strict: a release is not a build that happens to
 pass; it is a recorded, reproducible artifact with a rollback.
 
@@ -35,9 +35,9 @@ Two environment notes:
 - [ ] `README.md` and `ROADMAP.md` measurements and the release state are true.
 - [ ] `FINISH.md` evidence is updated; no card moves to DONE without its gate.
 
-For a C11-2 fix release, the shipped tag must include commit `87f339a` and a
-version bump (for example `v1.0.1`). Do not move `v1.0.0`; its tag stays at
-`9fe14a9`.
+`v1.0.1` ships the C11-2 fix `87f339a` and the version bump, so About and the
+tag agree. Do not move `v1.0.0`; its tag stays at `9fe14a9`. A later release
+needs its own bump and tag.
 
 ## 2. Gates
 

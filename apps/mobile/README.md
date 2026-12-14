@@ -15,9 +15,9 @@ The browser harness seeds a demo box into `localStorage`. The native app starts
 empty and asks for a scan; it stores the collection in `user.db` and the
 catalogue in `catalog.db`.
 
-The release candidate is tag `v1.0.0` on the public repository
-[Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
-`BETA.md` lists what a signed build still needs.
+The latest release tag is `v1.0.1` on the public repository
+[Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). It is
+the live web build. `BETA.md` lists what a signed native build still needs.
 
 ## Quick Find and first run
 

@@ -11,8 +11,8 @@ Worker, the Supabase migration and the relay setup.
 | 1.x (latest shipped tag) | Yes |
 | Older tags, unshipped commits, branches | No |
 
-The current release is `v1.0.0`. The C11-2 fix is committed after that tag and
-is not in a shipped tag yet. Fixes land on the latest 1.x line.
+The current release is `v1.0.1`, which includes the C11-2 fix. Fixes land on
+the latest 1.x line.
 
 ## Report a vulnerability
 

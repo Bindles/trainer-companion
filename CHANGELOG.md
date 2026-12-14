@@ -3,20 +3,24 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
-## Unreleased (live on the web since 14 December 2026)
+## v1.0.1 — 14 December 2026
 
-- Deployed to the live site on 14 December 2026 from `main`. The
-  preview deploy and production each passed the 24-check production smoke. The
-  app still reports version 1.0.0; the `v1.0.0` tag is behind the live build.
-  Entry, worker, service-worker and card details are in
-  `docs/OPERATIONS.md#last-deploy`.
+The first patched release. It is tagged `v1.0.1` and ships the PLAN-100 wave 1
+work below, the 1200×630 share card and the notification settings button. The
+deploy record is in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
+
+- Settings → About reports **1.0.1 · December 2026**, so the live site and the
+  shipped tag agree. `APP_VERSION`, the root and mobile package versions and
+  `REPORT_APP_VERSION` moved to 1.0.1. The native build number and version code
+  stay at 1 because no store upload happened.
 - The 1200×630 share card is served from the site origin and is not in the
   service-worker precache. Precaching it pushed the decoded footprint to
   2,144.8 / 2,000 KiB; CI caught it, so the worker skips it.
 - A denied notification permission keeps the warning and adds an **Open
   notification settings** button on Android and iOS.
 
-### PLAN-100 wave 1 — 13 December 2026
+### PLAN-100 wave 1 (included in 1.0.1)
 
 - Added the complete-product plan (`PLAN-100.md`), security and conduct
   policies, a threat model, a data map, privacy and support drafts, operations

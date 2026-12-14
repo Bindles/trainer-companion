@@ -28,11 +28,11 @@ Related: [`DATA_MAP.md`](DATA_MAP.md), [`../PRIVACY.md`](../PRIVACY.md),
 - Display name: **Trainer Companion**; scheme `trainercompanion`.
 - Orientation: portrait; iOS tablet support is **off**; Android phone form
   factor. Do not claim tablet support.
-- Version `1.0.0`, build number / version code `1` today. Raise both for every
-  upload; never reuse them.
+- Version `1.0.1`, build number / version code `1` today (no store upload yet).
+  Raise both for every upload; never reuse them.
 - The About screen must match the tag (`apps/mobile/src/version.ts`).
-- The C11-2 fix is after `v1.0.0`; a store build must come from a new tag
-  (for example `v1.0.1`), not from `v1.0.0`.
+- A store build must come from a shipped tag: use `v1.0.1`, which includes the
+  C11-2 fix. Do not build from `v1.0.0`.
 
 ## Apple App Store
 

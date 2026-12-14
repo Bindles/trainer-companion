@@ -1,7 +1,9 @@
-# Data map — Trainer Companion v1.0.0
+# Data map — Trainer Companion v1.0.1
 
 Status: **verified against the code on 13 December 2026** (commit `87f339a`
-plus the wave-1 Quick Find recents and recovery-copy wipe). This map covers the shipping app,
+plus the wave-1 Quick Find recents and recovery-copy wipe). Re-checked for
+`v1.0.1` on 14 December 2026: the version bump and the notification settings
+button do not change the data flows below. This map covers the shipping app,
 the web build and the optional Supabase project. It is a factual engineering
 map, not a legal document. `PRIVACY.md` turns it into user-facing language;
 `docs/STORE_READINESS.md` maps it to store labels.
@@ -125,5 +127,5 @@ It does **not**:
 `src/metrics.ts`, `src/moderation.ts`, `src/local-wipe.ts`,
 `src/search/quickFindRecents.ts`, `src/platform/share-file.native.ts`,
 `infra/supabase/migrations/0001_trainer_backups.sql`,
-`infra/supabase/README.md`, `scripts/smoke-production.ts` and the v1.0.0
+`infra/supabase/README.md`, `scripts/smoke-production.ts` and the v1.0.1
 `README.md`.

@@ -1,7 +1,8 @@
 # Threat model
 
-Status: 13 December 2026, deployed 14 December. Scope: the current tree (v1.0.0
-plus the PLAN-100 wave 1), the static web deployment and Worker, the Supabase backup
+Status: 14 December 2026. Scope: the current tree (v1.0.1: the PLAN-100 wave 1
+work, the share card and the notification settings button), the static web
+deployment and Worker, the Supabase backup
 migration and the optional Realtime relay. This is a working model, not a
 certification or a legal opinion.
 

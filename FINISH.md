@@ -140,10 +140,10 @@ Do these in order. A card stays **BLOCKED** until its checks pass and its own
 evidence is attached. The **Start** (or **Runbook**) line under each card has
 the detailed steps. No card moves off blocked without evidence.
 
-**Build note:** `v1.0.0` is `9fe14a9`. The C11-2 fix `87f339a` comes after it,
-so a build from `v1.0.0` alone fails C11-2. Tag the commit you will ship with
-that fix (for example `v1.0.1`, with the app version bumped so About matches)
-and use one build hash in C13, C11 and C10. Do not move `v1.0.0`.
+**Build note:** `v1.0.0` is `9fe14a9`; the C11-2 fix `87f339a` comes after it.
+`v1.0.1` is the shipped tag and includes that fix with the version bump, so
+About matches the tag. Use one build hash in C13, C11 and C10. Do not move
+`v1.0.0`.
 
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).

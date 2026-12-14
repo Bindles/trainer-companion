@@ -1,8 +1,7 @@
 # Privacy — Trainer Companion
 
 > **Draft for legal review.** This describes the current tree honestly: the
-> v1.0.0 build plus the PLAN-100 wave 1 changes, which are live on the web
-> since 14 December 2026. It is not legal
+> v1.0.1 build, which is live on the web since 14 December 2026. It is not legal
 > advice and it is not a published privacy policy yet. A qualified
 > lawyer must review it, the operator's Supabase and hosting terms, and the
 > store privacy labels before release. Effective date, controller name and
@@ -210,8 +209,8 @@ publishing this policy.
 
 ## Changes and contact
 
-This draft is dated **13 December 2026** and covers the current tree (v1.0.0 plus
-the wave 1 changes that are live since 14 December 2026). Material changes must
+This draft is dated **13 December 2026** and covers the current tree (v1.0.1,
+live since 14 December 2026). Material changes must
 update the effective date, the in-app What's new notes and the store labels.
 
 - Privacy and deletion requests: `support@trainercompanion.app` (confirm the
