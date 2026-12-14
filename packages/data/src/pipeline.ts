@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Catalogue } from '@pt/engine';
 import { buildBundle, readBundle, writeBundle } from './bundle.js';
@@ -43,7 +43,8 @@ export function buildAndWrite(outDir = OUT_DIR): PipelineResult {
   const copies = [join(ROOT, 'apps', 'mobile', 'assets'), join(ROOT, 'apps', 'admin', 'public')];
   const copied: string[] = [];
   for (const dir of copies) {
-    if (!existsSync(dir)) continue;
+    // A fresh checkout has no apps/admin/public folder because both files in it
+    // are generated. Create the consumer folder instead of silently skipping it.
     mkdirSync(dir, { recursive: true });
     copyFileSync(written.bundlePath, join(dir, 'bundle.v1.json'));
     copyFileSync(written.metaPath, join(dir, 'meta.json'));
