@@ -249,7 +249,7 @@ class VisionOcrModule : Module() {
   }
 
   private fun sampleBars(bitmap: Bitmap, profileId: String?): Map<String, Any?> {
-    val isIOS = profileId?.contains("ios") ?? false
+    val isIOS = profileId != null && profileId.contains("ios")
     val ys = if (isIOS) doubleArrayOf(0.62, 0.68, 0.74) else doubleArrayOf(0.58, 0.65, 0.72)
     val x0 = if (isIOS) 0.12 else 0.10
     val x1 = 0.82
