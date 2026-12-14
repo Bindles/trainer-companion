@@ -648,16 +648,17 @@ faster. The live cold transfer was 196.8 KiB of startup JS and 295.5 KiB total,
 against 191.8 / 256.3 KiB locally; that figure included the host's session
 request and headers, and the app entry was the same hashed file. The first pass measured
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
-reported. The live site now serves the 14 December `main` deploy
-(`index-Bvq_9La3.js`), so the deployed numbers above belong to
+reported. The live site now serves the `v1.0.1` deploy
+(`index-CWL_cPe7.js`), so the deployed numbers above belong to
 the earlier v1.0.0 build. The current tree measured 408 ms cold paint /
 2,926 ms app-ready and 64 / 389 ms on a repeat, locally on the same profile on
-14 December; the new deploy was not re-measured in that profile.
+14 December; the `v1.0.1` deploy was not re-measured in that profile.
 
 The PLAN-100 wave 1 tree was measured in the same profile on 13 December: cold
 first paint 316 ms and app-ready 2,338 ms; repeat 40 ms and 286 ms, with no app
 JS. Cold startup JS is 192.6 KiB and the total is 255.3 KiB. These are the
-tree's numbers; that tree has been the live build since 14 December 2026.
+tree's numbers; that tree was the live build from 14 December 2026 until the
+`v1.0.1` deploy that evening.
 
 The party builder's hot loop was measured and cut in the 9 December pass. On the
 same 2,000-Pokémon box, 30 runs after one warm-up went from median 36.1 ms /
@@ -787,11 +788,13 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- **v1.0.1 deploy (14 December 2026, 19:52 UTC):** local gates: typecheck exit
-  0; **572 tests in 78 files**; free-tier **13/13**; web budgets **9/9** at 437.1 KiB; startup
-  **9/9** (see the performance section); web E2E **13/13**; two-tab pass;
-  accessibility and the 36-route reload matrix green; client secret scan clean.
-  The preview deploy passed **24/24**, then the live site **24/24**. The live
+- **v1.0.1 deploy (14 December 2026, 19:52 UTC):** typecheck exit 0 and the
+  moderation test passed locally for the bump. The bump changes the version
+  string and the notes only, so the wave-1 gate results below still cover the
+  code. `check-budgets` passed **9/9** at 437.2 KiB on 14 December. The `ci`,
+  security and CodeQL workflows are green on `18ad8e1`; the native workflow was
+  queued when this record was written. The preview deploy passed **24/24**,
+  then the live site **24/24**. The live
   head carries the 1200×630 card from the site's own origin (`?v=5fb020e0`),
   the card returns 200 `image/png` to a crawler, `/api/health` answers
   `trainer-companion`, and `/dex/25` returns 200. Settings → About on the live

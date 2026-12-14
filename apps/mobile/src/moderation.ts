@@ -1,5 +1,6 @@
 import type { ChatMessage } from './chat/types';
 import { kv } from './platform/kv';
+import { APP_VERSION } from './version';
 
 /**
  * Device-local moderation for the public relay rooms.
@@ -11,7 +12,7 @@ import { kv } from './platform/kv';
  */
 export const MODERATION_STORAGE_KEY = 'moderation-v1';
 export const SUPPORT_EMAIL = 'support@trainercompanion.app';
-export const REPORT_APP_VERSION = '1.0.1';
+export const REPORT_APP_VERSION = APP_VERSION;
 export const MAX_BLOCKED_CODES = 100;
 export const MAX_BLOCKED_HANDLES = 100;
 export const MAX_REPORTS = 20;

@@ -117,7 +117,7 @@ happens if I tap, and what is it based on?*
 - **Tag and About agree** — `v1.0.1` at `18ad8e1` moves the app, report and
   package versions to 1.0.1 and adds the notification settings note. The live
   entry is `index-CWL_cPe7.js`; the preview and production deploys each passed
-  24/24. The service worker moved to `136f1ee3dfdb` with 17 precache files, and
+  24/24. The service worker moved to `136f1ee3dfdb` with 16 precache files, and
   the share card stays out of the cache. Signed native builds and the device
   tables are still open, so C13 stays blocked.
 

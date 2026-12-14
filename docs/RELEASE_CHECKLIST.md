@@ -76,7 +76,8 @@ Record these in the release note or `FINISH.md`:
 - [ ] Android: HBC bytes and JS bytes.
 - [ ] iOS: HBC bytes and JS bytes.
 - [ ] SHA-256 of each artifact kept for rollback.
-- [ ] The previous web artifact and hashes are kept.
+- [ ] The previous web artifact and hashes are kept, or the missing file is
+      logged with a rebuild commit and a reason.
 
 ## 4. Deploy (web)
 
@@ -91,7 +92,7 @@ Record these in the release note or `FINISH.md`:
   - [ ] Settings → About shows the new version and the new What's new notes.
   - [ ] 420 px and 360 px, English and Japanese, no horizontal overflow.
   - [ ] No console errors; every script and data chunk returns 200.
-  - [ ] `/sw.js` is the new build and precaches every build asset (17 files
+  - [ ] `/sw.js` is the new build and precaches every build asset (16 files
         on 14 December 2026).
   - [ ] `/api/health` returns `ok: true, app: "trainer-companion"`.
   - [ ] Signed-out `/api/me` is 401; a foreign origin is 403.
@@ -176,6 +177,6 @@ Known limitations:
 - a gate is skipped or a failure is explained away;
 - a secret, service-role key or signing key is in the client or the diff;
 - the version and About screen disagree;
-- the rollback artifact is missing;
+- the rollback artifact is missing and no rebuild commit is recorded;
 - the privacy/data map and store labels do not match the build;
 - a device, hosted or signing card is claimed without its evidence.
