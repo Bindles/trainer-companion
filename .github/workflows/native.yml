@@ -54,7 +54,7 @@ jobs:
         run: ./gradlew :app:compileDebugKotlin testDebugUnitTest --no-daemon --stacktrace
 
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       CI: '1'
