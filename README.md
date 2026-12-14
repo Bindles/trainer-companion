@@ -792,9 +792,8 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   moderation test passed locally for the bump. The bump changes the version
   string and the notes only, so the wave-1 gate results below still cover the
   code. `check-budgets` passed **9/9** at 437.2 KiB on 14 December. The `ci`,
-  security and CodeQL workflows are green on `18ad8e1`; the native workflow was
-  queued when this record was written. The preview deploy passed **24/24**,
-  then the live site **24/24**. The live
+  security, CodeQL and native workflows are green on `18ad8e1`. The preview
+  deploy passed **24/24**, then the live site **24/24**. The live
   head carries the 1200×630 card from the site's own origin (`?v=5fb020e0`),
   the card returns 200 `image/png` to a crawler, `/api/health` answers
   `trainer-companion`, and `/dex/25` returns 200. Settings → About on the live
