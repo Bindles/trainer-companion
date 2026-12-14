@@ -34,14 +34,15 @@ const VIEWPORTS = [
   { name: '420', width: 420, height: 900 },
 ];
 const LANGUAGES = ['en', 'ja'] as const;
-const ROUTES = [
+type RouteCase = { path: string; label: string; ready?: string };
+const ROUTES: RouteCase[] = [
   { path: '/', label: 'Today' },
   { path: '/box', label: 'Box' },
   { path: '/raids', label: 'Raids' },
   { path: '/battle', label: 'Battle' },
   { path: '/chat', label: 'Chat' },
   { path: '/more', label: 'More' },
-  { path: '/blog', label: 'Blog' },
+  { path: '/blog', label: 'Blog', ready: 'article h1' },
 ];
 
 const MIME: Record<string, string> = {
@@ -118,6 +119,25 @@ async function startStaticServer(): Promise<{ server: Server; origin: string }> 
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('could not bind the a11y server');
   return { server, origin: `http://127.0.0.1:${address.port}` };
+}
+
+/**
+ * The post screenshots load from raw.githubusercontent.com. Serve them from
+ * the repository copy so this gate stays offline and a GitHub outage cannot
+ * fail an accessibility check. A wrong path still logs a console error.
+ */
+async function serveBlogImages(page: Page): Promise<void> {
+  await page.route('https://raw.githubusercontent.com/**', async (route) => {
+    const url = new URL(route.request().url());
+    const relative = url.pathname.split('/main/')[1] ?? '';
+    const root = resolve('.') + sep;
+    const file = resolve(relative);
+    if (relative && file.startsWith(root) && existsSync(file)) {
+      await route.fulfill({ status: 200, contentType: 'image/png', body: await readFile(file) });
+    } else {
+      await route.fulfill({ status: 404, body: '' });
+    }
+  });
 }
 
 async function waitForShell(page: Page): Promise<void> {
@@ -272,6 +292,7 @@ async function openAs(
     { key: APP_STATE_KEY, state: seed(language, onboardingDone) },
   );
   const page = await context.newPage();
+  await serveBlogImages(page);
   return { page, close: () => context.close() };
 }
 
@@ -293,6 +314,9 @@ async function main(): Promise<void> {
         for (const route of ROUTES) {
           await page.goto(origin + route.path, { waitUntil: 'domcontentloaded' });
           await waitForShell(page);
+          if (route.ready) {
+            await page.locator(route.ready).first().waitFor({ timeout: 30_000 });
+          }
           const stray = await page.locator('[role="dialog"]').count();
           if (stray > 0) {
             consoleProblems.push(`dialog stayed open on ${route.path} with onboardingDone`);

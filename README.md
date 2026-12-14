@@ -93,10 +93,11 @@ a device or signing access.
 
 ## Blog
 
-The web app has a public **/blog** page. It renders the Markdown posts in
-[`blog/`](blog/) from this repository, so a post is written once and GitHub and
-the app show the same file. The page needs no account and is not covered by the
-first-run tour. It is in `main` now and ships with the next web deploy.
+The web app has a public [`/blog`](https://trainer-companion-wjxl2c.freebuff.site/blog)
+page. It renders the Markdown posts in [`blog/`](blog/) from this repository, so
+a post is written once and GitHub and the app show the same file. The page needs
+no account and is not covered by the first-run tour. It is in `main` now and
+ships with the next web deploy; until then that URL is not live.
 
 ## Contents
 
@@ -123,7 +124,7 @@ the app says so instead of hiding it. See
 ## What is in this repository
 
 ```
-apps/mobile          Expo / React Native app, 31 routes + 4 modals, Vite preview harness
+apps/mobile          Expo / React Native app, 32 routes + 4 modals, Vite preview harness
 apps/admin           internal Next.js data-QA console with reviewable overrides
 packages/engine      pure TypeScript: CP/IV maths, PvP ranks, party builder, triage, share codes
 packages/data        ingest, normalise, validate, diff and publish versioned bundles
@@ -604,7 +605,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 446 KiB total app JS (443.2
+`npm run perf:budget` gates these numbers in CI: 446 KiB total app JS (443.3
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue

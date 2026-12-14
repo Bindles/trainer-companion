@@ -1,5 +1,3 @@
-/// <reference types="vite/client" />
-
 /**
  * The blog posts, read from `blog/*.md` at build time. Vite inlines the raw
  * files into the lazy screen chunk, so the site serves the same Markdown that

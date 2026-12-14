@@ -20,11 +20,11 @@ export type Inline =
   | { kind: 'link'; href: string; children: Inline[] };
 
 export type Block =
-  | { kind: 'heading'; level: 2 | 3; text: string }
+  | { kind: 'heading'; level: 2 | 3 | 4; text: string }
   | { kind: 'paragraph'; children: Inline[] }
   | { kind: 'list'; ordered: boolean; items: Inline[][] }
   | { kind: 'image'; src: string; alt: string }
-  | { kind: 'code'; text: string; language: string }
+  | { kind: 'code'; text: string }
   | { kind: 'quote'; children: Inline[] }
   | { kind: 'rule' };
 
@@ -69,9 +69,27 @@ function isBlockStart(line: string): boolean {
     /^\d+\.\s+/.test(line) ||
     /^>\s?/.test(line) ||
     /^```/.test(line) ||
-    /^!\[[^\]]*\]\([^)]*\)$/.test(line) ||
+    /^!\[[^\]]*\]\(.+\)$/.test(line) ||
     /^---+$/.test(line)
   );
+}
+
+/**
+ * The closing `)` of a link target, allowing balanced parentheses in a URL
+ * (for example a Wikipedia link that ends in `_(b)`). A space ends the scan:
+ * post links have no spaces.
+ */
+function linkTargetEnd(input: string, start: number): number {
+  let depth = 0;
+  for (let index = start; index < input.length; index += 1) {
+    const char = input[index];
+    if (char === '(') depth += 1;
+    else if (char === ')') {
+      if (depth === 0) return index;
+      depth -= 1;
+    } else if (/\s/.test(char ?? '')) return -1;
+  }
+  return -1;
 }
 
 /**
@@ -105,7 +123,7 @@ export function parseInline(input: string): Inline[] {
     if (char === '[') {
       const close = input.indexOf(']', index + 1);
       if (close > index && input[close + 1] === '(') {
-        const end = input.indexOf(')', close + 2);
+        const end = linkTargetEnd(input, close + 2);
         if (end > close) {
           flush();
           nodes.push({
@@ -171,7 +189,7 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
       const text = heading[2]!.trim();
       if (!title && level === 1) {
         title = text;
-      } else if (level === 2 || level === 3) {
+      } else if (level === 2 || level === 3 || level === 4) {
         blocks.push({ kind: 'heading', level, text });
       } else if (level === 1) {
         blocks.push({ kind: 'heading', level: 2, text });
@@ -181,7 +199,6 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     }
 
     if (line.startsWith('```')) {
-      const language = line.slice(3).trim();
       const body: string[] = [];
       index += 1;
       while (index < lines.length && !(lines[index] ?? '').trim().startsWith('```')) {
@@ -189,11 +206,11 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
         index += 1;
       }
       if (index < lines.length) index += 1;
-      blocks.push({ kind: 'code', text: body.join('\n'), language });
+      blocks.push({ kind: 'code', text: body.join('\n') });
       continue;
     }
 
-    const image = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(line);
+    const image = /^!\[([^\]]*)\]\((.+)\)$/.exec(line);
     if (image) {
       blocks.push({ kind: 'image', alt: image[1]!.trim(), src: resolveBlogUrl(image[2]!) });
       index += 1;

@@ -41,12 +41,12 @@ happens if I tap, and what is it based on?*
 
 | Area | State |
 |---|---|
-| App | Expo / React Native 0.88, 6 tabs, 31 routes + 4 modals, Vite web harness |
+| App | Expo / React Native 0.88, 6 tabs, 32 routes + 4 modals, Vite web harness |
 | Data | 1,623 forms, 301 moves, 33 bosses, 6 events, 5 cups; 659 KB raw / 83 KB gzip |
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 572 tests / 78 files, typecheck, web 438.2 KiB gzip (440 cap), native 4,228,994 B / 3,052,354 B (4.24/3.06 MB cap) |
+| Quality | 580 tests / 79 files, typecheck, web 443.3 KiB gzip (446 cap), native 4,228,994 B / 3,052,354 B (4.24/3.06 MB cap) |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)

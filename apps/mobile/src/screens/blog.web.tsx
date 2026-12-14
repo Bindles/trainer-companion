@@ -1,6 +1,5 @@
 import React from 'react';
 import type { CSSProperties } from 'react';
-import { View } from 'react-native';
 import { useApp } from '../store';
 import { useNav } from '../navigation';
 import { Card, Screen, Text } from '../components/ui';
@@ -53,14 +52,24 @@ function inlineNodes(nodes: Inline[]): React.ReactNode[] {
 function blockNode(block: Block, index: number): React.ReactNode {
   switch (block.kind) {
     case 'heading':
-      return block.level === 2 ? (
-        <h2 key={index} style={styles.h2}>
+      if (block.level === 2) {
+        return (
+          <h2 key={index} style={styles.h2}>
+            {block.text}
+          </h2>
+        );
+      }
+      if (block.level === 3) {
+        return (
+          <h3 key={index} style={styles.h3}>
+            {block.text}
+          </h3>
+        );
+      }
+      return (
+        <h4 key={index} style={styles.h4}>
           {block.text}
-        </h2>
-      ) : (
-        <h3 key={index} style={styles.h3}>
-          {block.text}
-        </h3>
+        </h4>
       );
     case 'paragraph':
       return (
@@ -141,13 +150,11 @@ export function BlogScreen() {
       ) : (
         POSTS.map((post) => (
           <Card key={post.slug} style={{ padding: spacing.lg }}>
-            <View>
-              <article lang="en" style={styles.article}>
-                <h1 style={styles.h1}>{post.title}</h1>
-                {post.date ? <p style={styles.date}>{post.date}</p> : null}
-                {post.blocks.map(blockNode)}
-              </article>
-            </View>
+            <article lang="en" style={styles.article}>
+              <h1 style={styles.h1}>{post.title}</h1>
+              {post.date ? <p style={styles.date}>{post.date}</p> : null}
+              {post.blocks.map(blockNode)}
+            </article>
           </Card>
         ))
       )}
@@ -175,6 +182,7 @@ const styles: Record<string, CSSProperties> = {
   },
   h2: { margin: '20px 0 8px', fontSize: 18, lineHeight: 1.3, fontWeight: 700 },
   h3: { margin: '16px 0 6px', fontSize: 16, lineHeight: 1.3, fontWeight: 700 },
+  h4: { margin: '14px 0 4px', fontSize: 15, lineHeight: 1.3, fontWeight: 700 },
   paragraph: { margin: '0 0 12px' },
   list: { margin: '0 0 12px', paddingLeft: 20 },
   listItem: { marginBottom: 4 },

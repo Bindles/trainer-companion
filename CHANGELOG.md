@@ -11,8 +11,8 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 - The route reload matrix now includes `/blog` (37 routes), and the
   accessibility gate audits it at 320/420 px in English and Japanese.
 - Raised the web JS budget from 440 to 446 KiB gzip for the page. The build
-  measures 443.2 KiB, with the page in the lazy `rest` chunk and the startup
-  entry unchanged.
+  measures 443.3 KiB, with the page in the lazy `rest` chunk and the startup
+  entry unchanged. Added parser tests for the post files and edge cases.
 
 ## v1.0.1 — 14 December 2026
 
