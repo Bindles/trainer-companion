@@ -29,12 +29,16 @@ bun scripts/make-social-preview.ts
 
 The script lays the two captures out in headless Chromium and stops with an
 error if the card is not exactly 1200 × 630, if the text or the phones leave the
-safe area, if an input looks blank, or if both inputs are the same file. It also
-writes the content hash into both image URLs (`?v=…`), so a new card is not
-served from a crawler's cache.
+safe area, if an input looks blank, or if both inputs are the same file. It then
+copies the PNG to `apps/mobile/web/social-preview.png` (served at
+`/social-preview.png`) and writes the content hash into both image URLs
+(`?v=…`), so a new card is not served from a crawler's cache.
 
-The live site has served this card since the 14 December 2026 deploy of `main`:
-the page head and the GitHub raw URL both point at the versioned file.
+The web build copies the PNG to `/social-preview.png` on the site origin, and
+the page head points there with the content hash, so the live page and the card
+are deployed together and a later commit cannot change the live preview.
+`docs/screenshots/social-preview.png` is the canonical file; do not edit
+`apps/mobile/web/social-preview.png`, which the script writes.
 
 ## Regenerate
 

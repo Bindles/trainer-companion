@@ -10,17 +10,22 @@
  *   bun scripts/capture-screenshots.ts   # refresh the two inputs
  *   bun scripts/make-social-preview.ts
  *
- * Output: `docs/screenshots/social-preview.png`, also used as `og:image` in
- * `apps/mobile/index.html`. The script writes the PNG's content hash into both
- * image URLs (`?v=…`) so a crawler cache cannot keep an old card.
+ * Output: `docs/screenshots/social-preview.png`. The same bytes are copied to
+ * `apps/mobile/web/social-preview.png`, which the web build serves at
+ * `/social-preview.png`, and `apps/mobile/index.html` points both image tags at
+ * that site URL with the PNG's content hash (`?v=…`). A live page therefore
+ * cannot show a card from a later commit, and a crawler cache cannot keep an
+ * old one.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const SHOTS = resolve('docs/screenshots');
 const OUT = join(SHOTS, 'social-preview.png');
+const WEB_CARD = resolve('apps/mobile/web/social-preview.png');
+const CARD_URL = 'https://trainer-companion-wjxl2c.freebuff.site/social-preview.png';
 const HTML = resolve('apps/mobile/index.html');
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -36,18 +41,22 @@ function dataUri(file: string): string {
   return `data:image/png;base64,${readFileSync(path).toString('base64')}`;
 }
 
-/** Point both image tags at the current bytes so a crawler cache cannot serve an old card. */
-function versionImageUrl(digest: string): void {
+/**
+ * Ship the card with the site and point both tags at those exact bytes.
+ * The site URL and its `?v=` hash move together, so a live page cannot show a
+ * card from a later commit and a crawler cache cannot keep an old one.
+ */
+function publishCard(png: Buffer, digest: string): void {
+  mkdirSync(dirname(WEB_CARD), { recursive: true });
+  writeFileSync(WEB_CARD, png);
+
   const source = readFileSync(HTML, 'utf8');
-  const any = /docs\/screenshots\/social-preview\.png(?:\?v=[0-9a-f]+)?/g;
+  const any = /https:\/\/[^"]*\/social-preview\.png(?:\?v=[0-9a-f]+)?/g;
   const found = source.match(any)?.length ?? 0;
   if (found !== 2) {
     throw new Error(`${HTML} must point og:image and twitter:image at social-preview.png (found ${found}).`);
   }
-  const versioned = source.replace(
-    any,
-    `docs/screenshots/social-preview.png?v=${digest}`,
-  );
+  const versioned = source.replace(any, `${CARD_URL}?v=${digest}`);
   if (versioned !== source) writeFileSync(HTML, versioned);
 }
 
@@ -289,9 +298,10 @@ async function main(): Promise<void> {
     throw new Error(`Wrote ${width}×${height}; expected ${WIDTH}×${HEIGHT}.`);
   }
   const version = createHash('sha256').update(png).digest('hex').slice(0, 8);
-  versionImageUrl(version);
+  publishCard(png, version);
   console.log(
-    `wrote docs/screenshots/social-preview.png ${width}×${height} ${(png.length / 1024).toFixed(1)} KiB (?v=${version})`,
+    `wrote docs/screenshots/social-preview.png and apps/mobile/web/social-preview.png ` +
+      `${width}×${height} ${(png.length / 1024).toFixed(1)} KiB (?v=${version})`,
   );
 }
 

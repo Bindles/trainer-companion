@@ -32,12 +32,12 @@ There is no game-server connection, no push server and no analytics backend.
 |---|---|---|---|
 | Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 after the v1.0.0 deploy (13 Dec 2026) and after the `main` deploy (14 Dec 2026); 6 h workflow exists |
 | `/api/health` | 99.9% | Smoke check | 24/24 includes health |
-| Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave 1 local; deployed **2,657 ms** median (13 Dec) |
-| Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave 1 local; deployed **295 ms** median |
-| Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave 1; **196.8 KiB** deployed |
+| Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave 1 local; **2,657 ms** median on the 13 Dec v1.0.0 deploy (the 14 Dec build was not re-measured) |
+| Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave 1 local; **295 ms** median on the 13 Dec v1.0.0 deploy |
+| Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave 1; **196.8 KiB** on the 13 Dec v1.0.0 deploy |
 | Relay availability | 99.5% when a relay is configured | Supabase status + a room probe | No hosted project exists here; not measured |
 | Data freshness | p95 < 6 h when a live feed is active | `packages/data/out/meta.json` and app stale banner | **Not active.** The shipped rotation is labelled sample data |
-| Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 24/24 on 13 Dec; schedule every 6 h |
+| Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 24/24 on 13 Dec and on 14 Dec; schedule every 6 h |
 
 The error budget policy: if a month burns 50% of the web budget, freeze feature
 work until the cause is fixed; at 100%, ship only reliability fixes until the
@@ -100,17 +100,23 @@ failures as a P1 incident.
 
 ### Last deploy
 
-14 December 2026, `main` at `f8fae68`: entry `index-Bvq_9La3.js`, catalogue
-`bundle.v1-DTx1pkiG.json` (674,607 B; 62,049 B brotli), worker 54,342 B and
-service worker `c1777cbf2620`. The local workerd run, the preview deploy and
-production each passed 24/24. The previous deployment was the `v1.0.0` tag at
-`9fe14a9` (`index-Dk7wTeS5.js`); it was not kept as a file, so a rollback
-rebuilds it from that tag with `bun run site:build` before the deploy. The
-deployed startup was not re-measured in the 1.6 Mbps profile.
+14 December 2026, 04:33 UTC, `main`: entry `index-Bvq_9La3.js`
+(SHA-256 `2ebc9e38…`), catalogue `bundle.v1-DTx1pkiG.json` (674,607 B; 62,049 B
+brotli), worker 54,342 B (SHA-256 `f0d9c26e…`) and service worker
+`01fea345a144` (16 precache files). The head points at
+`/social-preview.png?v=5fb020e0` on this origin (288,602 B, 1200×630). The
+preview deploy and production each passed 24/24. A first production pass at
+04:21 UTC served the same entry with the card on GitHub; the 04:33 rebuild
+changed only the head and added the card asset. The previous deployment was the
+`v1.0.0` tag at `9fe14a9` (`index-Dk7wTeS5.js`); no previous artifact file was
+kept, so the rollback path below is a rebuild from that commit. The deployed
+startup was not re-measured in the 1.6 Mbps profile.
 
 ### Rollback (web)
 
-1. Redeploy the previous `dist` and `worker.js`; keep the same origin.
+1. `git checkout 9fe14a9`, run `bun run site:build`, deploy the fresh
+   `apps/mobile/dist` and `apps/mobile/deploy/worker.js`, then return to `main`.
+   Keep the same origin.
 2. Run `npm run smoke:prod`; confirm the previous entry hash and service worker
    version are served.
 3. Tell users to reload once. The new service worker drops the old cache on

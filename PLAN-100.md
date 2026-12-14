@@ -25,7 +25,7 @@ A product is complete when all four are true:
 
 - **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
   below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
-- The wave-1 tree is deployed (14 December 2026, `main` at `f8fae68`, entry
+- The wave-1 tree is deployed (14 December 2026, `main`, entry
   `index-Bvq_9La3.js`) and passes the 24-check production smoke. The app still
   reports version 1.0.0; the `v1.0.0` tag is behind the live build.
 - The wave-1 tree (live since 14 December 2026) passes: typecheck, **572 tests / 78 files**, web

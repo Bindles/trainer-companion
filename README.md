@@ -74,7 +74,7 @@ same catalogue and engine.
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
 `main` tracks this workspace and `v1.0.0` is tagged at `9fe14a9`. The live web
-build is the **14 December deploy of `main`** at `f8fae68`: `index-Bvq_9La3.js`,
+build is the **14 December deploy of `main`**: `index-Bvq_9La3.js`,
 the wave 1 work and the new link preview. It reports **1.0.0 · December 2026**
 in Settings → About because the app version did not change. The tag is behind
 the live build, so the release page describes the first candidate, not the
@@ -640,15 +640,15 @@ network.
 The deployed v1.0.0 site was measured on 13 December from this workspace
 against https://trainer-companion-wjxl2c.freebuff.site in the same profile,
 median of three: cold first paint 388 ms and app-ready 2,657 ms; repeat 48 ms
-and 295 ms, with no app JS from the network. The live site serves the same
+and 295 ms, with no app JS from the network. The site then served the same
 `index-Dk7wTeS5.js` entry as the local v1.0.0 build, and the measured result
-matches it: cold app-ready is 77 ms (3%) slower, and the repeat is 89 ms faster.
-The live cold transfer is 196.8 KiB of startup JS and 295.5 KiB total, against
-191.8 / 256.3 KiB locally; the live figure includes the host's session request
-and headers, and the app entry is the same hashed file. The first pass measured
+matched it: cold app-ready was 77 ms (3%) slower, and the repeat was 89 ms
+faster. The live cold transfer was 196.8 KiB of startup JS and 295.5 KiB total,
+against 191.8 / 256.3 KiB locally; that figure included the host's session
+request and headers, and the app entry was the same hashed file. The first pass measured
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
 reported. The live site now serves the 14 December `main` deploy
-(`index-Bvq_9La3.js`, commit `f8fae68`), so the deployed numbers above belong to
+(`index-Bvq_9La3.js`), so the deployed numbers above belong to
 the earlier v1.0.0 build. The current tree measured 408 ms cold paint /
 2,926 ms app-ready and 64 / 389 ms on a repeat, locally on the same profile on
 14 December; the new deploy was not re-measured in that profile.
@@ -788,14 +788,16 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 - **Web deploy (14 December 2026):** local gates: typecheck exit 0; **572 tests
   in 78 files**; free-tier **13/13**; web budgets **9/9** at 437.1 KiB; startup
-  **9/9** (cold 408 ms paint / 2,926 ms app-ready, repeat 64 / 389 ms); web E2E
-  **13/13**; two-tab pass; accessibility and the 36-route reload matrix green;
-  client secret scan clean. A local workerd run of the Worker passed **24/24**,
-  then the preview deploy **24/24** and the live site **24/24**. The live head
-  carries the 1200×630 card (`?v=5fb020e0`), `/api/health` answers
-  `trainer-companion`, `/dex/25` returns 200, the service worker is
-  `c1777cbf2620`, and Today and Account loaded at 390 px with no console error.
-  Settings → About on the live site shows **1.0.0 · December 2026**.
+  **9/9** (see the performance section); web E2E **13/13**; two-tab pass;
+  accessibility and the 36-route reload matrix green; client secret scan clean.
+  The preview deploy passed **24/24**, then the live site **24/24**. The live
+  head carries the 1200×630 card from the site's own origin (`?v=5fb020e0`),
+  the card returns 200 `image/png` to a crawler, `/api/health` answers
+  `trainer-companion`, `/dex/25` returns 200, and Today and Account loaded at
+  390 px with no console error. Settings → About on the live site shows
+  **1.0.0 · December 2026**. Artifact hashes, the service-worker version and
+  the rollback path are in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 - **v1.0.0 gate run (13 December 2026):** typecheck exit 0; **542 tests in 76
   files**; free-tier audit **13/13**; admin and web builds; native **4/4**; web
   budgets **9/9** at 435.6 KiB; startup **9/9**; web E2E **13/13**; two-tab

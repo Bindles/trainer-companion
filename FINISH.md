@@ -293,20 +293,18 @@ rollback of the web cache, native build and data bundle is exercised. Every
 failure is fixed or in the release notes.
 
 **Progress (14 Dec 2026):** the live web build is the 14 December deploy of
-`main` at `f8fae68`: entry `index-Bvq_9La3.js`, `bundle.v1-DTx1pkiG.json`
-(674,607 B; 62,049 B brotli), worker 54,342 B and service worker
-`c1777cbf2620`. A local workerd run, the preview deploy and the live site each
-passed the 24-check production smoke that day. Settings → About on the live site
-shows **1.0.0 · December 2026**, and the browser console had no error on Today or
-Account. The `v1.0.0` tag stays at `9fe14a9`, so the live build is ahead of the
-tag. Signed Android and iOS builds, the two device smoke tables and the
-rollback are open, so this card stays BLOCKED.
+`main`. The entry, catalogue, worker and service-worker versions
+and their hashes are in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The preview deploy and
+the live site each passed the 24-check production smoke that day. Settings →
+About on the live site shows **1.0.0 · December 2026**, and the browser console
+had no error on Today or Account. The `v1.0.0` tag stays at `9fe14a9`, so the
+live build is ahead of the tag. Signed Android and iOS builds, the two device
+smoke tables and the rollback are open, so this card stays BLOCKED.
 
-**Earlier evidence (13 Dec 2026):** the v1.0.0 web build from the tagged tree was
-deployed to https://trainer-companion-wjxl2c.freebuff.site and passed the same
-24 checks. Settings → About showed **1.0.0 · December 2026** with all seven 1.0
-notes at 420 px and 360 px wide and in Japanese. The page served
-`index-Dk7wTeS5.js`.
+**Earlier evidence (13 Dec 2026):** the v1.0.0 web build passed the same 24
+checks and showed the seven 1.0 notes at 420 px, 360 px and in Japanese (entry
+`index-Dk7wTeS5.js`).
 
 **Evidence to attach:** both artifact hashes, the two smoke tables, the deploy
 URL, and the rollback note.

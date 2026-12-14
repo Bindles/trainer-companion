@@ -5,11 +5,11 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 
 ## Unreleased (live on the web since 14 December 2026)
 
-- Deployed to the live site on 14 December 2026 from `main` at `f8fae68`:
-  entry `index-Bvq_9La3.js`, service worker `c1777cbf2620`. A local workerd
-  run, the preview deploy and production each passed the 24-check production
-  smoke. The app still reports version 1.0.0; the `v1.0.0` tag is behind the
-  live build.
+- Deployed to the live site on 14 December 2026 from `main`. The
+  preview deploy and production each passed the 24-check production smoke. The
+  app still reports version 1.0.0; the `v1.0.0` tag is behind the live build.
+  Entry, worker, service-worker and card details are in
+  `docs/OPERATIONS.md#last-deploy`.
 - A denied notification permission keeps the warning and adds an **Open
   notification settings** button on Android and iOS.
 
@@ -116,9 +116,9 @@ At 4× CPU the chat action p95 fell from 55.9 to 9.4 ms.
 - Startup **9/9**: cold first paint 452 ms, app-ready 2,580 ms; repeat 64 ms /
   384 ms; startup JS 191.8 KiB.
 - Deployed startup, same profile (13 Dec, median of three): cold 388 ms /
-  2,657 ms; repeat 48 ms / 295 ms; no app JS on repeat. The live site serves
+  2,657 ms; repeat 48 ms / 295 ms; no app JS on repeat. The site then served
   the same `index-Dk7wTeS5.js` entry as the local v1.0.0 build, so the result
-  matches within 3% on cold app-ready and is 89 ms faster on repeat.
+  matched within 3% on cold app-ready and was 89 ms faster on repeat.
 - Native bundle **4/4**: Android 4,215,215 B HBC / 3,045,211 B JS; iOS
   4,202,543 B / 3,037,196 B; caps 4.22 / 3.06 MB.
 - Web E2E **13/13**; two-tab storage **10/10**.

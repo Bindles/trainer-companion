@@ -132,9 +132,9 @@ happens if I tap, and what is it based on?*
 - **Deployed v1.0.0 on 13 December** — same 1.6 Mbps / 150 ms / 4× CPU profile,
   median of three, against https://trainer-companion-wjxl2c.freebuff.site: cold
   first paint 388 ms and app-ready 2,657 ms; repeat 48 ms / 295 ms, with no app
-  JS. The live site serves the same `index-Dk7wTeS5.js` as the local v1.0.0
-  build, so that result holds: cold app-ready is 77 ms slower and the repeat is
-  89 ms faster.
+  JS. The site then served the same `index-Dk7wTeS5.js` as the local v1.0.0
+  build, so that result held: cold app-ready was 77 ms slower and the repeat
+  was 89 ms faster.
 - **PLAN-100 wave 1 (13 December; live since 14 December 2026)** — 572 tests / 78 files; web
   438.2 KiB gzip (440 cap); startup 316 ms / 2,338 ms cold and 40 / 286 ms
   repeat; Android 4,228,994 B HBC / 3,052,354 B JS and iOS 4,215,867 B /
