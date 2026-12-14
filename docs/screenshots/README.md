@@ -18,9 +18,10 @@ refresh would remove that banner.
 ## Social preview
 
 [`social-preview.png`](social-preview.png) is the **1200 × 630** card for link
-shares. It is built from `box.png` and `raids.png`, so every pixel in it comes
-from the real web build. `apps/mobile/index.html` uses it as `og:image` and as
-the `summary_large_image` Twitter card.
+shares. The two phone images in it are the real `box.png` and `raids.png`
+captures. The background, the type and the chips are drawn by the script.
+`apps/mobile/index.html` uses the card as `og:image` and as the
+`summary_large_image` Twitter card.
 
 ```sh
 bun scripts/make-social-preview.ts
@@ -28,7 +29,13 @@ bun scripts/make-social-preview.ts
 
 The script lays the two captures out in headless Chromium and stops with an
 error if the card is not exactly 1200 × 630, if the text or the phones leave the
-safe area, or if an input image did not decode.
+safe area, if an input looks blank, or if both inputs are the same file. It also
+writes the content hash into both image URLs (`?v=…`), so a new card is not
+served from a crawler's cache.
+
+The live deploy keeps its old `<head>` until the next release, so these tags
+reach the live site only after that deploy. The GitHub raw URL serves the card as
+soon as the commit is pushed.
 
 ## Regenerate
 
@@ -36,6 +43,7 @@ safe area, or if an input image did not decode.
 npm --workspace @pt/mobile run web:build
 npx playwright install chromium   # once per machine
 bun scripts/capture-screenshots.ts
+bun scripts/make-social-preview.ts   # the share card uses two of these captures
 ```
 
 The script starts a local static server, waits for `data-app-ready="1"` and the

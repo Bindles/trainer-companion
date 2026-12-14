@@ -11,16 +11,22 @@
  *   bun scripts/make-social-preview.ts
  *
  * Output: `docs/screenshots/social-preview.png`, also used as `og:image` in
- * `apps/mobile/index.html`.
+ * `apps/mobile/index.html`. The script writes the PNG's content hash into both
+ * image URLs (`?v=…`) so a crawler cache cannot keep an old card.
  */
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const SHOTS = resolve('docs/screenshots');
 const OUT = join(SHOTS, 'social-preview.png');
+const HTML = resolve('apps/mobile/index.html');
 const WIDTH = 1200;
 const HEIGHT = 630;
+
+/** The two screens on the card. Both come from `scripts/capture-screenshots.ts`. */
+const INPUTS = ['box.png', 'raids.png'] as const;
 
 function dataUri(file: string): string {
   const path = join(SHOTS, file);
@@ -28,6 +34,21 @@ function dataUri(file: string): string {
     throw new Error(`Missing ${path}. Run \`bun scripts/capture-screenshots.ts\` first.`);
   }
   return `data:image/png;base64,${readFileSync(path).toString('base64')}`;
+}
+
+/** Point both image tags at the current bytes so a crawler cache cannot serve an old card. */
+function versionImageUrl(digest: string): void {
+  const source = readFileSync(HTML, 'utf8');
+  const any = /docs\/screenshots\/social-preview\.png(?:\?v=[0-9a-f]+)?/g;
+  const found = source.match(any)?.length ?? 0;
+  if (found !== 2) {
+    throw new Error(`${HTML} must point og:image and twitter:image at social-preview.png (found ${found}).`);
+  }
+  const versioned = source.replace(
+    any,
+    `docs/screenshots/social-preview.png?v=${digest}`,
+  );
+  if (versioned !== source) writeFileSync(HTML, versioned);
 }
 
 function cardHtml(): string {
@@ -161,6 +182,12 @@ function cardHtml(): string {
 
 async function main(): Promise<void> {
   mkdirSync(SHOTS, { recursive: true });
+
+  const digests = INPUTS.map((file) => createHash('sha256').update(readFileSync(join(SHOTS, file))).digest('hex'));
+  if (new Set(digests).size !== digests.length) {
+    throw new Error('The card inputs are identical; recapture before building a card.');
+  }
+
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({
@@ -176,8 +203,34 @@ async function main(): Promise<void> {
       const images = Array.from(document.images);
       await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
       const box = (selector: string): DOMRect => document.querySelector(selector)!.getBoundingClientRect();
+
+      // A blank or half-painted capture has almost no luminance spread and few colours.
+      const sample = document.createElement('canvas');
+      sample.width = 156;
+      sample.height = 338;
+      const context = sample.getContext('2d')!;
+      const stats = images.map((image) => {
+        context.clearRect(0, 0, sample.width, sample.height);
+        context.drawImage(image, 0, 0, sample.width, sample.height);
+        const { data } = context.getImageData(0, 0, sample.width, sample.height);
+        let sum = 0;
+        let squares = 0;
+        const colours = new Set<number>();
+        for (let index = 0; index < data.length; index += 4) {
+          const luminance = 0.299 * data[index] + 0.587 * data[index + 1] + 0.114 * data[index + 2];
+          sum += luminance;
+          squares += luminance * luminance;
+          colours.add(((data[index] >> 3) << 10) | ((data[index + 1] >> 3) << 5) | (data[index + 2] >> 3));
+        }
+        const count = data.length / 4;
+        const mean = sum / count;
+        return { stdev: Math.sqrt(squares / count - mean * mean), colours: colours.size };
+      });
+
       return {
         images: images.map((image) => [image.naturalWidth, image.naturalHeight] as const),
+        stats,
+        phones: Array.from(document.querySelectorAll('.phone')).map((phone) => phone.getBoundingClientRect()),
         copy: box('.copy'),
         screens: box('.screens'),
         heading: box('h1'),
@@ -190,16 +243,34 @@ async function main(): Promise<void> {
         throw new Error(`Screenshot ${index} decoded as ${width}×${height}; expected 780×1688.`);
       }
     }
-    if (layout.copy.left < 40 || layout.copy.right > WIDTH - 320) {
-      throw new Error(`Copy column moved: ${layout.copy.left}–${layout.copy.right}.`);
+    for (const [index, stat] of layout.stats.entries()) {
+      if (stat.stdev < 8 || stat.colours < 60) {
+        throw new Error(
+          `${INPUTS[index]} looks blank (spread ${stat.stdev.toFixed(1)}, ${stat.colours} colours).`,
+        );
+      }
+    }
+    if (layout.copy.left < 40) {
+      throw new Error(`Copy column starts inside the safe area: ${layout.copy.left}.`);
+    }
+    if (layout.copy.right + 24 > layout.screens.left) {
+      throw new Error(`Copy column overlaps the screens: ${layout.copy.right} vs ${layout.screens.left}.`);
     }
     if (layout.copy.top < 24 || layout.copy.bottom > HEIGHT - 24) {
       throw new Error(`Copy column does not fit vertically: ${layout.copy.top}–${layout.copy.bottom}.`);
     }
-    if (layout.screens.right > WIDTH - 40 || layout.screens.bottom > HEIGHT - 12) {
-      throw new Error(`Phones leave the card: right ${layout.screens.right}, bottom ${layout.screens.bottom}.`);
+    if (layout.phones.length !== INPUTS.length) {
+      throw new Error(`Expected ${INPUTS.length} phones, found ${layout.phones.length}.`);
     }
-    if (layout.heading.height > 140) {
+    for (const [index, phone] of layout.phones.entries()) {
+      if (phone.left < 0 || phone.right > WIDTH || phone.top < 24 || phone.bottom > HEIGHT - 24) {
+        throw new Error(
+          `Phone ${index} leaves the safe area: ${phone.left}–${phone.right} × ${phone.top}–${phone.bottom}.`,
+        );
+      }
+    }
+    // 58 px type at 1.04 line height: two lines are about 121 px, three about 181 px.
+    if (layout.heading.height < 100 || layout.heading.height > 150) {
       throw new Error(`Heading is not two lines (${Math.round(layout.heading.height)} px).`);
     }
     if (layout.docHeight > HEIGHT) {
@@ -217,7 +288,11 @@ async function main(): Promise<void> {
   if (width !== WIDTH || height !== HEIGHT) {
     throw new Error(`Wrote ${width}×${height}; expected ${WIDTH}×${HEIGHT}.`);
   }
-  console.log(`wrote docs/screenshots/social-preview.png ${width}×${height} ${(png.length / 1024).toFixed(1)} KiB`);
+  const version = createHash('sha256').update(png).digest('hex').slice(0, 8);
+  versionImageUrl(version);
+  console.log(
+    `wrote docs/screenshots/social-preview.png ${width}×${height} ${(png.length / 1024).toFixed(1)} KiB (?v=${version})`,
+  );
 }
 
 await main();

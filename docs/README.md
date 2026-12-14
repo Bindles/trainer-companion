@@ -14,7 +14,7 @@ operating notes.
 | [Incident response](INCIDENT_RESPONSE.md) | Who does what when a release, relay or data source is wrong. |
 | [Release checklist](RELEASE_CHECKLIST.md) | The exact gate order, artifact record and deploy approval rule. |
 | [Store readiness](STORE_READINESS.md) | What is ready for a store listing and what still needs an owner decision. |
-| [Screenshots](screenshots/README.md) | How the public screenshots and the 1200×630 share card are captured from the real web build. |
+| [Screenshots](screenshots/README.md) | How the public screenshots are captured, and how the 1200×630 share card is generated from them. |
 
 ## Reading order
 
