@@ -17,9 +17,11 @@ export const PERFORMANCE_BUDGETS = {
      * 440 for the follow-up delivery (guided phone migration, local moderation,
      * share cards and local metrics), which measured 429.3 KiB gzip. The 9
      * December startup pass measures 432.0 KiB after moving non-startup code
-     * behind lazy boundaries.
+     * behind lazy boundaries. Raised to 446 for the public /blog page, which
+     * renders the repository posts from the lazy rest chunk and measures 443.2
+     * KiB gzip in total.
      */
-    totalJsGzipKib: 440,
+    totalJsGzipKib: 446,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },

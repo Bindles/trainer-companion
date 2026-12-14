@@ -4,8 +4,8 @@
  * The app is a React Native Web tree; a browser is the only place the real
  * accessibility tree, target sizes and tab semantics exist. This check serves
  * `apps/mobile/dist` like a static host, seeds a returning trainer, and audits
- * the six tab roots plus the first-run and Quick Find dialogs at 320 and 420 px,
- * in English and Japanese.
+ * the six tab roots, the public blog, and the first-run and Quick Find dialogs
+ * at 320 and 420 px, in English and Japanese.
  *
  * Hard failures (exit 1):
  *   - `<html lang>` matches the selected language;
@@ -41,6 +41,7 @@ const ROUTES = [
   { path: '/battle', label: 'Battle' },
   { path: '/chat', label: 'Chat' },
   { path: '/more', label: 'More' },
+  { path: '/blog', label: 'Blog' },
 ];
 
 const MIME: Record<string, string> = {
@@ -350,7 +351,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  console.log(`\nPASS accessibility gate: 6 tab roots + Quick Find + First run, EN/JA, 320/420 px.`);
+  console.log(`\nPASS accessibility gate: 6 tab roots + Blog + Quick Find + First run, EN/JA, 320/420 px.`);
   if (warnings.length) console.log(`     ${warnings.length} 44 px warning(s); no WCAG AA failure.`);
 }
 

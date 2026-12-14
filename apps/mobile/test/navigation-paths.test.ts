@@ -58,6 +58,11 @@ describe('routePath', () => {
     expect(parsePath('/tools/events', key).route?.name).toBe('eventChecklists');
   });
 
+  it('maps the public blog under More', () => {
+    expect(path('blog')).toBe('/blog');
+    expect(parsePath('/blog', key)).toEqual({ tab: 'more', route: route('blog') });
+  });
+
   it('keeps boss, event and invite links addressable', () => {
     expect(path('boss', { bossIdOrFormId: 'pikachu__normal__t1' })).toBe('/boss/pikachu__normal__t1');
     expect(path('event', { eventId: 'winter' })).toBe('/event/winter');

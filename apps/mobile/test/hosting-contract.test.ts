@@ -23,6 +23,7 @@ const routeCases: Record<Route['name'], Route> = {
   raidHub: { name: 'raidHub', key: 'test:raidHub' },
   bosses: { name: 'bosses', key: 'test:bosses' },
   boss: { name: 'boss', key: 'test:boss', bossIdOrFormId: 'pikachu__normal__t1' },
+  blog: { name: 'blog', key: 'test:blog' },
   parties: { name: 'parties', key: 'test:parties' },
   breakpoints: { name: 'breakpoints', key: 'test:breakpoints' },
   cups: { name: 'cups', key: 'test:cups' },

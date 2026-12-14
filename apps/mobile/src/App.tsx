@@ -22,6 +22,7 @@ import { TodayScreen } from './screens/today';
 // native imports the same barrels eagerly because a Metro bundle is one file.
 import {
   AccountScreen,
+  BlogScreen,
   BoxScreen,
   BossListScreen,
   BossScreen,
@@ -89,6 +90,8 @@ function RouteView({ route }: { route: Route }) {
       return <BossListScreen />;
     case 'boss':
       return <BossScreen />;
+    case 'blog':
+      return <BlogScreen />;
     case 'parties':
       return <SavedPartiesScreen />;
     case 'breakpoints':
@@ -372,10 +375,18 @@ function Shell() {
   }, [error, loading]);
 
   useEffect(() => {
-    // The account page is often the whole point of a shared or bookmarked link.
-    // Do not cover its sign-in button with the first-run tour; show the tour
-    // after the trainer moves on to a normal tab.
-    if (loading || error || settings.onboardingDone || nav.modal || nav.route.name === 'account' || autoOpened.current) return;
+    // The account page is often the whole point of a shared or bookmarked link,
+    // and the blog is public too. Do not cover either with the first-run tour;
+    // show the tour after the trainer moves on to a normal tab.
+    if (
+      loading ||
+      error ||
+      settings.onboardingDone ||
+      nav.modal ||
+      nav.route.name === 'account' ||
+      nav.route.name === 'blog' ||
+      autoOpened.current
+    ) return;
     autoOpened.current = true;
     nav.openModal({ name: 'onboarding', key: 'onboarding:first' });
     // A first launch that lands on /scan (or an invite) shows that modal first;

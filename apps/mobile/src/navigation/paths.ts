@@ -46,6 +46,8 @@ export function routePath(route: Route, tab?: TabKey): string {
       return route.roomCode ? `/chat/${encodeURIComponent(route.roomCode)}` : '/chat';
     case 'settings':
       return '/more';
+    case 'blog':
+      return '/blog';
     case 'account':
       return '/account';
     case 'types':
@@ -129,6 +131,7 @@ export function parsePath(pathname: string, key: (name: string) => string): Pars
       : root('chat');
   }
   if (path === '/more') return root('more');
+  if (path === '/blog') return { tab: 'more', route: { name: 'blog', key: key('blog') } };
 
   if (path === '/types') return { tab: 'battle', route: { name: 'types', key: key('types') } };
   if (path === '/scans') return { tab: 'box', route: { name: 'scans', key: key('scans') } };

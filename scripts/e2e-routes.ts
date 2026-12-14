@@ -103,6 +103,8 @@ interface RouteCase {
   tab?: TabKey;
   /** Expected tab straight from parsePath when a screen redirects (join does). */
   parseTab?: TabKey;
+  /** Body text that must be visible before and after a reload. */
+  mustShow?: string;
   why?: string;
 }
 
@@ -135,6 +137,7 @@ function routeCases(bundle: BundleShape): RouteCase[] {
     { path: '/meetups', kind: 'route', tab: 'more' },
     { path: '/relay', kind: 'route', tab: 'more' },
     { path: '/move', kind: 'route', tab: 'more' },
+    { path: '/blog', kind: 'route', tab: 'more', mustShow: 'The save path', why: 'rendered post' },
     { path: '/raid-hub', kind: 'route', tab: 'raids' },
     { path: '/account', kind: 'route', tab: 'more' },
     { path: '/auth/callback', kind: 'route', tab: 'more' },
@@ -347,6 +350,12 @@ async function checkPath(page: Page, testCase: RouteCase): Promise<void> {
   const label = await selectedTab(page);
   if (!label.startsWith(TAB_LABEL[testCase.tab])) {
     throw new Error(`expected the ${TAB_LABEL[testCase.tab]} tab, found “${label}”`);
+  }
+  if (testCase.mustShow) {
+    const body = await page.locator('body').innerText();
+    if (!body.includes(testCase.mustShow)) {
+      throw new Error(`the page does not show “${testCase.mustShow}”`);
+    }
   }
   if (testCase.path.startsWith('/chat/')) {
     const code = testCase.path.split('/').pop() ?? '';

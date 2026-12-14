@@ -106,3 +106,4 @@ export const FriendsScreen = lazyScreen('rest', 'FriendsScreen');
 export const MeetupsScreen = lazyScreen('rest', 'MeetupsScreen');
 export const RelayScreen = lazyScreen('rest', 'RelayScreen');
 export const MoveScreen = lazyScreen('rest', 'MoveScreen');
+export const BlogScreen = lazyScreen('rest', 'BlogScreen');

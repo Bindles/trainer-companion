@@ -24,3 +24,4 @@ export { FriendsScreen } from './friends';
 export { MeetupsScreen } from './meetups';
 export { RelayScreen } from './relay';
 export { MoveScreen } from './move';
+export { BlogScreen } from './blog';

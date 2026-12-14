@@ -50,7 +50,7 @@ Run in this order. Stop on the first failure and fix the cause.
 | Free-tier audit | `bun scripts/free-tier-audit.ts` (CI: `npm run audit:free`) | 13/13 |
 | Admin build | `npm --workspace @pt/admin run build` | exit 0, static output |
 | Web build | `bun run site:build` (builds `dist` and `deploy/worker.js`) | exit 0 |
-| Web budgets | `bun scripts/check-budgets.ts` | 9/9; total ≤ 440 KiB gzip |
+| Web budgets | `bun scripts/check-budgets.ts` | 9/9; total ≤ 446 KiB gzip |
 | Startup | `bun scripts/measure-startup.ts` | 9/9; app-ready ≤ 5,000 ms |
 | Native bundle | `bun scripts/check-native-bundle.ts` (CI: `npm run perf:native`) | 4/4; HBC ≤ 4.24 MB, JS ≤ 3.06 MB |
 | Web E2E | `bun scripts/e2e-web.ts` | 13/13 |

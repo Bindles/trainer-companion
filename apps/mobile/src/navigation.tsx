@@ -19,6 +19,7 @@ export type Route =
   | { name: 'raidHub'; key: string; bossId?: string; mode?: 'host' | 'join'; code?: string }
   | { name: 'bosses'; key: string }
   | { name: 'boss'; key: string; bossIdOrFormId: string; partyId?: string }
+  | { name: 'blog'; key: string }
   | { name: 'parties'; key: string }
   | { name: 'breakpoints'; key: string; pokemonId?: string }
   | {

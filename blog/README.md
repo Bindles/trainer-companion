@@ -5,6 +5,7 @@ was measured, and what was rejected. It is part of the public repository, not a
 separate content site.
 
 - **Live app:** [trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site)
+- **Blog page (web app):** `/blog`, no account needed
 - **Source:** [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion)
 - **Release record:** [`../CHANGELOG.md`](../CHANGELOG.md)
 - **Finish line:** [`../FINISH.md`](../FINISH.md)
@@ -46,9 +47,9 @@ directly. This keeps the writing reviewable in the same pull request as the code
 it describes.
 
 The live app at the URL above is the web build of the product, not a separate
-blog site. The app serves the catalogue and screens; this folder is the written
-record. If a future release adds a rendered blog route, the route should read
-the same Markdown files rather than create a second source of truth.
+blog site. The web app renders this folder at `/blog`; it reads the same
+Markdown files at build time, so there is no second source of truth. A post
+still starts here.
 
 ### Add a post
 

@@ -583,6 +583,7 @@ export function SettingsScreen() {
         <RowLink label={tr('Scan history', 'スキャン履歴')} value="" onPress={() => push({ name: 'scans', key: `scans:${Date.now()}` })} />
         <RowLink label={tr('Type Lab', 'タイプラボ')} value={tr('18 types', '18タイプ')} onPress={() => push({ name: 'types', key: `types:${Date.now()}` })} />
         <RowLink label={tr('Data and storage', 'データとストレージ')} value={bundle.meta.version} onPress={() => push({ name: 'data', key: `data:${Date.now()}` })} />
+        <RowLink label={tr('Blog', 'ブログ')} value={tr('build log', '開発記録')} onPress={() => push({ name: 'blog', key: `blog:${Date.now()}` })} />
         <RowLink label="Pro" value={pro ? tr('Active', '有効') : tr('Free', '無料')} onPress={() => push({ name: 'pro', key: `pro:${Date.now()}` })} />
         <RowLink label={tr('Replay onboarding', 'オンボーディングを再表示')} value="" onPress={() => openModal({ name: 'onboarding', key: `onboarding:${Date.now()}` })} />
       </Card>

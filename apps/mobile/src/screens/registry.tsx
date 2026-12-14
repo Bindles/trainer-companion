@@ -53,4 +53,5 @@ export {
   MeetupsScreen,
   RelayScreen,
   MoveScreen,
+  BlogScreen,
 } from './group-rest';

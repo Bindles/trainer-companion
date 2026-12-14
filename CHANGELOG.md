@@ -3,6 +3,17 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
+## Unreleased
+
+- Added a public `/blog` page that renders the Markdown posts in `blog/` at
+  build time. It needs no account, links back to the source files, and opens
+  from More → Blog. The phone build links to the web page.
+- The route reload matrix now includes `/blog` (37 routes), and the
+  accessibility gate audits it at 320/420 px in English and Japanese.
+- Raised the web JS budget from 440 to 446 KiB gzip for the page. The build
+  measures 443.2 KiB, with the page in the lazy `rest` chunk and the startup
+  entry unchanged.
+
 ## v1.0.1 — 14 December 2026
 
 The first patched release. It is tagged `v1.0.1` and ships the PLAN-100 wave 1
