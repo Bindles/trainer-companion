@@ -142,7 +142,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 572 tests
+npm test                 # builds the bundle, then 593 tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -605,7 +605,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 446 KiB total app JS (443.3
+`npm run perf:budget` gates these numbers in CI: 446 KiB total app JS (445.0
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -799,6 +799,16 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
+- **Finish-line pass (14 December 2026):** typecheck exit 0; **593 tests / 82
+  files**; coverage **75.6% statements / 63.9% branches / 68.9% functions /
+  78.4% lines** against the 74/62/67/77 floor; web budgets **9/9** at 445.0 /
+  446 KiB gzip; route matrix **37/37** initial load and reload; accessibility
+  pass in EN/JA at 320/420 px; offline/error gate **8/8** (six core routes
+  offline, catalogue failure and retry). The support export, decoder fuzz,
+  coverage floor, architecture records and the finish-line section in
+  [`ROADMAP.md`](ROADMAP.md#finish-line) are new. `FINISH.md` stays at 8/13:
+  the remaining five cards need a licence decision, a Supabase project, real
+  devices, the OCR screens or signing access.
 - **v1.0.1 deploy (14 December 2026, 19:52 UTC):** typecheck exit 0 and the
   moderation test passed locally for the bump. The bump changes the version
   string and the notes only, so the wave-1 gate results below still cover the
@@ -1067,6 +1077,7 @@ exists.
 - [Support](SUPPORT.md) — recovery, exports and what to include in a bug report.
 - [Privacy and data map](PRIVACY.md) — what stays on the device and what can leave it.
 - [Threat model](docs/THREAT_MODEL.md) — assets, trust boundaries and residual risks.
+- [Architecture](docs/ARCHITECTURE.md) — module map, data flow, trust boundaries and three ADRs.
 - [Performance](docs/PERFORMANCE.md) — why the 7× / 4× target is not reachable yet, and the Quick Find cache result.
 
 ## Licence and data attribution

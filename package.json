@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "test": "npm run build:bundle && vitest run",
+    "test:coverage": "npm run build:bundle && vitest run --coverage",
     "test:watch": "vitest",
     "test:supabase": "vitest run --config vitest.supabase.config.ts",
     "typecheck": "tsc -p packages/engine && tsc -p packages/data && tsc -p packages/scanner && tsc -p apps/mobile && tsc -p apps/mobile/tsconfig.test.json && tsc -p apps/mobile/tsconfig.integration.json && tsc -p apps/admin",
@@ -26,6 +27,7 @@
     "e2e:tabs": "tsx scripts/e2e-web-tabs.ts",
     "e2e:a11y": "tsx scripts/e2e-a11y.ts",
     "e2e:routes": "tsx scripts/e2e-routes.ts",
+    "e2e:offline": "tsx scripts/e2e-offline.ts",
     "screenshots": "bun scripts/capture-screenshots.ts",
     "social": "bun scripts/make-social-preview.ts",
     "check:secrets": "tsx scripts/check-client-secrets.ts",
@@ -51,6 +53,7 @@
     "@types/opentype.js": "^1.3.10",
     "@types/react": "^19.1.1",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.0",
     "opentype.js": "^2.0.0",
     "playwright": "^1.65.2",

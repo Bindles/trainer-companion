@@ -13,7 +13,8 @@ FINISHED = SCORE 13/13
 
 The board covers v1.0. Store billing, live rotation, weather, automatic sync,
 hosted party pages and widgets are v2.0 work. They are listed at the end and
-do not block v1.0.
+do not block v1.0. The short path from this score to a finished product, and
+the exact owner asks, are in [`ROADMAP.md#finish-line`](ROADMAP.md#finish-line).
 
 ## The board
 

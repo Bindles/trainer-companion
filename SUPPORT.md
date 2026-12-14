@@ -14,6 +14,19 @@ problems can be fixed on the device.
 3. Reload the page or restart the app. A storage error screen has its own
    **Retry** and **Export recovery file** buttons.
 
+## Safe diagnostics
+
+Use **More → Data and storage → Export support file** before you send a report.
+It writes `trainer-companion-support-YYYY-MM-DD.json` with the app version and
+build label, platform, language, catalogue version and counts, local data
+counts, OCR profile and failure counts, settings flags and, if usage counts
+exist on the device, the four counters and whether counting is on.
+
+It has no box contents, species, IVs, nicknames, notes, trainer name or code,
+friend list, chat text or room codes, account id, install id, relay URL or
+token. It stays on your device until you attach it to a GitHub issue or send
+it to support@trainercompanion.app.
+
 ## Recover or move data
 
 - **Export a copy:** **More → Data and storage → Export JSON** (full backup) or

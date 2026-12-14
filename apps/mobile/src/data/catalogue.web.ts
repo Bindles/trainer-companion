@@ -35,12 +35,19 @@ export async function loadCatalogue(): Promise<Catalogue> {
   // The production HTML starts this request before the entry parses, so the
   // catalogue and JS download in parallel. Fall back to a normal fetch in dev
   // or if the boot script was not injected.
-  const pending =
-    typeof window !== 'undefined' && window.__TC_CATALOGUE__
-      ? window.__TC_CATALOGUE__
-      : fetch(catalogueUrl, { credentials: 'omit' }).then((response) => {
-          if (!response.ok) throw new Error(`Catalogue download failed (${response.status}).`);
-          return response.text();
-        });
-  return parse(await pending);
+  const boot = typeof window !== 'undefined' ? window.__TC_CATALOGUE__ : undefined;
+  if (boot) {
+    try {
+      return parse(await boot);
+    } catch (error) {
+      // The boot promise is settled forever once it fails. Clear it so the
+      // "Try again" button starts a new request instead of re-reading the
+      // same rejection.
+      delete window.__TC_CATALOGUE__;
+      throw error;
+    }
+  }
+  const response = await fetch(catalogueUrl, { credentials: 'omit' });
+  if (!response.ok) throw new Error(`Catalogue download failed (${response.status}).`);
+  return parse(await response.text());
 }

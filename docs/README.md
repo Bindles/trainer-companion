@@ -7,6 +7,7 @@ operating notes.
 
 | Document | What it answers |
 |---|---|
+| [Architecture](ARCHITECTURE.md) | The module map, data flow, repository boundary, platform split and where a new feature belongs. |
 | [Performance](PERFORMANCE.md) | Why the 7× / 4× startup target is not reachable in this shell, and what the Quick Find cache actually saved. |
 | [Threat model](THREAT_MODEL.md) | What the app protects, where trust boundaries sit, and what is still residual risk. |
 | [Data map](DATA_MAP.md) | What stays on the device, what can leave it, and which cloud paths are optional. |
@@ -20,9 +21,10 @@ operating notes.
 
 1. [Why the app exists](../README.md#why-this-exists) and [how it works](../README.md#how-it-works).
 2. [What is live, and what is not](../README.md#what-is-live-and-what-is-not).
-3. The [finish board](../FINISH.md) for the 13 release cards.
-4. The [roadmap](../ROADMAP.md) and [complete-product plan](../PLAN-100.md).
-5. This folder for the risk, privacy and release records.
+3. The [architecture](ARCHITECTURE.md) and the [ADRs](adr/) behind it.
+4. The [finish board](../FINISH.md) for the 13 release cards.
+5. The [roadmap](../ROADMAP.md) and [complete-product plan](../PLAN-100.md).
+6. This folder for the risk, privacy and release records.
 
 ## A note on evidence
 

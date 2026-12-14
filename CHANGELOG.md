@@ -11,8 +11,18 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 - The route reload matrix now includes `/blog` (37 routes), and the
   accessibility gate audits it at 320/420 px in English and Japanese.
 - Raised the web JS budget from 440 to 446 KiB gzip for the page. The build
-  measures 443.3 KiB, with the page in the lazy `rest` chunk and the startup
+  measures 445.0 KiB, with the page in the lazy `rest` chunk and the startup
   entry unchanged. Added parser tests for the post files and edge cases.
+- Added a local support export (More → Data and storage). It has counts,
+  version and settings flags, and no box contents, names, codes or chat text.
+- Added seeded fuzz tests for party share codes and move/import files.
+- Added a v8 coverage floor and a CI step: measured 75.6/63.9/68.9/78.4, gate
+  74/62/67/77.
+- Added `docs/ARCHITECTURE.md` and ADRs 0001–0003.
+- Added an offline/error browser gate: six core routes reload offline and a
+  failed catalogue load now offers a retry that recovers the app.
+- Added the finish-line section to `ROADMAP.md` with the owner asks and the
+  critical path to a finished product.
 
 ## v1.0.1 — 14 December 2026
 

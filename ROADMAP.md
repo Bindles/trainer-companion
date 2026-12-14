@@ -37,6 +37,92 @@ happens if I tap, and what is it based on?*
 8. **Every feature ships with its unhappy paths:** loading, empty, error,
    offline, permission denied, and a way back.
 
+## Finish line
+
+Status: 14 December 2026. The v1.0 product is built: 32 routes, the free core loop, optional accounts,
+chat, meetups, raids and a public blog. What remains is release truth, owner
+decisions and v2.0 rows that need a service, a device or a store. This section
+is the short path; [`FINISH.md`](FINISH.md) owns the 13 release cards and
+[`PLAN-100.md`](PLAN-100.md) owns the task list.
+
+### Definition of done
+
+All four must be true. Most of the missing evidence needs you.
+
+1. **Release truth** — all 13 cards in `FINISH.md` are DONE with evidence.
+2. **Product truth** — every v2.0 exit criterion in this file is met, and every
+   Pro row is real or removed.
+3. **Engineering truth** — every gate passes in CI on the shipped commit, and
+   on a real device where the gate says so.
+4. **Support truth** — a stranger can install, use, recover, report a problem
+   and delete their data without private help.
+
+### The four stages
+
+| Stage | State | Exit |
+|---|---|---|
+| **1. Code-owned finish** | **done in this tree** (14 Dec) | Every code-owned task in this pass is closed; the remaining repo items are per release or later. |
+| **2. Owner-owned gates** | **blocked** | Licence and legal review, one Supabase project and two accounts, two phones, the 200-screen OCR gate, signed builds and rollback. |
+| **3. Store-ready** | **blocked** | Store listings, privacy labels, sandbox billing, internal tracks, crash reporting. |
+| **4. v2.0 product** | **partly blocked** | Real signed data feed, automatic sync, billing and widgets need stages 2–3; box history, custom alert rules and a static party share page are local and can start now. |
+
+### Closed in stage 1 (14 December 2026)
+
+- **Support file** — More → Data and storage writes
+  `trainer-companion-support-YYYY-MM-DD.json` with the version, platform,
+  catalogue, counts and settings flags. It has no box contents, names, codes,
+  chat text or identifiers. Unit tests try to inject canaries and prove they
+  are absent.
+- **Offline and error gate** — `bun scripts/e2e-offline.ts` runs the production
+  build under a real service worker. Six core routes reload with the network
+  off, and an aborted catalogue download shows a message with a **Try again**
+  button that recovers the app.
+- **Decoder fuzz** — seeded tests throw about 3,000 untrusted or varied import
+  and share inputs at the decoders, plus 250 round trips. No decode throws, and
+  invalid payloads fail with typed errors.
+- **Coverage floor** — `npm run test:coverage` runs in CI. Measured 75.6%
+  statements, 63.9% branches, 68.9% functions and 78.4% lines; the gate holds
+  74/62/67/77.
+- **Architecture** — [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and three
+  ADRs: local-first repository, web lazy chunks, on-device OCR and no game
+  server.
+- **Gates** — typecheck 0; **593 tests / 82 files**; web **9/9 at 445.0 / 446
+  KiB**; 37 route reloads; accessibility pass in EN/JA at 320/420 px; offline
+  gate pass. `FINISH.md` still scores **8/13** because five cards need you.
+
+### Stage 2 — what only you can provide
+
+| Need | Cards / tasks | Exact ask |
+|---|---|---|
+| Licence and legal review | B1, B7, B8 | Pick the licence; counsel reviews privacy, terms and the fan disclaimer. |
+| One Supabase project, two test accounts | C8, A4 | Project URL, publishable key, Google/Apple/GitHub providers, redirect URLs, migration `0001`. |
+| Two phones on different networks | C9, A5, C11 | One Android and one iOS device; notification permission, Files and Calendar apps. |
+| 200 OCR screens | C10, A6 | 100 per platform (50 EN, 50 JA) and the first 1,000-read beta log. |
+| Signing and store accounts | C13, A8, G2, G3, G5 | Apple, Google and EAS access; listing copy and assets; staged rollout plan. |
+| Live data source | H1, E6, I5 | Terms that allow the use, plus a 7-day freshness run. |
+| Support inbox | H9 | A monitored `support@trainercompanion.app` and a public URL. |
+| Billing sandbox | H2 | Products in the stores, sandbox purchase, restore, cancel and refund. |
+
+### Critical path
+
+1. Licence and legal review (B1, B7, B8).
+2. Supabase project and two accounts (C8); run the nine-row checklist.
+3. Two phones: hosted relay (C9), reminders and shares (C11).
+4. 200-screen OCR gate (C10) on the same devices.
+5. Signed builds and rollback (C13); then store listings (G2, G3, G5).
+6. Live data source and 7-day SLO (H1).
+7. Billing sandbox (H2) and the Pro rows that need a service.
+8. v2.0 rows: sync, hosted pages, widgets, locales, tablet.
+9. Re-score `FINISH.md` and this file with evidence. Remove any Pro row that is
+   still a promise.
+
+In parallel, three local Pro rows need no owner input and are the next product
+work: box history and undo, custom alert rules, and a static party share page.
+
+What is left in the repo after stage 1 is small: those local Pro rows, the
+EN/JA copy pass (D4) per release, the version and changelog bump (G7), and the
+later internal checks in `PLAN-100.md`. None of them moves a blocked card.
+
 ## Where v1.0 stands
 
 | Area | State |
@@ -46,7 +132,7 @@ happens if I tap, and what is it based on?*
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 580 tests / 79 files, typecheck, web 443.3 KiB gzip (446 cap), native 4,228,994 B / 3,052,354 B (4.24/3.06 MB cap) |
+| Quality | 593 tests / 82 files, typecheck, web 445.0 KiB gzip (446 cap), native 4,228,994 B / 3,052,354 B (4.24/3.06 MB cap) |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)
@@ -380,18 +466,18 @@ build, data bundle); device smoke test recorded or explicitly marked unrun.
 | Native build environment | EAS cloud builds, documented prebuild, CI export gate without SDK |
 | Live data outage | Last-good bundle, stale banner, paused live claims, source health |
 
-## The next ten working days
+## From here (next ten working days)
 
-1. Onboarding v2 and empty-state CTAs (2 d).
-2. Accessibility audit and fixes (2 d).
-3. Quick Find recents, no-result paths, native hardware keyboard (1 d).
-4. Deep-link coverage and reload checks (1 d).
-5. Settings IA, version and What’s new (1 d).
-6. Instrumentation v0, opt-in and local (2 d).
-7. Release checklist and changelog template (0.5 d).
-8. Error/offline audit with an escape hatch (1 d).
-9. EN/JA copy pass (1 d).
-10. Fresh-install Playwright E2E in CI (1 d).
+1. Choose the licence and get the legal review (B1, B7, B8).
+2. Create one Supabase project and two test accounts; run C8.
+3. Put the signed development build on one Android and one iOS phone.
+4. Run the hosted relay checklist on the two phones (C9).
+5. Run the reminder and share checklist (C11).
+6. Collect 100 screens per platform and run the OCR gate (C10).
+7. Record signed builds and the rollback (C13).
+8. Fill the store listings and privacy labels (G2, G3, G5).
+9. Connect a licensed live source and run the 7-day freshness check (H1).
+10. Re-score `FINISH.md`; start billing and the v2.0 rows only after that.
 
 ## What we will not build
 

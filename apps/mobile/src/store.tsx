@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   buildToday,
   evaluateTriage,
@@ -147,9 +147,11 @@ const triageCache = new LruCache<string, TriageResult>(CACHE_LIMIT);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [catalogueError, setCatalogueError] = useState<string | null>(null);
+  const [catalogueAttempt, setCatalogueAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setCatalogueError(null);
     globalThis.performance?.mark?.('tc:catalogue-effect');
     loadCatalogue()
       .then((loaded) => {
@@ -157,19 +159,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) setCatalogue(loaded);
       })
       .catch((error: unknown) => {
-        if (!cancelled) {
-          setCatalogueError(error instanceof Error ? error.message : 'Could not load the local catalogue');
-        }
+        if (!cancelled) setCatalogueError(catalogueFailureMessage(error));
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [catalogueAttempt]);
 
   // Nothing below can render without the catalogue: every screen reads forms,
   // moves and meta through the context. The splash is the same one the shell
   // shows while the repository opens.
-  if (!catalogue) return <CatalogueSplash error={catalogueError} />;
+  if (!catalogue) {
+    return (
+      <CatalogueSplash
+        error={catalogueError}
+        onRetry={() => setCatalogueAttempt((attempt) => attempt + 1)}
+      />
+    );
+  }
   return <AppProviderInner bundle={catalogue}>{children}</AppProviderInner>;
 }
 
@@ -1025,7 +1032,19 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
-function CatalogueSplash({ error }: { error: string | null }) {
+/** Plain words for the two failures a trainer can act on; keep the raw text out of the splash. */
+function catalogueFailureMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : '';
+  if (/failed to fetch|networkerror|load failed/i.test(raw)) {
+    return 'The catalogue could not be downloaded. Check your connection, then try again. カタログをダウンロードできませんでした。接続を確認して、もう一度お試しください。';
+  }
+  if (/^Catalogue download failed \(\d+\)/.test(raw)) {
+    return `${raw} Try again. カタログをダウンロードできませんでした。もう一度お試しください。`;
+  }
+  return raw || 'The catalogue could not be loaded. カタログを読み込めませんでした。';
+}
+
+function CatalogueSplash({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   return (
     <View style={splash.root}>
       <View style={splash.logo}>
@@ -1033,6 +1052,15 @@ function CatalogueSplash({ error }: { error: string | null }) {
       </View>
       <Text style={splash.title}>Trainer Companion</Text>
       <Text style={splash.note}>{error ?? 'Opening the local catalogue…'}</Text>
+      {error ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onRetry}
+          style={({ pressed }) => [splash.retry, pressed && splash.retryPressed]}
+        >
+          <Text style={splash.retryText}>Try again · 再試行</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -1050,6 +1078,18 @@ const splash = StyleSheet.create({
   logoText: { fontSize: 34, fontWeight: '800', color: colors.accentInk },
   title: { marginTop: spacing.md, fontSize: 20, fontWeight: '700', color: colors.ink },
   note: { marginTop: 4, fontSize: 13, color: colors.muted, textAlign: 'center' },
+  retry: {
+    marginTop: spacing.md,
+    minHeight: 44,
+    minWidth: 132,
+    paddingHorizontal: spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.accent,
+  },
+  retryPressed: { opacity: 0.75 },
+  retryText: { fontSize: 14, fontWeight: '700', color: colors.accentInk },
 });
 
 export function useApp(): AppContextValue {

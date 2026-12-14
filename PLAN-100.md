@@ -32,6 +32,10 @@ A product is complete when all four are true:
   **438.2 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
   **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
   secret scan. CI is green on the public repository.
+- The current tree (14 December 2026, finish-line pass) passes: typecheck 0;
+  **593 tests / 82 files**; coverage 75.6 / 63.9 / 68.9 / 78.4 against
+  74 / 62 / 67 / 77; web **9/9 at 445.0 / 446 KiB**; offline/error gate 8/8;
+  route matrix 37/37; accessibility pass. D1, D5, D6, F3 and I1 are DONE.
 - The public repository, `main`, and the `v1.0.0` and `v1.0.1` tags are pushed.
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
@@ -83,7 +87,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 |---|---|---|---|
 | B1 | Choose a licence (or an all-rights-reserved notice) | `LICENSE` committed; owner approval | NEEDS YOU |
 | B2 | `SECURITY.md` with private reporting and scope | file linked from README | DONE |
-| B3 | `CONTRIBUTING.md` with setup, gates, PR rules | new contributor runs the gates | DOING |
+| B3 | `CONTRIBUTING.md` with setup, gates, PR rules | new contributor runs the gates | DONE |
 | B4 | `CODE_OF_CONDUCT.md` with a private contact path | file linked from README | DONE |
 | B5 | `SUPPORT.md` with recovery and diagnostic steps | file linked from README | DONE |
 | B6 | Bug/feature issue forms and PR template | forms appear on GitHub | DONE |
@@ -112,12 +116,12 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 
 | ID | Task | Check | Status |
 |---|---|---|---|
-| D1 | Coverage floor (statements/branches/lines) | `vitest --coverage` gate | DO |
+| D1 | Coverage floor (statements/branches/lines) | `vitest --coverage` gate | DONE |
 | D2 | Accessibility gate on every tab root and modal, EN/JA, 320/420 px | `npm run e2e:a11y` green | DOING |
 | D3 | Every route survives reload and keeps its tab | `npm run e2e:routes` green | DONE |
 | D4 | i18n completeness (every visible string has EN and JA) | static check or extracted catalog | DO |
-| D5 | Fuzz/property tests for import, backup and share-code decoders | seeded fuzz suite green | DO |
-| D6 | Offline/error E2E for Box, Dex, Scans, Parties, Raid Hub, Chat | one check per screen | DO |
+| D5 | Fuzz/property tests for import, backup and share-code decoders | seeded fuzz suite green | DONE |
+| D6 | Offline/error E2E for Today, Box, Dex, Scans, Raid Hub, Chat | one check per screen | DONE |
 | D7 | Device matrix: 4 Android tiers, 3 iPhone sizes, 2 OS versions | matrix filled | NEEDS YOU |
 | D8 | 200-screen OCR gate | thresholds in `FINISH.md` C10 | NEEDS YOU |
 | D9 | Mid-tier Android cold start < 2 s p75 | trace on device | NEEDS YOU |
@@ -143,7 +147,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 |---|---|---|---|
 | F1 | Opt-in crash reporting with symbol maps | privacy review + beta data | NEEDS YOU |
 | F2 | Funnel/activation dashboard | privacy review + dashboard | LATER |
-| F3 | Local support export (build, settings, counts, no personal data) | support runbook uses it | DO |
+| F3 | Local support export (build, settings, counts, no personal data) | support runbook uses it | DONE |
 | F4 | Count-only metrics panel is truthful | E2E + `metrics.test.ts` | DONE |
 
 ### G. Release, store and supply chain
@@ -178,7 +182,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 
 | ID | Task | Check | Status |
 |---|---|---|---|
-| I1 | Architecture overview and ADRs | `docs/ARCHITECTURE.md`, `docs/adr/` | LATER |
+| I1 | Architecture overview and ADRs | `docs/ARCHITECTURE.md`, `docs/adr/` | DONE |
 | I2 | Operations and incident runbooks | `docs/OPERATIONS.md` | DONE |
 | I3 | Release checklist | `docs/RELEASE_CHECKLIST.md` | DONE |
 | I4 | Store readiness checklist | `docs/STORE_READINESS.md` | DONE |
@@ -235,6 +239,31 @@ Still open after wave 1:
 - No device, Supabase project, signing identity, store account or legal review
   exists. The five v1.0 cards stay blocked.
 
+## Wave 2 — finish-line hardening (14 December 2026)
+
+One pass closed the code-owned gaps that did not need a release, device or
+account:
+
+- **F3 support export** — More → Data and storage writes
+  `trainer-companion-support-YYYY-MM-DD.json` with version, catalogue, counts
+  and settings flags. Six unit tests include canary fields that never appear.
+- **D6 offline/error gate** — `scripts/e2e-offline.ts` (8 checks): service
+  worker control, six core routes reloaded offline (Today, Box, Dex, Scans,
+  Raid Hub, Chat), and an aborted catalogue download that shows a plain message
+  and a working **Try again** button. The retry was added to `CatalogueSplash`,
+  and the rejected boot promise is cleared so the retry refetches.
+- **D5 decoder fuzz** — seeded fuzz suites for share codes and move files:
+  about 3,000 untrusted or varied inputs plus 250 party round trips; no throws
+  and typed failures. No source defect was found.
+- **D1 coverage floor** — v8 coverage in `vitest.config.ts` with thresholds
+  74/62/67/77; measured 75.58/63.91/68.9/78.42. `npm run test:coverage` is now
+  the CI test step, so the suite runs once with the floor.
+- **I1 architecture** — `docs/ARCHITECTURE.md` plus ADRs 0001–0003.
+
+Result: typecheck 0; 593 tests / 82 files; coverage gate pass; web 9/9 at
+445.0 / 446 KiB; offline gate 8/8; route matrix 37/37; accessibility pass.
+`FINISH.md` stays at 8/13: the remaining five cards still need owner input.
+
 ## Order after wave 1
 
 1. Run the full gate on the wave-1 tree; fix regressions.
@@ -242,10 +271,12 @@ Still open after wave 1:
    `main`; do not move `v1.0.0`.
 3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
    gates (A6, A7) and signing (A8).
-4. Add coverage, fuzz and offline E2E (D1, D5, D6). Extract the i18n catalog
-   (D4).
+4. Done in wave 2: D1, D5, D6, F3, I1. The i18n catalog (D4) remains a
+   release-time copy review, not a code gate.
 5. Release, store and monitoring (G1–G5, F1).
 6. v2.0 product work (H1–H6) only after the release truth is closed.
+
+See `ROADMAP.md#finish-line` for the short order and the exact asks.
 
 ## What only you can provide
 

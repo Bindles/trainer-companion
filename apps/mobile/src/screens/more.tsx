@@ -40,6 +40,7 @@ import { cancelReminder, notificationsAvailable, scheduleDailyReminder } from '.
 import { openNotificationSettings } from '../platform/app-settings';
 import { isQuietHour } from '../settings';
 import { clearMetrics, readMetrics, setMetricsOptIn, type MetricsState } from '../metrics';
+import { buildSupportExport, supportFileName } from '../support-export';
 import { APP_VERSION, BUILD_LABEL, BUILD_NOTES } from '../version';
 import { clearFailures, exportFailures, failureSummary, listFailures, type OcrFailureRecord } from '../ocr/failures';
 import { ProfileTab } from './more/profile';
@@ -714,6 +715,11 @@ export function DataScreen() {
     showNotice,
     tr,
     language,
+    settings,
+    box,
+    parties,
+    scans,
+    chat,
     profiles,
     refreshOcrProfiles,
   } = useApp();
@@ -800,6 +806,85 @@ export function DataScreen() {
     }
   };
 
+  const exportSupportFile = async () => {
+    setBusy(true);
+    try {
+      const metrics = await readMetrics();
+      const now = new Date();
+      const payload = JSON.stringify(
+        buildSupportExport(
+          {
+            app: {
+              version: APP_VERSION,
+              buildLabel: BUILD_LABEL,
+              platform: Platform.OS,
+              language,
+            },
+            catalogue: {
+              version: bundle.meta.version,
+              builtAt: bundle.meta.builtAt,
+              sampleRotation: bundle.meta.sampleRotation === true,
+              counts: {
+                forms: catalogCounts?.forms ?? bundle.forms.length,
+                moves: catalogCounts?.moves ?? bundle.moves.length,
+                bosses: catalogCounts?.bosses ?? bundle.bosses.length,
+                events: catalogCounts?.events ?? bundle.events.length,
+                cups: catalogCounts?.cups ?? bundle.cups.length,
+              },
+            },
+            local: {
+              storageBytes,
+              counts: {
+                box: box.length,
+                parties: parties.length,
+                scans: scans.length,
+                chatRooms: chat.rooms.length,
+                chatMessages: chat.messages.length,
+              },
+            },
+            ocr: {
+              profiles: profiles.length,
+              failures: failures.length,
+              failuresWithCrop: failureSummary(failures).withCrop,
+            },
+            settings: {
+              notifications: {
+                dailyReset: settings.notifications.dailyReset,
+                quietHours: settings.notifications.quietHours,
+              },
+              autoScan: {
+                enabled: settings.autoScan.enabled,
+                notifications: settings.autoScan.notifications,
+                autoSave: settings.autoScan.autoSave,
+              },
+              metricsOptIn: settings.metricsOptIn,
+              weatherSource: settings.weatherSource,
+            },
+            metrics: metrics ? { enabled: metrics.enabled, counters: metrics.counters } : null,
+          },
+          now.getTime(),
+        ),
+        null,
+        2,
+      );
+      const filename = supportFileName(now);
+      if (Platform.OS === 'web' && downloadText(filename, payload, 'application/json')) {
+        showNotice(tr('Support file downloaded.', 'サポートファイルを書き出しました。'), 'success');
+      } else {
+        await copyText(payload);
+        await shareText(payload);
+        showNotice(tr('Support file copied to the clipboard.', 'サポートファイルをクリップボードにコピーしました。'), 'success');
+      }
+    } catch (error) {
+      showNotice(
+        error instanceof Error ? error.message : tr('Could not build the support file.', 'サポートファイルを作成できませんでした。'),
+        'danger',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const removeAll = async () => {
     const ok = await confirmAction(
       tr('Delete all local data?', 'ローカルデータをすべて削除？'),
@@ -876,6 +961,26 @@ export function DataScreen() {
           <Button label={tr('Export failures', '失敗を書き出し')} onPress={() => void exportFailureQueue()} disabled={failures.length === 0} variant="secondary" style={{ flex: 1 }} />
           <Button label={tr('Clear failures', '失敗を削除')} onPress={() => void clearFailureQueue()} disabled={failures.length === 0} variant="ghost" style={{ flex: 1 }} />
         </View>
+      </Card>
+
+      <SectionTitle>{tr('Support file', 'サポートファイル')}</SectionTitle>
+      <Card>
+        <Text variant="caption" color={colors.muted}>{tr('SAFE DIAGNOSTICS', '安全な診断情報')}</Text>
+        <Text variant="small" color={colors.muted}>
+          {tr(
+            'A small JSON file with the app version, catalogue, platform, counts and settings flags. It has no box contents, nicknames, notes, trainer name or code, chat text or room codes.',
+            'アプリのバージョン・カタログ・プラットフォーム・件数・設定フラグだけを含む小さなJSONファイルです。ボックスの中身・ニックネーム・メモ・トレーナー名やコード・チャット本文・ルームコードは含みません。',
+          )}
+        </Text>
+        <Button
+          label={tr('Export support file', 'サポートファイルを書き出す')}
+          onPress={() => void exportSupportFile()}
+          loading={busy}
+          variant="secondary"
+        />
+        <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+          {tr('Attach it to support@trainercompanion.app. It stays on this device until you send it.', 'support@trainercompanion.app に添付してください。送るまで端末内に残ります。')}
+        </Text>
       </Card>
 
       <SectionTitle>{tr('Your data', 'あなたのデータ')}</SectionTitle>
