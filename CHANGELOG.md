@@ -129,8 +129,9 @@ These are not fixed in this release and are tracked as blocked cards in
 - No hosted Supabase project exists here, so the nine backup checks and the
   Google/Apple/GitHub round trips have not run.
 - No two devices on different networks have used the hosted relay.
-- Native OCR and Auto IV have not been compiled or run on a device. The
-  200-screen accuracy gate (100 per platform, 50 EN + 50 JA) is open.
+- At the v1.0.0 release, native OCR and Auto IV had not been compiled. CI now
+  compiles Android and the iOS simulator, but neither has run on a physical
+  device. The 200-screen accuracy gate (100 per platform, 50 EN + 50 JA) is open.
 - The native reminder, permission, quiet-hours, share-sheet, `.ics` and Auto IV
   recovery checks have not run on Android or iOS hardware.
 - No EAS project or signed Android/iOS build exists. The 10-step beta smoke and

@@ -312,7 +312,8 @@ npm --workspace @pt/mobile run start
 ```
 
 Native OCR is in `modules/vision-ocr` and requires Xcode or Android SDK (or EAS
-Build). It has not been compiled in this workspace; see “What was verified”.
+Build). Public CI compiles Android and the iOS simulator, including the Auto IV
+extension; it has not run on a physical device here. See “What was verified”.
 
 ### Accounts and dashboard
 
@@ -856,7 +857,8 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   cover auto-completed catches, Hunt Board hunts, manual checks, the 400-key
   cap, stale/offline status and backup stripping. The deployed preview rendered
   the checklist, kept a manual check across a reload, and matched Today's two
-  LIVE PAUSED / two UPCOMING statuses. Web JS stayed at 398.5/400 KiB gzip with
+  LIVE PAUSED / two UPCOMING statuses. At that earlier gate, web JS stayed at
+  398.5/400 KiB gzip with
   9/9 budgets passing.
 - Follow-up delivery: 69 new model and script tests cover local metrics
 gating/bounds/clear, the device wipe, quiet-hours and daily-reset rules, the account lifecycle
@@ -882,7 +884,8 @@ switch off after a reload.
   DOM clicks; the handler, persistence, filters, collapse state and
   accessibility attributes were verified, but a real finger tap and a
   screen-reader pass are still worth doing.
-- **Native OCR and Auto IV have not been compiled or run on a device.**
+- **Native OCR and Auto IV have not run on a physical device here.** Public CI
+  compiles Android and the iOS simulator, including the Auto IV extension.
   Tier 2 profile refresh, failure capture and calibration were unit-tested with
   in-memory storage and fake HTTP responses; no real profile endpoint or
   labelled real-device calibration run exists here.

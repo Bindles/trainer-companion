@@ -6,10 +6,9 @@ pass; it is a recorded, reproducible artifact with a rollback.
 
 Two environment notes:
 
-- In this workspace `tsx` does not run. Use `bun` for scripts. CI uses
-  `npm`/`tsx` and is the authoritative run.
-- The checkout is public. Do not deploy without the owner's
-  explicit approval.
+- Run `npm ci` first. CI uses the `npm` scripts; the local Windows workspace can
+  also run scripts with `bun`, but the public CI result is authoritative.
+- The checkout is public. Do not deploy without the owner's explicit approval.
 
 ## 0. Scope and approval
 
@@ -17,9 +16,10 @@ Two environment notes:
 - [ ] The diff is reviewed; no unrelated change rides along.
 - [ ] `git status --short` is clean except files named in the release record.
 - [ ] The owner approves the tag, the deploy and (if used) the store build.
-- [ ] Blocking cards are known: C8–C13 in [`../FINISH.md`](../FINISH.md) are
-      **BLOCKED** until a hosted project, devices, signing or a remote exists.
-      A web release can ship while they are open; a native store release cannot.
+- [ ] Blocking cards are known: C8–C11 and C13 in [`../FINISH.md`](../FINISH.md)
+      are **BLOCKED** until a hosted project, devices or signing exists. C12 is
+      done. A web release can ship while the five cards are open; a native store
+      release cannot.
 
 ## 1. Version and notes
 
@@ -46,7 +46,7 @@ Run in this order. Stop on the first failure and fix the cause.
 | Gate | Command | Pass |
 |---|---|---|
 | Typecheck | `npm run typecheck` | exit 0 |
-| Unit/integration | CI: `npm test`; this workspace: `bun run build:bundle && node_modules/.bin/vitest.exe run` | 0 failed |
+| Unit/integration | `npm test` | 0 failed |
 | Free-tier audit | `bun scripts/free-tier-audit.ts` (CI: `npm run audit:free`) | 13/13 |
 | Admin build | `npm --workspace @pt/admin run build` | exit 0, static output |
 | Web build | `bun run site:build` (builds `dist` and `deploy/worker.js`) | exit 0 |

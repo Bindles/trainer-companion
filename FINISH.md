@@ -278,8 +278,8 @@ points at the release; and the CI verify job is green.
 **Evidence (14 Dec 2026):** the public repository is
 [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). `main`
 holds the wave-1 work, the tree is clean, and `v1.0.0` points at `9fe14a9`.
-The `ci / verify` job passed on the wave-1 commit:
-[run 49188827434](https://github.com/Bindles/trainer-companion/actions/runs/49188827434).
+The `ci / verify` job passed on `f65f5f2`:
+[run 49191167890](https://github.com/Bindles/trainer-companion/actions/runs/49191167890).
 The separate native workflow compiles Android and the iOS simulator, including
 the Auto IV extension.
 
@@ -319,15 +319,15 @@ These are v2.0. They do not block the score:
 Run these before you mark C3–C5 done again:
 
 ```sh
-bun run typecheck
-bun run build:bundle && node_modules/.bin/vitest.exe run
-bun scripts/check-budgets.ts
-bun scripts/measure-startup.ts
-bun scripts/check-native-bundle.ts
-bun scripts/e2e-web.ts
-bun scripts/e2e-web-tabs.ts
-bun run relay:setup --check        # after C9
+npm run typecheck
+npm test
+npm --workspace @pt/mobile run web:build
+npm run perf:budget
+npm run perf:native
+npm run e2e
+npm run e2e:tabs
+npm run e2e:a11y
+npm run e2e:routes
+npm run check:secrets
+npm run relay:setup --check        # after C9
 ```
-
-`tsx` is broken in this workspace. Use `bun` for the scripts, not
-`npm run perf:*`.
