@@ -292,15 +292,14 @@ serves the same commit; Version and What's new show the shipped version; and
 rollback of the web cache, native build and data bundle is exercised. Every
 failure is fixed or in the release notes.
 
-**Progress (14 Dec 2026):** the live web build is the 14 December deploy of
-`main`. The entry, catalogue, worker and service-worker versions
-and their hashes are in
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The preview deploy and
-the live site each passed the 24-check production smoke that day. Settings →
-About on the live site shows **1.0.0 · December 2026**, and the browser console
-had no error on Today or Account. The `v1.0.0` tag stays at `9fe14a9`, so the
-live build is ahead of the tag. Signed Android and iOS builds, the two device
-smoke tables and the rollback are open, so this card stays BLOCKED.
+**Progress (14 Dec 2026):** `v1.0.1` is tagged at `18ad8e1` and is the live web
+build; About shows **1.0.1 · December 2026**, so the tag and the site agree.
+The entry, catalogue, worker and service-worker versions and their hashes are
+in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The preview and
+production deploys each passed the 24-check smoke; at 390 px About showed the
+version and the new notification note with no console error. `v1.0.0` stays at
+`9fe14a9`. Signed Android and iOS builds, the two device smoke tables and the
+rollback are open, so this card stays BLOCKED.
 
 **Earlier evidence (13 Dec 2026):** the v1.0.0 web build passed the same 24
 checks and showed the seven 1.0 notes at 420 px, 360 px and in Japanese (entry

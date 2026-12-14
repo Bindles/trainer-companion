@@ -112,6 +112,15 @@ happens if I tap, and what is it based on?*
   first paint stayed at 364 ms because the static shell already paints before
   React.
 
+### Released v1.0.1 (14 December 2026, web)
+
+- **Tag and About agree** — `v1.0.1` at `18ad8e1` moves the app, report and
+  package versions to 1.0.1 and adds the notification settings note. The live
+  entry is `index-CWL_cPe7.js`; the preview and production deploys each passed
+  24/24. The service worker moved to `136f1ee3dfdb` with 17 precache files, and
+  the share card stays out of the cache. Signed native builds and the device
+  tables are still open, so C13 stays blocked.
+
 ### Tagged v1.0.0 (13 December 2026)
 
 - **Split-record web save** — the web store writes one record per top-level
@@ -141,13 +150,14 @@ happens if I tap, and what is it based on?*
   3,044,163 B against 4.24 / 3.06 MB caps; accessibility, 36-route reload and
   client-secret gates green. The cap rose from 4.22 to 4.24 for the measured
   Quick Find and accessibility weight.
-- **Release state** — one local commit holds the change and tag `v1.0.0` points
-  at it. The branch and tag are pushed to the public repository. The web build is deployed to
+- **Release state** — the branch and the `v1.0.0` and `v1.0.1` tags are pushed
+  to the public repository. The web build is deployed to
   https://trainer-companion-wjxl2c.freebuff.site: the v1.0.0 build on
-  13 December, then the `main` tree at `f8fae68` on 14 December
-  (`index-Bvq_9La3.js`). Both pass the 24-check production smoke. Every local
-  gate ran: typecheck, the full suite, the free-tier audit, the admin and web
-  builds, the native export, budgets, startup and both browser suites.
+  13 December, the `main` tree at `f8fae68` on 14 December
+  (`index-Bvq_9La3.js`), then `v1.0.1` at `18ad8e1` (`index-CWL_cPe7.js`). Every
+  deploy passed the 24-check production smoke. Every local gate ran: typecheck,
+  the full suite, the free-tier audit, the admin and web builds, the native
+  export, budgets, startup and both browser suites.
 
 ### Shipped in H0 (4 December 2026)
 

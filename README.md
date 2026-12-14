@@ -73,13 +73,13 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.0.0` is tagged at `9fe14a9`. The live web
-build is the **14 December deploy of `main`**: `index-Bvq_9La3.js`,
-the wave 1 work and the new link preview. It reports **1.0.0 · December 2026**
-in Settings → About because the app version did not change. The tag is behind
-the live build, so the release page describes the first candidate, not the
-current site. The wave 1 work is a 36-route reload matrix, browser recovery,
-Quick Find, a11y checks, CI workflows and the performance record.
+`main` tracks this workspace and `v1.0.1` is the shipped release. The live web
+build is the **v1.0.1 deploy of 14 December 2026**: `index-CWL_cPe7.js`, the
+wave 1 work, the link preview and the notification settings button. It reports
+**1.0.1 · December 2026** in Settings → About, so the site and the tag agree.
+`v1.0.0` stays at `9fe14a9` and describes the first candidate. The wave 1 work
+is a 36-route reload matrix, browser recovery, Quick Find, a11y checks, CI
+workflows and the performance record.
 
 [`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
 something this workspace does not have: a hosted Supabase project, two real
@@ -253,8 +253,9 @@ live feed for them. The web preview schedules no local notifications.
 **`npm run smoke:prod`** checks the deployed site from outside: SPA deep links,
 `/api/health`, the hashed script, `/sw.js`, a same-origin signed-out 401 and a
 foreign-origin 403. A scheduled GitHub workflow runs it every six hours. The
-v1.0.0 deploy passed **24/24** on 13 December 2026; the 14 December `main`
-deploy passed **24/24**, and its preview deploy passed **24/24** first.
+v1.0.0 deploy passed **24/24** on 13 December 2026. The 14 December `main`
+deploy passed **24/24**, and the v1.0.1 deploy that day passed **24/24** on
+production and **24/24** on preview.
 
 ### Auto IV (default scan mode)
 
@@ -786,17 +787,17 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- **Web deploy (14 December 2026):** local gates: typecheck exit 0; **572 tests
-  in 78 files**; free-tier **13/13**; web budgets **9/9** at 437.1 KiB; startup
+- **v1.0.1 deploy (14 December 2026, 19:52 UTC):** local gates: typecheck exit
+  0; **572 tests in 78 files**; free-tier **13/13**; web budgets **9/9** at 437.1 KiB; startup
   **9/9** (see the performance section); web E2E **13/13**; two-tab pass;
   accessibility and the 36-route reload matrix green; client secret scan clean.
   The preview deploy passed **24/24**, then the live site **24/24**. The live
   head carries the 1200×630 card from the site's own origin (`?v=5fb020e0`),
   the card returns 200 `image/png` to a crawler, `/api/health` answers
-  `trainer-companion`, `/dex/25` returns 200, and Today and Account loaded at
-  390 px with no console error. Settings → About on the live site shows
-  **1.0.0 · December 2026**. Artifact hashes, the service-worker version and
-  the rollback path are in
+  `trainer-companion`, and `/dex/25` returns 200. Settings → About on the live
+  site shows **1.0.1 · December 2026** and the new notification note at 390 px,
+  with no console error and no horizontal overflow. Artifact hashes, the
+  service-worker version and the rollback path are in
   [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 - **v1.0.0 gate run (13 December 2026):** typecheck exit 0; **542 tests in 76
   files**; free-tier audit **13/13**; admin and web builds; native **4/4**; web

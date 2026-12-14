@@ -6,8 +6,10 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 ## v1.0.1 — 14 December 2026
 
 The first patched release. It is tagged `v1.0.1` and ships the PLAN-100 wave 1
-work below, the 1200×630 share card and the notification settings button. The
-deploy record is in
+work below, the 1200×630 share card and the notification settings button.
+Deployed to the live site on 14 December 2026 (19:52 UTC); the preview and
+production deploys each passed the 24-check production smoke. Artifact hashes
+and the rollback path are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 - Settings → About reports **1.0.1 · December 2026**, so the live site and the

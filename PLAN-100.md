@@ -25,16 +25,17 @@ A product is complete when all four are true:
 
 - **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
   below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
-- The wave-1 tree is deployed (14 December 2026, `main`, entry
-  `index-Bvq_9La3.js`) and passes the 24-check production smoke. The app still
-  reports version 1.0.0; the `v1.0.0` tag is behind the live build.
+- `v1.0.1` is tagged at `18ad8e1` and deployed (14 December 2026, entry
+  `index-CWL_cPe7.js`); preview and production pass the 24-check smoke. About
+  shows 1.0.1, so the tag and the live site agree.
 - The wave-1 tree (live since 14 December 2026) passes: typecheck, **572 tests / 78 files**, web
   **438.2 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
   **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
   secret scan. CI is green on the public repository.
-- The public repository, branch and `v1.0.0` tag are pushed. No Supabase project,
+- The public repository, `main`, and the `v1.0.0` and `v1.0.1` tags are pushed.
+  No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
-- The C11-2 fix is committed after `v1.0.0`; it is not in a shipped tag.
+- The C11-2 fix is in the shipped `v1.0.1` tag.
 - `github.com/bindles/parrelel` returns 404. Delivery uses the built-in parallel
   agents instead.
 

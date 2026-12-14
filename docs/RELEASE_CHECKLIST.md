@@ -91,7 +91,8 @@ Record these in the release note or `FINISH.md`:
   - [ ] Settings → About shows the new version and the new What's new notes.
   - [ ] 420 px and 360 px, English and Japanese, no horizontal overflow.
   - [ ] No console errors; every script and data chunk returns 200.
-  - [ ] `/sw.js` is the new build and precaches 16 files.
+  - [ ] `/sw.js` is the new build and precaches every build asset (17 files
+        on 14 December 2026).
   - [ ] `/api/health` returns `ok: true, app: "trainer-companion"`.
   - [ ] Signed-out `/api/me` is 401; a foreign origin is 403.
   - [ ] A deep link (`/dex/25`, `/tools`, `/scan`) reloads.
