@@ -1,0 +1,32 @@
+# Documentation
+
+Start with the [README](../README.md) for the product and the
+[blog](../blog/README.md) for the build log. This folder holds the records that
+need a stable path: the risk model, the data map, the release rules and the
+operating notes.
+
+| Document | What it answers |
+|---|---|
+| [Performance](PERFORMANCE.md) | Why the 7× / 4× startup target is not reachable in this shell, and what the Quick Find cache actually saved. |
+| [Threat model](THREAT_MODEL.md) | What the app protects, where trust boundaries sit, and what is still residual risk. |
+| [Data map](DATA_MAP.md) | What stays on the device, what can leave it, and which cloud paths are optional. |
+| [Operations](OPERATIONS.md) | Local health checks, deploy checks, rollback notes and the free-tier limits. |
+| [Incident response](INCIDENT_RESPONSE.md) | Who does what when a release, relay or data source is wrong. |
+| [Release checklist](RELEASE_CHECKLIST.md) | The exact gate order, artifact record and deploy approval rule. |
+| [Store readiness](STORE_READINESS.md) | What is ready for a store listing and what still needs an owner decision. |
+| [Screenshots](screenshots/README.md) | How the public screenshots are captured from the real web build. |
+
+## Reading order
+
+1. [Why the app exists](../README.md#why-this-exists) and [how it works](../README.md#how-it-works).
+2. [What is live, and what is not](../README.md#what-is-live-and-what-is-not).
+3. The [finish board](../FINISH.md) for the 13 release cards.
+4. The [roadmap](../ROADMAP.md) and [complete-product plan](../PLAN-100.md).
+5. This folder for the risk, privacy and release records.
+
+## A note on evidence
+
+A document is not a gate. A card moves only when the check in
+[`FINISH.md`](../FINISH.md) passes and the evidence is written down. Numbers in
+these files name the profile and the command that produced them. If a result is
+noisy, the text says so. If a target was missed, the text says that too.

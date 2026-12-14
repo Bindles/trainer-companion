@@ -26,6 +26,7 @@
     "e2e:tabs": "tsx scripts/e2e-web-tabs.ts",
     "e2e:a11y": "tsx scripts/e2e-a11y.ts",
     "e2e:routes": "tsx scripts/e2e-routes.ts",
+    "screenshots": "bun scripts/capture-screenshots.ts",
     "check:secrets": "tsx scripts/check-client-secrets.ts",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
     "sbom": "npm sbom --sbom-format=cyclonedx > sbom.cdx.json",

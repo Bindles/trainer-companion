@@ -9,6 +9,12 @@ account.
 > Unofficial fan-made tool. Not affiliated with, endorsed by, or sponsored by
 > Nintendo, The Pokémon Company, or Niantic. No official artwork is used.
 
+[![CI](https://github.com/Bindles/trainer-companion/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bindles/trainer-companion/actions/workflows/ci.yml)
+[![Live app](https://img.shields.io/badge/live-app-1E6B4B)](https://trainer-companion-wjxl2c.freebuff.site)
+[![Release](https://img.shields.io/github/v/release/Bindles/trainer-companion?label=release&color=1E6B4B)](https://github.com/Bindles/trainer-companion/releases)
+[![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20Android%20%7C%20web-1E6B4B)](#what-is-in-this-repository)
+[![Account](https://img.shields.io/badge/account-optional-1E6B4B)](#why-this-exists)
+
 **Live app:** [trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site) · **Blog:** [`blog/`](blog/README.md) · **Public source:** [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion) · **Release record:** [`CHANGELOG.md`](CHANGELOG.md) · **Roadmap:** [`ROADMAP.md`](ROADMAP.md)
 
 ## Why this exists
@@ -85,9 +91,24 @@ a device or signing access.
 ## Contents
 
 - [Why this exists](#why-this-exists) · [How it works](#how-it-works) · [What is live](#what-is-live-and-what-is-not)
-- [Repository map](#what-is-in-this-repository) · [Run it](#run-it) · [Data](#data) · [Product boundaries](#product-boundaries)
+- [Screens](#screens) · [Repository map](#what-is-in-this-repository) · [Run it](#run-it) · [Data](#data) · [Product boundaries](#product-boundaries)
 - [What was verified](#what-was-verified) · [What was not verified](#what-was-not-verified) · [Commands](#commands)
 - [Policies](#project-policies) · [Licence](#licence-and-data-attribution)
+
+## Screens
+
+These are real captures from the web build, not mockups. The stale-catalogue
+warning is visible because the bundled sample rotation is older than six hours;
+the app says so instead of hiding it. See
+[`docs/screenshots/README.md`](docs/screenshots/README.md) for the capture steps.
+
+| Box | Field Kit |
+|---|---|
+| <img src="docs/screenshots/box.png" width="300" alt="Box screen with a demo collection, PvP rank and appraisal bars" /> | <img src="docs/screenshots/field-kit.png" width="300" alt="Field Kit screen with Catch Check, Hunt Board and Event Checklists" /> |
+
+| Raids | Today |
+|---|---|
+| <img src="docs/screenshots/raids.png" width="300" alt="Raids screen with the Raid Hub and sample bosses" /> | <img src="docs/screenshots/today.png" width="300" alt="Today screen with the Auto IV card and start-here checklist" /> |
 
 ## What is in this repository
 
@@ -993,6 +1014,7 @@ exists.
 | `npm run perf:startup` | Measure cold and repeat startup in headless Chromium (part of `perf:budget`) |
 | `npm run e2e` | Fresh-install browser checks in Chromium: onboarding, Quick Find, tab URLs, an invalid invite, no horizontal scroll at 320 px (after `web:build`) |
 | `npm run e2e:tabs` | Two-tab Chromium check of the real web repository: stale writes, per-tab dirty fallbacks and newer-fallback recovery |
+| `bun run screenshots` | Capture `docs/screenshots/*.png` from the real web build (after `web:build`; needs Chromium) |
 | `npm run e2e:browserless` | The same checks on happy-dom, for hosts without Chromium; the 320 px scroll check reports as skipped because there is no layout engine. Without Chromium, plain `npm run e2e` exits 1 rather than reporting a pass |
 | `/ocr-bench.html` in the Vite harness | Local OCR accuracy gate with labels and per-field confusion |
 | `npm run audit:free` | Free-tier/Pro-boundary audit |
@@ -1003,6 +1025,7 @@ exists.
 
 ## Project policies
 
+- [Documentation index](docs/README.md) — performance, threat model, data map, operations, release and store records.
 - [Security policy](SECURITY.md) — private reporting, scope and the public relay boundary.
 - [Contributing](CONTRIBUTING.md) — setup, gates, tests and review rules.
 - [Code of conduct](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1 and a private report path.
