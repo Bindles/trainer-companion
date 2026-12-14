@@ -286,7 +286,7 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 export function Input(props: TextInputProps & { label?: string }) {
-  const { label, style, ...rest } = props;
+  const { label, style, accessibilityLabel, ...rest } = props;
   return (
     <View style={{ gap: 6 }}>
       {label ? (
@@ -297,6 +297,7 @@ export function Input(props: TextInputProps & { label?: string }) {
       <TextInput
         placeholderTextColor={colors.faint}
         {...rest}
+        accessibilityLabel={accessibilityLabel ?? label}
         style={[styles.input, style]}
       />
     </View>
@@ -322,6 +323,7 @@ export function SearchField({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.faint}
+        accessibilityLabel={placeholder}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

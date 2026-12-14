@@ -171,11 +171,11 @@ export function ProfileTab() {
           <View style={{ width: 104, gap: 4 }}>
             <Text variant="caption" color={colors.muted}>{tr('Level', 'レベル')}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 10 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr('Lower level', 'レベルを下げる')} onPress={() => patch({ level: Math.max(1, local.level - 1) })} hitSlop={6} style={{ width: 28, alignItems: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Lower level', 'レベルを下げる')} onPress={() => patch({ level: Math.max(1, local.level - 1) })} hitSlop={6} style={{ width: 28, minHeight: 24, alignItems: 'center', justifyContent: 'center' }}>
                 <Text variant="heading" color={colors.accent}>−</Text>
               </Pressable>
               <Text variant="mono" style={{ flex: 1, textAlign: 'center' }}>{local.level}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr('Raise level', 'レベルを上げる')} onPress={() => patch({ level: Math.min(80, local.level + 1) })} hitSlop={6} style={{ width: 28, alignItems: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Raise level', 'レベルを上げる')} onPress={() => patch({ level: Math.min(80, local.level + 1) })} hitSlop={6} style={{ width: 28, minHeight: 24, alignItems: 'center', justifyContent: 'center' }}>
                 <Text variant="heading" color={colors.accent}>+</Text>
               </Pressable>
             </View>

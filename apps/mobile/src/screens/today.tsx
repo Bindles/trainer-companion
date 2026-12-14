@@ -26,7 +26,6 @@ import { openGettingStartedTarget } from '../onboarding/openTarget';
 
 export function TodayScreen() {
   const { bundle, today, box, parties, settings, setSetting, now, stale, staleReason, freshnessSeconds, tr, language, online, showNotice, refreshBundle } = useApp();
-  const { summary: checklist } = useEventChecklists();
   const nextPlan = nextMeetup(settings.meetups, now);
   const { profile } = useAuth();
   const nav = useNav();
@@ -51,6 +50,10 @@ export function TodayScreen() {
     const timer = window.setTimeout(() => setShowRest(true), 50);
     return () => window.clearTimeout(timer);
   }, [showRest]);
+
+  // Building every event checklist is deferred with the lower Today cards. The
+  // first screen does not draw the count, so a large box must not pay for it.
+  const { summary: checklist } = useEventChecklists(showRest);
 
   const suggestions = today.suggestions.slice(0, 3);
   const weather = settings.weather;
@@ -257,7 +260,11 @@ export function TodayScreen() {
       <SectionTitle
         action={
           today.bosses.length > 0 ? (
-            <Pressable accessibilityRole="button" onPress={() => openBoss(today.bosses[0]!.boss.id)}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openBoss(today.bosses[0]!.boss.id)}
+              style={{ minHeight: 24, justifyContent: 'center' }}
+            >
               <Text variant="caption" color={colors.accent}>
                 {tr('ALL RAIDS', 'すべて')}
               </Text>

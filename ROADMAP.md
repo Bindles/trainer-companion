@@ -46,7 +46,7 @@ happens if I tap, and what is it based on?*
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 542 tests / 76 files, typecheck, web 435.6 KiB gzip (440 cap), native 4,215,215 B / 3,045,211 B (4.22/3.06 MB cap) |
+| Quality | 572 tests / 78 files, typecheck, web 437.1 KiB gzip (440 cap), native 4,229,025 B / 3,052,354 B (4.24/3.06 MB cap) |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)
@@ -125,10 +125,22 @@ happens if I tap, and what is it based on?*
 - **Release board** — `FINISH.md` scores v1.0 with 13 binary cards. Seven are
   done; six still need a hosted Supabase project, real Android and iOS devices,
   or a CI remote.
-- **Measured on 13 December** — 542 tests / 76 files; web 435.6 KiB gzip (440
+- **v1.0.0 measured on 13 December** — 542 tests / 76 files; web 435.6 KiB gzip (440
   cap); cold first paint 452 ms and app-ready 2,580 ms, repeat 64 ms / 384 ms;
   Android 4,215,215 B HBC / 3,045,211 B JS and iOS 4,202,543 B / 3,037,196 B
   against 4.22 / 3.06 MB caps.
+- **Deployed v1.0.0 on 13 December** — same 1.6 Mbps / 150 ms / 4× CPU profile,
+  median of three, against https://trainer-companion-wjxl2c.freebuff.site: cold
+  first paint 388 ms and app-ready 2,657 ms; repeat 48 ms / 295 ms, with no app
+  JS. The live site serves the same `index-Dk7wTeS5.js` as the local v1.0.0
+  build, so that result holds: cold app-ready is 77 ms slower and the repeat is
+  89 ms faster.
+- **PLAN-100 wave 1 (unreleased, 13 December)** — 572 tests / 78 files; web
+  437.1 KiB gzip (440 cap); startup 316 ms / 2,338 ms cold and 40 / 286 ms
+  repeat; Android 4,229,025 B HBC / 3,052,354 B JS and iOS 4,215,897 B /
+  3,044,163 B against 4.24 / 3.06 MB caps; accessibility, 36-route reload and
+  client-secret gates green. The cap rose from 4.22 to 4.24 for the measured
+  Quick Find and accessibility weight.
 - **Release state** — one local commit holds the change and tag `v1.0.0` points
   at it. No git push was made (no remote). The web build is deployed to
   https://trainer-companion-wjxl2c.freebuff.site and passes the 24-check

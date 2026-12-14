@@ -1,0 +1,98 @@
+name: Bug report
+description: Report a reproducible defect in Trainer Companion.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security problem here. Follow `SECURITY.md` and use a private
+        security advisory on the repository. Never paste a key, token, trainer code
+        or box export.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version and build
+      description: Settings → About shows the version and What's new notes. Include the platform build or commit if you know it.
+      placeholder: "1.0.0 · December 2026"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web
+        - Android
+        - iOS
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS and language
+      placeholder: "Pixel 8, Android 16, English; or Safari 19 on macOS"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Give the smallest sequence that shows the problem.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the exact message and, if safe, a screenshot with personal data removed.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Often
+        - Once
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Safe diagnostics
+      description: Paste only a recovery export or a short log with names, codes, screenshots and box contents removed.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed personal data, keys, tokens, trainer codes and screenshots with names.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true
+        - label: I checked the current release notes and searched open issues.
+          required: true

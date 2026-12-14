@@ -21,6 +21,14 @@ describe('routePath', () => {
     expect(path('settings')).toBe('/more');
   });
 
+  it('keeps a room code in the chat link', () => {
+    expect(path('chat', { roomCode: 'ABC123' })).toBe('/chat/ABC123');
+    expect(parsePath('/chat/ABC123', key).route).toMatchObject({
+      name: 'chat',
+      roomCode: 'ABC123',
+    });
+  });
+
   it('maps the Dex and its entries', () => {
     expect(path('dex')).toBe('/dex');
     expect(path('dexEntry', { dex: 25 })).toBe('/dex/25');
@@ -96,6 +104,7 @@ describe('parsePath', () => {
       [route('scans'), 'box'],
       [route('dex'), 'box'],
       [route('dexEntry', { dex: 25 }), 'box'],
+      [route('chat', { roomCode: 'ABC123' }), 'chat'],
       [route('data'), 'more'],
       [route('pro'), 'more'],
       [route('account'), 'more'],
@@ -125,6 +134,9 @@ describe('parsePath', () => {
       if (source.name === 'dexEntry' && parsed.route?.name === 'dexEntry') {
         expect(parsed.route.dex).toBe(source.dex);
       }
+      if (source.name === 'chat' && parsed.route?.name === 'chat') {
+        expect(parsed.route.roomCode).toBe(source.roomCode);
+      }
       if (source.name === 'raidHub' && parsed.route?.name === 'raidHub') {
         expect(parsed.route.code).toBe(source.code);
       }
@@ -143,6 +155,50 @@ describe('parsePath', () => {
   it('opens Auto IV from its stable /scan link', () => {
     expect(parsePath('/scan', key)).toEqual({ tab: 'today', route: null, modal: 'scan' });
     expect(parsePath('/scan/', key)).toEqual({ tab: 'today', route: null, modal: 'scan' });
+  });
+
+  it('parses the social and support screens that live under More', () => {
+    expect(parsePath('/friends', key)).toEqual({ tab: 'more', route: route('friends') });
+    expect(parsePath('/meetups', key)).toEqual({ tab: 'more', route: route('meetups') });
+    expect(parsePath('/relay', key)).toEqual({ tab: 'more', route: route('relay') });
+  });
+
+  it('parses a join code and keeps its display spaces', () => {
+    expect(parsePath('/join/ABC%20123', key)).toEqual({
+      tab: 'raids',
+      route: route('raidHub', { mode: 'join', code: 'ABC 123' }),
+    });
+    expect(parsePath('/join/ABC123', key).route).toMatchObject({ name: 'raidHub', code: 'ABC123' });
+  });
+
+  it('falls back to Today for empty join, party and data ids', () => {
+    expect(parsePath('/join/', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/party/', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/boss/', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/event/', key)).toEqual({ tab: 'today', route: null });
+  });
+
+  it('rejects malformed percent-encoded ids instead of throwing', () => {
+    expect(parsePath('/join/%E0%A4%A', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/event/%E0%A4%A', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/party/%E0%A4%A', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/boss/%E0%A4%A', key)).toEqual({ tab: 'today', route: null });
+  });
+
+  it('normalises a trailing slash on a dex entry', () => {
+    expect(parsePath('/dex/25/', key).route).toMatchObject({ name: 'dexEntry', dex: 25 });
+  });
+
+  it('keeps box detail and IV Lab state out of the URL', () => {
+    // These screens are in-session only. A reload must not invent a route for
+    // them; it returns to the tab root and the screen's local state is rebuilt.
+    expect(path('pokemon', { pokemonId: 'pikachu' }, 'box')).toBe('/box');
+    expect(path('cups', { tab: 'spreads', formId: 'pikachu', league: 'great' }, 'battle')).toBe('/battle');
+    expect(path('cupCandidate', { cupId: 'great-league', pokemonId: 'pikachu' }, 'battle')).toBe('/battle');
+  });
+
+  it('accepts the /today alias without rewriting it', () => {
+    expect(parsePath('/today', key)).toEqual({ tab: 'today', route: null });
   });
 
   it('turns a party link into an invite for Today', () => {

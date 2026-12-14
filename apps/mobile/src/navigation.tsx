@@ -30,7 +30,7 @@ export type Route =
       league?: LeagueId;
     }
   | { name: 'cupCandidate'; key: string; cupId: string; pokemonId: string }
-  | { name: 'chat'; key: string }
+  | { name: 'chat'; key: string; roomCode?: string }
   | { name: 'settings'; key: string }
   | { name: 'account'; key: string; from?: TabKey }
   | { name: 'data'; key: string }

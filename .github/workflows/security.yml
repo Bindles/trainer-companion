@@ -1,0 +1,50 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Audit production dependencies
+        id: audit
+        continue-on-error: true
+        run: npm run audit:deps
+
+      - name: Build the web client for the secret scan
+        run: npm --workspace @pt/mobile run web:build
+
+      - name: Scan client artifacts and native source for secrets
+        run: npm run check:secrets
+
+      - name: Write the CycloneDX SBOM
+        run: npm run sbom
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Fail the job on audit findings
+        if: steps.audit.outcome == 'failure'
+        run: exit 1

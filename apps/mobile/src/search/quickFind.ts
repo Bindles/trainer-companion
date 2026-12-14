@@ -338,11 +338,32 @@ export interface QuickFindInput {
 }
 
 /**
+ * The normalized index is pure for one catalogue and language. Keep the last
+ * one so closing and reopening Quick Find does not rebuild 1,600 rows.
+ */
+let indexCache: {
+  forms: QuickFindInput['forms'];
+  bosses: QuickFindInput['bosses'];
+  events: QuickFindInput['events'];
+  language: Language;
+  items: QuickFindItem[];
+} | null = null;
+
+/**
  * Build the searchable rows. One row per released form (so "alolan raichu"
  * works), but results are de-duplicated by dex before they are drawn, so
  * "raichu" does not fill the list with costumes.
  */
 export function buildQuickFindIndex(input: QuickFindInput): QuickFindItem[] {
+  if (
+    indexCache &&
+    indexCache.forms === input.forms &&
+    indexCache.bosses === input.bosses &&
+    indexCache.events === input.events &&
+    indexCache.language === input.language
+  ) {
+    return indexCache.items;
+  }
   const language = input.language;
   const items: QuickFindItem[] = PAGES.map((page) => ({
     id: page.id,
@@ -397,11 +418,19 @@ export function buildQuickFindIndex(input: QuickFindInput): QuickFindItem[] {
     });
   }
 
-  return items.map((item) => ({
+  const normalized = items.map((item) => ({
     ...item,
     labelKey: normalizeQuickFindQuery(item.label),
     haystack: normalizeQuickFindQuery(`${item.label} ${item.detail} ${item.keywords}`),
   }));
+  indexCache = {
+    forms: input.forms,
+    bosses: input.bosses,
+    events: input.events,
+    language,
+    items: normalized,
+  };
+  return normalized;
 }
 
 function scoreItem(item: QuickFindItem, query: string, tokens: string[]): number | null {

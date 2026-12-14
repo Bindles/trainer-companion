@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useApp } from '../store';
 import { useNav } from '../navigation';
-import { SectionTitle, Text } from '../components/ui';
+import { Button, SectionTitle, Text } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
 import {
   buildQuickFindIndex,
@@ -21,6 +21,11 @@ import {
   type QuickFindKind,
 } from '../search/quickFind';
 import { quickFindAction } from '../search/quickFindTargets';
+import {
+  clearQuickFindRecents,
+  readQuickFindRecents,
+  rememberQuickFindQuery,
+} from '../search/quickFindRecents';
 
 /**
  * Quick Find: one field over species, raids, events, pages and the one action
@@ -32,6 +37,7 @@ export function QuickFindModal() {
   const nav = useNav();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const [recents, setRecents] = useState<string[]>([]);
   const scroll = useRef<ScrollViewInstance | null>(null);
   const dialog = useRef<React.ComponentRef<typeof View> | null>(null);
   // The trigger can be a header button or the ⌘K shortcut; remember whichever
@@ -59,6 +65,16 @@ export function QuickFindModal() {
   const visible = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   useEffect(() => {
+    let alive = true;
+    void readQuickFindRecents().then((next) => {
+      if (alive) setRecents(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
     setActive(0);
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [query]);
@@ -66,6 +82,8 @@ export function QuickFindModal() {
   const choose = (item: QuickFindItem) => {
     const action = quickFindAction(item, Date.now());
     if (!action) return;
+    // Remember only a successful choice, never each keystroke.
+    if (query.trim()) void rememberQuickFindQuery(query);
     nav.closeModal();
     switch (action.type) {
       case 'scan':
@@ -87,6 +105,11 @@ export function QuickFindModal() {
         nav.openEvent(action.eventId);
         return;
     }
+  };
+
+  const clearRecents = async () => {
+    await clearQuickFindRecents();
+    setRecents([]);
   };
 
   // On web the whole modal listens for keys, so arrows work even while the
@@ -230,6 +253,42 @@ export function QuickFindModal() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xs }}
       >
+        {query.trim() === '' && recents.length > 0 ? (
+          <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
+            <View style={styles.recentsHead}>
+              <Text variant="caption" color={colors.muted}>
+                {tr('Recent searches', '最近の検索')}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tr('Clear recent searches', '最近の検索を消去')}
+                onPress={() => void clearRecents()}
+                hitSlop={10}
+                style={styles.recentClear}
+              >
+                <Text variant="caption" color={colors.accent}>
+                  {tr('Clear', '消去')}
+                </Text>
+              </Pressable>
+            </View>
+            {recents.map((recent) => (
+              <Pressable
+                key={recent}
+                accessibilityRole="button"
+                accessibilityLabel={tr(`Search again for ${recent}`, `${recent}をもう一度検索`)}
+                onPress={() => setQuery(recent)}
+                style={({ pressed }) => [styles.recentRow, pressed && { opacity: 0.75 }]}
+              >
+                <Text variant="body" color={colors.muted}>
+                  ↺
+                </Text>
+                <Text variant="small" style={{ flex: 1 }} numberOfLines={1}>
+                  {recent}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {results.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.sm }}>
             <Text variant="heading">{tr('No matches', '該当なし')}</Text>
@@ -239,6 +298,25 @@ export function QuickFindModal() {
                 'ポケモン名、25のような図鑑番号、レイドボス、「設定」などの画面名で試してください。',
               )}
             </Text>
+            <View style={{ alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.md }}>
+              <Button
+                label={tr('Search the Dex', '図鑑を検索')}
+                onPress={() =>
+                  nav.openTab('box', { name: 'dex', key: `quick-find:dex:${Date.now()}` })
+                }
+                variant="secondary"
+              />
+              <Button
+                label={tr('Browse raid bosses', 'レイドボスを見る')}
+                onPress={() => nav.openTab('raids')}
+                variant="secondary"
+              />
+              <Button
+                label={tr('Clear search', '検索をクリア')}
+                onPress={() => setQuery('')}
+                variant="ghost"
+              />
+            </View>
           </View>
         ) : (
           groups.map((group) => (
@@ -365,5 +443,28 @@ const styles = {
     backgroundColor: colors.accentSoft,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+  },
+  recentsHead: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    minHeight: 44,
+  },
+  recentClear: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  recentRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: spacing.sm,
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
   },
 };

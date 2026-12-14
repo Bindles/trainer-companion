@@ -100,6 +100,9 @@ export function RaidHubScreen() {
   const requestedBossId = route.name === 'raidHub' ? route.bossId : undefined;
   const requestedMode = route.name === 'raidHub' ? route.mode : undefined;
   const requestedCode = route.name === 'raidHub' ? route.code : undefined;
+  const openChatRoom = (room: ChatRoom) => {
+    openTab('chat', { name: 'chat', key: `chat:${room.id}`, roomCode: room.inviteCode });
+  };
   const available = useMemo(
     () => bundle.bosses.filter((boss) => boss.endsAt >= now).sort((a, b) => a.startsAt - b.startsAt),
     [bundle.bosses, now],
@@ -405,7 +408,7 @@ export function RaidHubScreen() {
       }
       // Open the room before copying: the host's code is a convenience, and a
       // clipboard call must never keep a join from finishing.
-      selectTab('chat');
+      openChatRoom(room);
       const latest = latestRaidForRoom(messages, room.id);
       const hostCode = (
         hostCodeHint ??
@@ -673,7 +676,7 @@ export function RaidHubScreen() {
                   label={tr('Open room', 'ルームを開く')}
                   onPress={() => {
                     selectRoom(hosted.room.id);
-                    selectTab('chat');
+                    openChatRoom(hosted.room);
                   }}
                   style={{ flex: 1 }}
                 />
@@ -750,7 +753,7 @@ export function RaidHubScreen() {
                   key={room.id}
                   onPress={() => {
                     selectRoom(room.id);
-                    selectTab('chat');
+                    openChatRoom(room);
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -910,7 +913,7 @@ export function RaidHubScreen() {
               key={message.id}
               onPress={() => {
                 selectRoom(room.id);
-                selectTab('chat');
+                openChatRoom(room);
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

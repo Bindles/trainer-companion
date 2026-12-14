@@ -24,3 +24,6 @@ apps/mobile/deploy/.wrangler/
 artifacts/
 backups/
 bun.lock
+
+# Generated release artifacts.
+sbom.cdx.json

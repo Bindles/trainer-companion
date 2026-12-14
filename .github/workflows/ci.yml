@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -20,6 +23,8 @@ jobs:
       - run: npm run audit:free
       - run: npm --workspace @pt/admin run build
       - run: npm --workspace @pt/mobile run web:build
+      # Fail the build if a server key or token reached the client bundle.
+      - run: npm run check:secrets
       # Native ships one HBC bundle per platform; export Android and iOS with
       # their JS source and enforce both size ceilings before the browser check.
       - run: npm run perf:native
@@ -32,3 +37,6 @@ jobs:
       - run: npm run e2e
       # Two real tabs: stale-write rejection, fallback ownership and recovery.
       - run: npm run e2e:tabs
+      # Accessibility and route-reload gates use the same built client.
+      - run: npm run e2e:a11y
+      - run: npm run e2e:routes

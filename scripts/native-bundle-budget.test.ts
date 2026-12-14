@@ -8,7 +8,7 @@ const CURRENT = { hbcBytes: 4_185_298, jsBytes: 3_032_879 };
 
 describe('nativeBundleChecks', () => {
   it('keeps the intended current ceilings', () => {
-    expect(budget).toEqual({ hbcMegabytes: 4.22, jsMegabytes: 3.06 });
+    expect(budget).toEqual({ hbcMegabytes: 4.24, jsMegabytes: 3.06 });
   });
 
   it('passes artifacts under both ceilings', () => {

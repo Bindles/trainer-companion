@@ -18,6 +18,16 @@ function first(items: QuickFindItem[], query: string, limit = 30): QuickFindItem
 }
 
 describe('quick find index', () => {
+  it('reuses the index for the same catalogue and rebuilds for a new one', () => {
+    const forms = [...base.forms];
+    const input = { ...base, forms, language: 'en' as const };
+    const first = buildQuickFindIndex(input);
+    expect(buildQuickFindIndex(input)).toBe(first);
+    const fresh = buildQuickFindIndex({ ...input, forms: [...forms] });
+    expect(fresh).not.toBe(first);
+    expect(fresh).toHaveLength(first.length);
+  });
+
   it('indexes pages, actions and the released catalogue', () => {
     expect(en.filter((item) => item.kind === 'page').length).toBeGreaterThanOrEqual(10);
     expect(en.some((item) => item.id === 'action:scan')).toBe(true);

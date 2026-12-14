@@ -243,7 +243,13 @@ export function CupsScreen() {
         </View>
         <Text variant="small" color={colors.muted}>{formatDate(cup.startsAt, language)} — {formatDate(cup.endsAt, language)}</Text>
         <Text variant="small" color={colors.accent}>{candidates.length} {tr('eligible in your box', '匹が参加可能')} · {cup.metaFormIds.length} {tr('in the meta', '匹が環境')}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setAffordable((value) => !value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: affordable }}
+          aria-checked={affordable}
+          onPress={() => setAffordable((value) => !value)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 24 }}
+        >
           <View style={{ width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: affordable ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
             {affordable ? <Text variant="caption" color="#FFFFFF" style={{ textTransform: 'none' }}>✓</Text> : null}
           </View>

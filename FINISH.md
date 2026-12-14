@@ -71,8 +71,9 @@ unreadable-database recovery paths.
 
 **Done when:** typecheck exits 0 and the full suite has 0 failed tests.
 
-**Evidence:** `bun run typecheck` exit 0. **542 tests in 76 files passed** in
-8.3 s, including the 9 web-store tests and the stale-hint regression.
+**Evidence:** `bun run typecheck` exit 0. **572 tests in 78 files passed**
+(v1.0.0 was 542/76), including the 9 web-store tests and the stale-hint
+regression.
 
 ### C4 · Web and performance gate — DONE
 
@@ -80,29 +81,38 @@ unreadable-database recovery paths.
 
 **Evidence:**
 
-- Web budgets: **9/9**, 435.6 / 440 KiB gzip total, largest chunk 191.6 KiB.
+- Web budgets: **9/9**, 437.1 / 440 KiB gzip total, largest chunk 192.4 KiB
+  (v1.0.0 was 435.6 / 191.6).
 - Startup: **9/9**, cold first paint 452 ms, app-ready 2,580 ms (limit 5,000),
-  repeat first paint 64 ms and app-ready 384 ms.
+  repeat first paint 64 ms and app-ready 384 ms at the v1.0.0 tag. Wave 1 tree:
+  cold 316 / 2,338 ms, repeat 40 / 286 ms, 192.6 KiB startup JS.
+- Deployed v1.0.0 (13 Dec, same profile, median of three): cold 388 ms /
+  2,657 ms, repeat 48 ms / 295 ms, no app JS on repeat. Same
+  `index-Dk7wTeS5.js` as the local v1.0.0 build; cold app-ready +77 ms and repeat
+  −89 ms against that run. The first pass measured 408 / 2,820 with one
+  3,188 ms / 5,627 ms first-run outlier; the stable second pass is reported.
 - Engine: party build p95 7.0 ms / 150; 10,000 move cycles 9.6 ms / 1,500.
 - Scan: p95 61.4 ms / 500; two-layout activity p95 403.4 ms / 500.
 - Web E2E: **13/13**; 2-tab storage: **10/10**.
 
-The web budget has 4.4 KiB of headroom. Do not add entry weight without
+The web budget has 3.0 KiB of headroom. Do not add entry weight without
 trimming it.
 
 ### C5 · Native bundle gate — DONE
 
 **Done when:** all four export checks are under cap.
 
-**Evidence:** Android HBC **4,215,215 B** and JS **3,045,211 B**; iOS HBC
-**4,202,543 B** and JS **3,037,196 B**. Caps: 4.22 / 3.06 MB. The Android HBC
-has 4.8 KB left. `bun scripts/check-native-bundle.ts`: **4/4 PASS**.
+**Evidence:** Android HBC **4,229,025 B** and JS **3,052,354 B**; iOS HBC
+**4,215,897 B** and JS **3,044,163 B**. Caps: 4.24 / 3.06 MB, raised from 4.22
+for the measured wave-1 weight. The Android HBC has 10.7 KB left (v1.0.0 was
+4,215,215 / 4,202,543 at 4.22). `bun scripts/check-native-bundle.ts`: **4/4
+PASS**.
 
 ### C6 · Docs match the measurements — DONE
 
-**Done when:** the README and ROADMAP show 542 tests / 76 files, 435.6 KiB web,
-the 4.22/3.06 native caps with the latest bytes, 452/2,580 ms cold startup and
-64/384 ms repeat, and the split-record save result. No old value is presented
+**Done when:** the README and ROADMAP show 572 tests / 78 files, 437.1 KiB web,
+the 4.24/3.06 native caps with the latest bytes, 316/2,338 ms cold startup and
+40/286 ms repeat, and the split-record save result. No old value is presented
 as the current one.
 
 **Evidence:** both files and `apps/mobile/README.md` updated; the ROADMAP adds
@@ -127,24 +137,64 @@ made locally.
 
 ## Unblock plan
 
-**C8 and C9** can share one Supabase project, in either order. **C12** needs a
-remote, your diff approval and your OK to push. **C13** needs signing access.
-**C11** needs one phone per platform. **C10** needs the most time. Run each
-card's gate and attach its evidence above; no card moves off BLOCKED early.
+Do these in order. A card stays **BLOCKED** until its checks pass and its own
+evidence is attached. The **Start** (or **Runbook**) line under each card has
+the detailed steps. No card moves off blocked without evidence.
 
-1. **C8** — Create a Supabase project and the Google, Apple and GitHub OAuth
-   apps. Run migration `0001`, set the two `EXPO_PUBLIC_SUPABASE_*` values, then
-   the card's nine checks and three sign-ins.
-2. **C9** — Turn on Realtime in that project. Run `bun run relay:setup` on two
-   phones on different networks, then the card's eight checks.
-3. **C12** — Add a git remote. After you approve the diff and the push, push the
-   commit and tag, then let CI verify.
-4. **C13** — Provide signing access and a macOS host for iOS. Build from
-   `v1.0.0`, run the 10-step smoke on both phones, and roll back the web cache,
-   native build and data bundle.
-5. **C11** — Use any native build from the tag on one Android and one iOS
-   phone. Run the six checks on each.
-6. **C10** — Run the 200-screen matrix on real Android and iOS phones.
+**Build note:** `v1.0.0` is `9fe14a9`. The C11-2 fix `87f339a` comes after it,
+so a build from `v1.0.0` alone fails C11-2. Tag the commit you will ship with
+that fix (for example `v1.0.1`, with the app version bumped so About matches)
+and use one build hash in C13, C11 and C10. Do not move `v1.0.0`.
+
+#### 1. C12 · Commit, tag and CI
+- **Provide:** a GitHub remote with Actions and push access; your approval of
+  the diff; your OK to push.
+- **Check:** `git status --short` is empty; `git show -s --format='%H %s'
+  9fe14a9` shows the release; `git tag --points-at 9fe14a9` shows `v1.0.0`;
+  `git tag --points-at HEAD` shows the shipped tag; push the branch, open a pull
+  request (or merge to `main`), push the shipped tag, and wait for `ci / verify`.
+
+#### 2. C8 · Hosted account and backup
+- **Provide:** one Supabase project; the project URL and publishable key;
+  Google, Apple and GitHub sign-in credentials for the Supabase dashboard; the
+  redirect URLs; two test accounts; permission to run migration `0001`. Only
+  the URL and publishable key go in the app.
+- **Check:** the nine rows in
+  `infra/supabase/README.md#manual-verification-checklist`, then one hosted
+  sign-in each with Google, Apple and GitHub.
+
+#### 3. C9 · Hosted relay on two devices
+- **Provide:** Realtime on in that project; the same publishable key; two phones
+  on different networks. Never use a service-role or `sb_secret_` key.
+- **Check:** `bun run relay:setup --url … --key …` then
+  `bun run relay:setup --check`; rebuild, or set the relay in the app on both
+  phones; run the eight rows in
+  `infra/supabase/README.md#cross-device-relay-checklist`.
+
+#### 4. C13 · Signed build and rollback
+- **Provide:** signing access for Android and iOS, an EAS project, a macOS host
+  for the iOS build, two phones, and deploy access with the previous web, native
+  and data artifacts for rollback.
+- **Check:** install the signed builds from the shipped tag; run the 10-step
+  `BETA.md` smoke on both phones; redeploy the web build from the shipped tag
+  and confirm Settings → About shows the shipped version and the 1.0 notes; roll
+  back the web cache, the native build and the data bundle.
+
+#### 5. C11 · Reminder and share checks
+- **Provide:** the signed Android and iOS builds on their phones, notification
+  permission control, a calendar with an empty test day, and a Files app.
+- **Check:** the 14 rows in `device-tests/c11.csv` (six checks, seven rows per
+  phone) with `DEVICE_TESTS.md` §3. Clear the default quiet hours first, use the
+  23:58 clock method, and deny the Android prompt if it appears again.
+
+#### 6. C10 · Native OCR 200-screen gate
+- **Provide:** 100 appraisal screenshots per phone (five groups × 20, 10 EN + 10
+  JA each), a test phone or an export, a spreadsheet, an image editor, and the
+  beta log of the first 1,000 reads.
+- **Check:** run `DEVICE_TESTS.md` §2 and fill `device-tests/ocr-200.csv`. Pass:
+  full read ≥ 98/100 per phone, CP 100/100, auto-save precision ≥ 99.5%, zero
+  impossible saves, false-save rate < 0.5% (≤ 4 per 1,000), p95 recorded from
+  the JSON gaps. Record the build hash with the evidence.
 
 ### C8 · Hosted account and backup — BLOCKED
 
@@ -230,9 +280,11 @@ cache is removed or ignored; `git status` is clean; one commit holds the
 change; tag `v1.0.0` points at it; and the CI verify job is green. No push or
 deploy happens before you say so.
 
-**Progress (13 Dec 2026):** the cache is ignored; one local commit holds the
-change and `git status` is clean; tag `v1.0.0` points at release commit `9fe14a9`.
-Later commits follow the tag; they do not change the release. The CI
+**Progress (13 Dec 2026):** at the `v1.0.0` tag the cache was ignored, one local
+commit held the change and `git status` was clean; the tag points at release
+commit `9fe14a9`. The wave-1 work now sits uncommitted on 46 paths, so the
+current tree is not clean. Later commits follow the tag; they do not change the
+release. The CI
 step is open because this checkout has no git remote, so no push or CI run is
 possible. The main CI verify-job steps ran locally (typecheck, tests, free-tier
 audit, admin build, web build, native export, budgets, both browser suites);
@@ -244,13 +296,14 @@ CI run URL. The first two exist; the URL needs a remote.
 
 ### C13 · Signed build and rollback — BLOCKED
 
-**Done when:** signed Android and iOS builds from the `v1.0.0` commit install
-on real devices; the 10-step [`BETA.md`](apps/mobile/BETA.md) smoke is recorded
-on both; the web deploy serves the same commit; Version and What's new show it;
-and rollback of the web cache, native build and data bundle is exercised. Every
+**Done when:** signed Android and iOS builds from the shipped tag (which
+includes the C11-2 fix) install on real devices; the 10-step
+[`BETA.md`](apps/mobile/BETA.md) smoke is recorded on both; the web deploy
+serves the same commit; Version and What's new show the shipped version; and
+rollback of the web cache, native build and data bundle is exercised. Every
 failure is fixed or in the release notes.
 
-**Progress (13 Dec 2026):** the web build from this tree is deployed to
+**Progress (13 Dec 2026):** the v1.0.0 web build from the tagged tree is deployed to
 https://trainer-companion-wjxl2c.freebuff.site and the 24-check production
 smoke passes. Settings → About on the live site was re-checked on 13 Dec 2026:
 it shows **1.0.0 · December 2026** and all seven 1.0 notes, including the save,

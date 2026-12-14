@@ -1,0 +1,260 @@
+# PLAN-100 — from v1.0.0 to a complete product
+
+Status: 13 December 2026. This is the master task list for the last 20% and the
+v2.0 horizon. It does not replace [`FINISH.md`](FINISH.md) (the v1.0 scorecard) or
+[`ROADMAP.md`](ROADMAP.md) (the product horizons). It adds the engineering,
+security, legal and support work those files assume.
+
+**No task is done without a check and written evidence.** A task that needs an
+account, a device, a signature or a legal decision stays **NEEDS YOU** until you
+provide it. Do not mark it done from code alone.
+
+## What 100% means
+
+A product is complete when all four are true:
+
+1. **Release truth** — all 13 v1.0 cards in `FINISH.md` are DONE with evidence.
+2. **Product truth** — every v2.0 exit criterion in `ROADMAP.md` is met, and every
+   Pro row is real or removed.
+3. **Engineering truth** — every gate S1–S9 below passes in CI on the shipped
+   commit and on a real device where the gate says so.
+4. **Support truth** — a stranger can install, use, recover, report a problem and
+   delete their data without private help.
+
+## Current position
+
+- **7/13** v1.0 cards on the FINISH board (its C1–C7). The PLAN task IDs below
+  are a separate list: PLAN C8–C13 need hosted keys, devices, signing or a CI
+  remote.
+- The v1.0.0 web build is deployed and passes the 24-check production smoke;
+  the wave-1 tree is not deployed.
+- The unreleased wave 1 tree passes: typecheck, **572 tests / 78 files**, web
+  **437.1 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
+  **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
+  secret scan. CI has not run (no remote).
+- No git remote, Supabase project, Android/iOS device, EAS project, store
+  account, or legal review exists in this workspace.
+- The C11-2 fix is committed after `v1.0.0`; it is not in a shipped tag.
+- `github.com/bindles/parrelel` returns 404. Delivery uses the built-in parallel
+  agents instead.
+
+## Standards this plan is measured against
+
+These are targets, not certifications we already hold:
+
+- **Accessibility:** WCAG 2.2 AA (2.5.8 target size, 1.4.3 contrast, 4.1.2 name,
+  role, value), Apple HIG and Android accessibility guidance.
+- **Security:** OWASP ASVS 5.0 Level 1 for the app and its one optional backend;
+  OWASP MASVS for the native builds; RLS tests; no secret in a client bundle.
+- **Supply chain:** Dependabot, CodeQL, dependency review, `npm audit`, SBOM,
+  lockfile, GitHub Actions pinned to major versions (SHA pinning is a follow-up),
+  least-privilege workflow permissions.
+- **Release:** SemVer, Keep a Changelog, signed artifacts, staged rollout,
+  rollback drill, SBOM per release.
+- **Reliability:** SLOs with error budgets, scheduled production smoke, backup and
+  restore drill, incident response, postmortems.
+- **Privacy:** data map, purpose limitation, local-first default, deletion path,
+  store privacy labels, no silent upload.
+- **Quality:** every route survives reload, every interactive control is named,
+  import/backup paths are fuzzed, no known P0/P1 bug.
+
+## Task list
+
+Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
+**NEEDS YOU** (external input), **LATER** (v2.0, no blocker).
+
+### A. Release truth (`FINISH.md`)
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| A1 | Ship the C11-2 fix in a tag (`v1.0.1`, version bump, About matches) | signed tag; build hash in C10/C11/C13 | NEEDS YOU |
+| A2 | Remove or ignore the deploy cache; clean tree; one release commit | `git status --short` empty | DOING |
+| A3 | Push branch, tag and CI verify job | CI run URL, green | NEEDS YOU |
+| A4 | Hosted account and backup (C8) | 9-row checklist + 3 providers | NEEDS YOU |
+| A5 | Hosted relay on two devices (C9) | 8-row checklist | NEEDS YOU |
+| A6 | Native OCR 200-screen gate (C10) | 98% full read; 0 impossible saves | NEEDS YOU |
+| A7 | Reminder, share and Auto IV device checks (C11) | 14-row checklist | NEEDS YOU |
+| A8 | Signed builds and rollback (C13) | 2 artifacts, 2 smoke tables, rollback note | NEEDS YOU |
+
+### B. Governance and legal
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| B1 | Choose a licence (or an all-rights-reserved notice) | `LICENSE` committed; owner approval | NEEDS YOU |
+| B2 | `SECURITY.md` with private reporting and scope | file linked from README | DONE |
+| B3 | `CONTRIBUTING.md` with setup, gates, PR rules | new contributor runs the gates | DOING |
+| B4 | `CODE_OF_CONDUCT.md` with a private contact path | file linked from README | DONE |
+| B5 | `SUPPORT.md` with recovery and diagnostic steps | file linked from README | DONE |
+| B6 | Bug/feature issue forms and PR template | forms appear on GitHub | DOING |
+| B7 | Privacy policy and terms, reviewed by counsel | public URLs in both stores | NEEDS YOU |
+| B8 | Fan disclaimer, age rating, content rights | store listing approved | NEEDS YOU |
+
+### C. Security and privacy
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| C1 | Threat model with trust boundaries and residual risks | `docs/THREAT_MODEL.md` reviewed | DONE |
+| C2 | Data map: storage, egress, retention, deletion | `docs/DATA_MAP.md` matches code | DONE |
+| C3 | Dependency audit gate | `npm audit --omit=dev --audit-level=high` green in CI | DOING |
+| C4 | CodeQL on push, PR and schedule | CodeQL job green | DOING |
+| C5 | Dependabot for npm and Actions | first grouped PRs open | DOING |
+| C6 | Dependency review and secret-pattern scan on PR | workflows green | DOING |
+| C7 | SBOM per release | CycloneDX artifact uploaded | DOING |
+| C8 | RLS and Auth checks on the hosted project | 9-row checklist | NEEDS YOU |
+| C9 | Relay server-side rate limits and abuse path | load test + documented block path | LATER |
+| C10 | Decide private/E2E rooms or keep the public-relay label | decision recorded; copy matches | NEEDS YOU |
+| C11 | External penetration test | report and fixes | NEEDS YOU |
+| C12 | Incident response and breach notification plan | `docs/INCIDENT_RESPONSE.md` reviewed by counsel | DOING |
+| C13 | No secret in a web or native bundle | scan in CI | DOING |
+
+### D. Quality and accessibility
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| D1 | Coverage floor (statements/branches/lines) | `vitest --coverage` gate | DO |
+| D2 | Accessibility gate on every tab root and modal, EN/JA, 320/420 px | `npm run e2e:a11y` green | DOING |
+| D3 | Every route survives reload and keeps its tab | `npm run e2e:routes` green | DONE |
+| D4 | i18n completeness (every visible string has EN and JA) | static check or extracted catalog | DO |
+| D5 | Fuzz/property tests for import, backup and share-code decoders | seeded fuzz suite green | DO |
+| D6 | Offline/error E2E for Box, Dex, Scans, Parties, Raid Hub, Chat | one check per screen | DO |
+| D7 | Device matrix: 4 Android tiers, 3 iPhone sizes, 2 OS versions | matrix filled | NEEDS YOU |
+| D8 | 200-screen OCR gate | thresholds in `FINISH.md` C10 | NEEDS YOU |
+| D9 | Mid-tier Android cold start < 2 s p75 | trace on device | NEEDS YOU |
+| D10 | Visual regression on key screens | baseline + diff gate | LATER |
+| D11 | Quick Find recents (5, clearable) and no-result paths | E2E + unit tests | DONE |
+
+### E. Reliability and operations
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| E1 | SLOs and error budgets for web, startup, relay, data freshness | `docs/OPERATIONS.md` approved | DOING |
+| E2 | Backup/restore drill (local export; hosted backup when C8 is done) | dated drill note | DOING |
+| E3 | Rollback drill: web cache, native build, data bundle | dated drill note | DOING |
+| E4 | Status page or status note | URL or documented channel | LATER |
+| E5 | Relay load test: 100 rooms / 1,000 messages | report | LATER |
+| E6 | Data freshness p95 < 6 h | 7-day run | NEEDS YOU |
+| E7 | On-call and support ownership for a solo maintainer | runbook names a backup | DOING |
+| E8 | Scheduled production smoke (6 h) | workflow green for 7 days | DOING |
+
+### F. Observability
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| F1 | Opt-in crash reporting with symbol maps | privacy review + beta data | NEEDS YOU |
+| F2 | Funnel/activation dashboard | privacy review + dashboard | LATER |
+| F3 | Local support export (build, settings, counts, no personal data) | support runbook uses it | DO |
+| F4 | Count-only metrics panel is truthful | E2E + `metrics.test.ts` | DONE |
+
+### G. Release, store and supply chain
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| G1 | CI remote with branch protection | required checks on `main` | NEEDS YOU |
+| G2 | EAS project, signing, internal track | install link for both platforms | NEEDS YOU |
+| G3 | Store listings: copy, screenshots, video, keywords | review-ready listing | NEEDS YOU |
+| G4 | Store privacy labels match `docs/DATA_MAP.md` | labels approved | DOING |
+| G5 | Staged rollout and halt criteria | rollout note | NEEDS YOU |
+| G6 | SBOM attached to the release | artifact link | DOING |
+| G7 | SemVer, changelog and version bump per release | tag + About match | DO |
+| G8 | Rollback runbook | exercised in E3 | DOING |
+| G9 | Post-release monitoring checklist | 24 h and 7 d checks | DOING |
+
+### H. Product v2.0 (`ROADMAP.md`)
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| H1 | Real signed data feed with freshness SLO and rollback | `sampleRotation: false`; 7-day run | NEEDS YOU |
+| H2 | Store billing: sandbox purchase, restore, cancel, refund | both stores | NEEDS YOU |
+| H3 | Automatic sync and hosted party pages | conflict suite + two devices | LATER |
+| H4 | Widgets / Live Activity | deep link to the right screen | LATER |
+| H5 | Five more locales | pseudo-locale + JA QA | LATER |
+| H6 | Tablet/foldable layouts | screenshots + interaction test | LATER |
+| H7 | Every Pro row real or removed | nine-row contract | NEEDS YOU |
+| H8 | Accessibility certification (VoiceOver/TalkBack scripts) | signed checklist | NEEDS YOU |
+| H9 | Support runbook, FAQ and store support URL | live URL | DOING |
+
+### I. Documentation and architecture
+
+| ID | Task | Check | Status |
+|---|---|---|---|
+| I1 | Architecture overview and ADRs | `docs/ARCHITECTURE.md`, `docs/adr/` | LATER |
+| I2 | Operations and incident runbooks | `docs/OPERATIONS.md` | DONE |
+| I3 | Release checklist | `docs/RELEASE_CHECKLIST.md` | DONE |
+| I4 | Store readiness checklist | `docs/STORE_READINESS.md` | DONE |
+| I5 | Data source ledger and licences | per-source terms + review date | NEEDS YOU |
+
+## Wave 1 — this delivery
+
+Six parallel workstreams, each with disjoint file ownership:
+
+1. **Governance** — B2–B5, C1, README links.
+2. **CI and supply chain** — B6, C3–C7, C13, SBOM, PR/issue templates, CI steps.
+3. **Accessibility** — D2 gate plus fixes in shared UI and key screens.
+4. **Quick Find** — D11 recents and no-result actions.
+5. **Route matrix** — D3 every path loads and reloads.
+6. **Privacy and operations** — C2, C12, E1–E3, E7, G4, G6, G8, G9, H9, I2–I4.
+
+## Wave 1 result
+
+All six workstreams landed on 13 December 2026. The locally run gates pass:
+
+- **Code:** typecheck 0; **572 tests / 78 files**; web **9/9** at 437.1 / 440
+  KiB; startup **9/9** (cold 316 / 2,338 ms, repeat 40 / 286 ms); native **4/4**
+  at Android 4,229,025 B / iOS 4,215,897 B HBC against 4.24 / 3.06 MB; web E2E
+  **13/13**; two-tab **10/10**.
+- **New gates:** accessibility **PASS** (six tab roots, Quick Find and First run;
+  EN/JA; 320/420 px; the gate still warns on controls below the 44 px
+  preference but finds no WCAG AA failure; the count varies by run and repeats a
+  control per route/viewport); route matrix **36/36** with reload; client secret
+  scan
+  **clean (217 files)**.
+- **Docs:** governance, security, threat model, data map, privacy draft, support,
+  operations, incident response, release checklist and store readiness.
+
+Still open after wave 1:
+
+- CI has not run. The workflows, Dependabot, CodeQL, SBOM upload and secret scan
+  are written, but no remote exists. PLAN tasks C3–C7 and C13 stay **DOING**.
+- The worktree is not clean: 46 paths hold wave 1. A2 stays **DOING** until one
+  reviewed commit holds the work. The issue forms and PR template exist locally
+  but cannot appear on GitHub until a remote exists, so B6 stays **DOING**.
+- The production-smoke workflow has not run for 7 days; E8 stays **DOING**.
+- `/join/:code` now opens the room and writes `/chat/:code`; a reload reopens
+  the room from the URL. The route matrix covers open, reload and close; the
+  navigation test covers the parser.
+- Unknown paths render Today but keep the URL. The invalid `/party/:code` path
+  is rewritten to `/`; other paths are not canonicalised.
+- The accessibility gate covers the tab roots and two dialogs, not every modal or
+  every dynamic state. It reports 44 px warnings (189 entries in the latest run);
+  the same control repeats across routes and viewports, so this is not a
+  unique-control count. WCAG AA is met.
+- The native cap moved 4.22 → 4.24 MB for measured features, leaving 10.7 KB
+  HBC headroom. The next native feature needs a trim or a new cap decision.
+- No device, Supabase project, signing identity, store account or legal review
+  exists. The six v1.0 cards stay blocked.
+
+## Order after wave 1
+
+1. Run the full gate on the wave-1 tree; fix regressions.
+2. Ship `v1.0.1` with the C11-2 fix when you approve (A1), then push and run CI
+   (A3). Do not move `v1.0.0`.
+3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
+   gates (A6, A7) and signing (A8).
+4. Add coverage, fuzz and offline E2E (D1, D5, D6). Extract the i18n catalog
+   (D4).
+5. Release, store and monitoring (G1–G5, F1).
+6. v2.0 product work (H1–H6) only after the release truth is closed.
+
+## What only you can provide
+
+- A licence decision and legal review of the privacy policy, terms and fan
+  disclaimer.
+- A GitHub remote, push approval and CI access.
+- One Supabase project, publishable key, OAuth providers and two test accounts.
+- One Android and one iOS device, or a device farm, plus a calendar and Files app.
+- Apple/Google/EAS signing access and store accounts.
+- A licensed data source and a decision on E2E relay encryption.
+- Store listing assets and final privacy labels.
+
+Until those exist, the six blocked cards stay **BLOCKED**. The code and
+runbooks can be ready; the evidence cannot be faked.

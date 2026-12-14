@@ -33,11 +33,15 @@ export const PERFORMANCE_BUDGETS = {
      * 4,185,298-byte HBC / 3,032,879-byte JS and iOS 4,178,425 / 3,024,841, so
      * the gate was 4.20/3.04. The community relay (default endpoint, device
      * quotas, local-only mode and public warnings) measured Android 4,212,597 /
-     * 3,046,009 and iOS 4,200,318 / 3,037,994, so the gate is 4.22/3.06. The relay setup measured 4,084,888/2,955,920 at
-     * 4.09/2.97; the 1.0 social screens were 4,051,848/2,934,551 at 4.06/2.94;
-     * earlier gates were 3.82/2.76 (Quick Find + checklist) and 3.79/2.73.
+     * 3,046,009 and iOS 4,200,318 / 3,037,994, so the gate became 4.22/3.06.
+     * PLAN-100 wave 1 (Quick Find recents, no-result paths, accessible UI fixes
+     * and the import guard) measured Android 4,227,478 / 3,051,491 and iOS
+     * 4,214,380 / 3,043,300, so the gate is 4.24/3.06. The relay setup measured
+     * 4,084,888/2,955,920 at 4.09/2.97; the 1.0 social screens were
+     * 4,051,848/2,934,551 at 4.06/2.94; earlier gates were 3.82/2.76 (Quick Find
+     * + checklist) and 3.79/2.73.
      */
-    hbcMegabytes: 4.22,
+    hbcMegabytes: 4.24,
     /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
     jsMegabytes: 3.06,
   },

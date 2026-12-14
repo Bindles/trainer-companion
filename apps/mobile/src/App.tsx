@@ -99,7 +99,7 @@ function RouteView({ route }: { route: Route }) {
     case 'cupCandidate':
       return <CupCandidateScreen />;
     case 'chat':
-      return <ChatScreen />;
+      return <ChatScreen route={route} />;
     case 'settings':
       return <SettingsScreen />;
     case 'account':
@@ -339,6 +339,15 @@ function Shell() {
   const { profile } = useAuth();
   const nav = useNav();
   const autoOpened = useRef(false);
+
+  // The document language is the screen reader's first cue. The setting lives
+  // in the local store; keep the DOM in sync when it changes or a backup is
+  // restored on web.
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.lang = settings.language;
+    }
+  }, [settings.language]);
   const seededAccount = useRef<string | null>(null);
 
   // The static boot shell in index.html is replaced by this tree. This marker is
@@ -473,7 +482,7 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar barStyle="dark-content" />
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} aria-hidden={nav.modal ? true : undefined}>
         <Suspense fallback={<ScreenFallback />}>
           <RouteView route={nav.route} />
         </Suspense>

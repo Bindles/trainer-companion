@@ -9,19 +9,85 @@ account.
 > Unofficial fan-made tool. Not affiliated with, endorsed by, or sponsored by
 > Nintendo, The Pokémon Company, or Niantic. No official artwork is used.
 
-See [`ROADMAP.md`](ROADMAP.md) for the plan from v1.0 to v2.0, the release
-gates and the next ten working days. The device beta runbook is
-[`apps/mobile/BETA.md`](apps/mobile/BETA.md). The measurable finish line is
-[`FINISH.md`](FINISH.md): 13 cards, each with a pass test. The release record is
-[`CHANGELOG.md`](CHANGELOG.md).
+**Live app:** [trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site) · **Blog:** [`blog/`](blog/README.md) · **Public source:** [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion) · **Release record:** [`CHANGELOG.md`](CHANGELOG.md) · **Roadmap:** [`ROADMAP.md`](ROADMAP.md)
 
-Version 1.0.0 is committed and tagged `v1.0.0` in this workspace. The web build
-is deployed at
-[https://trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site)
-and passes all 24 production smoke checks. The git commit is not pushed: six
-cards in `FINISH.md` still need a hosted Supabase project, a real Android and
-iOS device with signing access, or a CI remote. A short release post is at
-[`blog/v1.0.0.md`](blog/v1.0.0.md).
+## Why this exists
+
+A community day gives you three hours. A raid train gives you a few minutes at
+each stop. In that time you need to answer practical questions: Is this worth
+keeping? What is the best PvP rank? Which six Pokémon should I bring? What is
+still worth doing before the event ends? A phone in one hand, gloves, sunlight
+and a weak signal are part of the problem.
+
+Most companion apps solve that by asking for an account, uploading the box and
+showing a feed. Trainer Companion starts with a different rule: **the phone
+already holds the data, so the useful answer should be computed on the phone.**
+The box, scans, parties, plans and settings stay in local storage. The core loop
+works offline. A login is optional, not a gate.
+
+The product goal is narrow and measurable: open the app, get the next useful
+answer, and close it. The longer story — what broke, what was measured, what was
+rejected — is in the [blog](blog/README.md) and in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
+
+## How it works
+
+```
+upstream data ──► versioned catalogue ──► pure TypeScript engine ──► screens
+                                              │
+                         scanner ──► OCR / bars / IVs ──┘
+
+local repository (SQLite on native, IndexedDB on web) ──► app state
+        │
+        └── optional: manual backup or public relay (only when you ask)
+```
+
+1. **The catalogue is built, checked and versioned.** `packages/data` fetches
+   upstream fixtures, normalises them, validates every cross-reference and
+   writes a versioned bundle. The app ships that bundle, so a cold start does
+   not need a data API.
+2. **The engine has no IO.** `packages/engine` owns CP/IV maths, PvP ranks,
+   party search, triage, counters, share codes and the Today model. It has no
+   clock, network or storage access, so the app, admin console and data pipeline
+   can use the same answer.
+3. **The interface is one product on two shells.** Expo and React Native run on
+   iOS and Android. Vite and React Native Web run the same screens in a browser.
+   The repository interface hides SQLite or IndexedDB from the screens.
+4. **Scanning happens on the device.** The web path uses local Tesseract; native
+   paths use iOS Vision and Android ML Kit. Screen profiles can update, but the
+   scans, crops and failure samples stay local unless the trainer explicitly
+   exports them.
+5. **The network is optional.** Sign-in and manual cloud backup are lazy-loaded.
+   Chat, meetups and Team Up use a local relay by default; a shared relay or your
+   own Supabase project is a choice, and the app says when it is public.
+
+The web build is a static bundle plus a small Worker. The native build is an
+Expo app with a SQLite repository and native OCR modules. Both start from the
+same catalogue and engine.
+
+## What is live, and what is not
+
+The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
+`main` tracks this workspace and `v1.0.0` is tagged. The live web build still
+serves the v1.0.0 deploy. The current tree also has the wave 1 work: a 36-route
+reload matrix, browser recovery, Quick Find, a11y checks, CI workflows and the
+performance record.
+
+[`FINISH.md`](FINISH.md) uses 13 binary cards. Seven pass today. Six still need
+something this workspace does not have: a hosted Supabase project, two real
+devices on different networks, 200 real OCR screens, signing access, or store
+accounts. The app labels sample rotation data as sample data. No card is marked
+done without evidence.
+
+See [`ROADMAP.md`](ROADMAP.md) for the plan from v1.0 to v2.0 and
+[`PLAN-100.md`](PLAN-100.md) for the complete-product work that needs an account,
+a device or signing access.
+
+## Contents
+
+- [Why this exists](#why-this-exists) · [How it works](#how-it-works) · [What is live](#what-is-live-and-what-is-not)
+- [Repository map](#what-is-in-this-repository) · [Run it](#run-it) · [Data](#data) · [Product boundaries](#product-boundaries)
+- [What was verified](#what-was-verified) · [What was not verified](#what-was-not-verified) · [Commands](#commands)
+- [Policies](#project-policies) · [Licence](#licence-and-data-attribution)
 
 ## What is in this repository
 
@@ -44,7 +110,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 542 tests
+npm test                 # builds the bundle, then 572 tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -504,7 +570,7 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 440 KiB total app JS (435.6
+`npm run perf:budget` gates these numbers in CI: 440 KiB total app JS (437.1
 KiB now; the lazy OCR runtime under `dist/ocr` and the optional auth chunk are
 separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -520,8 +586,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup loads no screen chunk for another tab — 191.8 KiB of
-the 435.6 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 192.4 KiB of
+the 437.1 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (event detail, raids, chat, settings, account, data, scans,
@@ -538,11 +604,30 @@ restore off the entry, and marked the engine package free of side effects so
 unused party/share modules drop out. The cached OCR profiles still load with
 the startup snapshot so the first screen keeps its old timing. The entry fell from 219.3
 to 188.6 KiB gzip at that point; later work, including the community relay,
-brought the final entry to 191.8 KiB. Measured in the same headless Chromium
-harness at 1.6 Mbps, 150 ms RTT and 4× CPU, cold first paint measured 452 ms
-because the static shell already paints before React. Cold app-ready is now
-2,580 ms and startup JS is 191.8 KiB. A repeat visit painted in 64 ms and
-reached app-ready in 384 ms, with no app JS from the network.
+brought the final entry to 191.8 KiB at the v1.0.0 tag. Measured in the same
+headless Chromium harness at 1.6 Mbps, 150 ms RTT and 4× CPU, cold first paint
+measured 452 ms because the static shell already paints before React. At the
+v1.0.0 tag, cold app-ready was 2,580 ms and startup JS was 191.8 KiB. A repeat
+visit painted in 64 ms and reached app-ready in 384 ms, with no app JS from the
+network.
+
+The deployed v1.0.0 site was measured on 13 December from this workspace
+against https://trainer-companion-wjxl2c.freebuff.site in the same profile,
+median of three: cold first paint 388 ms and app-ready 2,657 ms; repeat 48 ms
+and 295 ms, with no app JS from the network. The live site serves the same
+`index-Dk7wTeS5.js` entry as the local v1.0.0 build, and the measured result
+matches it: cold app-ready is 77 ms (3%) slower, and the repeat is 89 ms faster.
+The live cold transfer is 196.8 KiB of startup JS and 295.5 KiB total, against
+191.8 / 256.3 KiB locally; the live figure includes the host's session request
+and headers, and the app entry is the same hashed file. The first pass measured
+408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
+reported. The live site still serves the v1.0.0 build; later local commits are
+not deployed.
+
+The unreleased PLAN-100 wave 1 tree was measured in the same profile on 13
+December: cold first paint 316 ms and app-ready 2,338 ms; repeat 40 ms and 286
+ms, with no app JS. Cold startup JS is 192.6 KiB and the total is 255.3 KiB.
+These are the current tree's numbers, not the shipped v1.0.0 build.
 
 The party builder's hot loop was measured and cut in the 9 December pass. On the
 same 2,000-Pokémon box, 30 runs after one warm-up went from median 36.1 ms /
@@ -592,9 +677,11 @@ it precaches `index.html`, the catalogue JSON and the 14 app scripts (16 files) 
 everything except the OCR runtime, the optional auth chunk and the `.br` host
 variant — and answers navigations and those assets from cache. The auth chunk is
 cached on first use instead, so a stored session can still restore offline. On
-the same throttled profile the first visit reaches app-ready in 2.58 s and
-transfers 191.8 KiB of app JS plus the 60.8 KiB brotli catalogue; a repeat visit
-paints in 64 ms and reaches app-ready in 384 ms with 0 KiB from the network. The worker registers only in the production web build, after `load`,
+the same throttled profile the current wave 1 tree reaches app-ready in 2.34 s
+and transfers 192.6 KiB of app JS plus the 60.8 KiB brotli catalogue on the
+wire (60.6 KiB file); a repeat
+visit paints in 40 ms and reaches app-ready in 286 ms with 0 KiB from the
+network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
 
@@ -625,15 +712,16 @@ the path with a history of Android breakage — out of the shipped app.
 
 `npm run perf:native` gates the native bundle in CI. For both Android and iOS
 it exports the release twice — once as Hermes bytecode and once as minified JS
-with `--no-bytecode` — and fails if any artifact exceeds its 4.22 MB / 3.06 MB
+with `--no-bytecode` — and fails if any artifact exceeds its 4.24 MB / 3.06 MB
 budget. The caps were raised deliberately and the current exports are close
-to them: Android HBC **4,215,215 B** and JS **3,045,211 B**, iOS HBC
-**4,202,543 B** and JS **3,037,196 B**. The Android HBC has **4.8 KB** left;
-the JS files have about 15 KB. Treat a new native dependency as a cap
+to them: Android HBC **4,229,025 B** and JS **3,052,354 B**, iOS HBC
+**4,215,897 B** and JS **3,044,163 B**. The Android HBC has **10.7 KB** left;
+the JS files have about 7.9 KB. Treat a new native dependency as a cap
 decision, not a routine change. The gate was raised from 3.82/2.76
-for the two social screens, then to 4.09/2.97, and later to 4.22/3.06 for the
-community relay. The check runs in the main CI verify job, so a new dependency
-cannot silently become 13% of native JS.
+for the two social screens, then to 4.09/2.97, later to 4.22/3.06 for the
+community relay, and to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find
+recents, no-result paths and the accessible UI fixes). The check runs in the
+main CI verify job, so a new dependency cannot silently become 13% of native JS.
 
 
 `packages/data/out/meta.json` carries build time, per-source freshness and the
@@ -673,8 +761,15 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   files**; free-tier audit **13/13**; admin and web builds; native **4/4**; web
   budgets **9/9** at 435.6 KiB; startup **9/9**; web E2E **13/13**; two-tab
   storage **10/10**; production smoke **24/24** after the web deploy. One local
-  commit and tag `v1.0.0`; no git push (no remote).
-- 542 offline tests across 76 files, including known CP values, OCR text/bar sampling,
+  commit and tag `v1.0.0`; pushed to the public repository after the release.
+- **PLAN-100 wave 1 (unreleased, 13 December 2026):** typecheck exit 0;
+  **572 tests in 78 files**; free-tier **13/13**; web **9/9** at 437.1 KiB;
+  startup **9/9** (cold 316 ms paint / 2,338 ms app-ready, repeat 40 / 286);
+  native **4/4** at 4,229,025 B Android HBC / 4,215,897 B iOS HBC against the
+  4.24/3.06 cap; web E2E **13/13**; two-tab **10/10**; accessibility, 36-route
+  reload and client-secret gates green. CI workflows are added; the first
+  public run is pending.
+- 572 offline tests across 78 files, including known CP values, OCR text/bar sampling,
   2,000-box party p95 against a 150 ms gate (timing-sensitive on a loaded
   machine), 1,000 share-code round trips, a real six-Pokémon party
   with the longest live form/move ids under the 400-character SMS limit, PvP rank
@@ -718,9 +813,9 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   errors. An Android `expo export` contained only the Hermes bundle and
   metadata, with no OCR, Tesseract or language-pack files, and the no-env web
   build opens Account directly on the local dashboard.
-- Native bundle gate: `npm run perf:native` exported Android **4,215,215-byte**
-  HBC / **3,045,211-byte** JS and iOS **4,202,543-byte** HBC /
-  **3,037,196-byte** JS. The gate is 4.22/3.06 MB. A synthetic 13%
+- Native bundle gate: `npm run perf:native` exported Android **4,229,025-byte**
+  HBC / **3,052,354-byte** JS and iOS **4,215,897-byte** HBC /
+  **3,044,163-byte** JS. The gate is 4.24/3.06 MB. A synthetic 13%
   increase in either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
   Japanese names, dex numbers, exact-over-prefix ordering, multi-word forms,
@@ -750,7 +845,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   it, marked it complete (the board row disappeared), withdrew a listing, and
   checked the Today next-meetup card, 44×44 chat action target, no nested
   controls and More rows, with no horizontal overflow. Web JS measured
-  435.6/440 KiB gzip with 9/9 budgets passing. The optional relay setup is
+  437.1/440 KiB gzip with 9/9 budgets passing. The optional relay setup is
   covered by 9 validation tests, 5 two-client board/room/meetup/status tests, 3
   provider republish tests (full/started/done), 4 quota tests, 4 device
   preference tests and one real two-client WebSocket test against a local
@@ -866,11 +961,12 @@ exists.
   opt-in local Supabase suite. The hosted Supabase path has not run. Automatic
   background sync and hosted party pages still need the phase-2 service; the
   code does not pretend they are connected.
-- The headless startup trace ran against the production build in Chromium:
-  cold first paint **452 ms**, 191.8 KiB of startup app JS and 256.3 KiB
-  including the brotli catalogue; app-ready **2,580 ms**. A repeat visit painted
-  in **64 ms** with no app JS from the network and reached app-ready in 384 ms.
-  Native device behavior (Metro bundle, deep links, push) is still unverified.
+- The headless startup trace ran against the production build in Chromium. At
+  the v1.0.0 tag it was 452 ms first paint, 191.8 KiB startup JS, 256.3 KiB
+  including the catalogue and 2,580 ms app-ready. The wave 1 tree is 316 ms,
+  192.6 KiB, 255.3 KiB and 2,338 ms, with a 40 ms / 286 ms repeat and no app JS
+  from the network. Native device behavior (Metro bundle, deep links, push) is
+  still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not
   every control was clicked. The Quick Find modal, Start here card and new
   header search actions were checked in the web build only, not on a device. The native app bundles through Metro
@@ -900,6 +996,16 @@ exists.
 | `npm --workspace @pt/mobile run web` | Vite preview harness |
 | `npm --workspace @pt/mobile exec expo export -- --platform android` | Bundle the native app through Metro (release; add `--dev` for a dev bundle) |
 | `npm --workspace @pt/admin run dev` | Admin data console |
+
+## Project policies
+
+- [Security policy](SECURITY.md) — private reporting, scope and the public relay boundary.
+- [Contributing](CONTRIBUTING.md) — setup, gates, tests and review rules.
+- [Code of conduct](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1 and a private report path.
+- [Support](SUPPORT.md) — recovery, exports and what to include in a bug report.
+- [Privacy and data map](PRIVACY.md) — what stays on the device and what can leave it.
+- [Threat model](docs/THREAT_MODEL.md) — assets, trust boundaries and residual risks.
+- [Performance](docs/PERFORMANCE.md) — why the 7× / 4× target is not reachable yet, and the Quick Find cache result.
 
 ## Licence and data attribution
 

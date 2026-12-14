@@ -43,6 +43,7 @@ import { defaultSettings, mergeSettings, type Language, type Settings } from './
 import { removeMetrics, setMetricsOptIn, track } from './metrics';
 import { clearModerationStore } from './moderation';
 import { wipeLocalUserData } from './local-wipe';
+import { isImportTooLarge } from './move';
 import { triageCacheKey } from './triage-cache';
 import { autoScanDedupeKey, parseAutoScanResult } from './auto/autoScan';
 import { consumeAutoCaptureResult, onAutoCaptureResult, setAutoCaptureNotifications } from './native/autoCapture';
@@ -760,6 +761,14 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   const importJson = useCallback(
     async (text: string) => {
       if (!repo) return;
+      if (isImportTooLarge(text)) {
+        throw new Error(
+          tr(
+            'That file is too large to import. Use the JSON export from the app.',
+            'そのファイルは大きすぎてインポートできません。アプリのJSONエクスポートを使用してください。',
+          ),
+        );
+      }
       const parsed = JSON.parse(text) as Partial<RepositorySnapshot> & { format?: string };
       if (parsed.format === 'trainer-companion-recovery') {
         throw new Error(

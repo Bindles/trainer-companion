@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveFileName, summarizeMoveFile } from '../src/move';
+import { isImportTooLarge, MAX_MOVE_CHARS, moveFileName, summarizeMoveFile } from '../src/move';
 
 const EXPORTED_AT = Date.UTC(2026, 11, 9, 10, 30);
 
@@ -47,6 +47,14 @@ describe('summarizeMoveFile', () => {
       chatMessages: 0,
       hasChat: false,
     });
+  });
+
+  it('rejects an oversized paste before parsing it', () => {
+    expect(isImportTooLarge('x'.repeat(MAX_MOVE_CHARS + 1))).toBe(true);
+    expect(isImportTooLarge('x'.repeat(MAX_MOVE_CHARS))).toBe(false);
+    const result = summarizeMoveFile('x'.repeat(MAX_MOVE_CHARS + 1));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe('too-large');
   });
 
   it('rejects an empty paste', () => {

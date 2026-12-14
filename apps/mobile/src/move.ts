@@ -11,6 +11,14 @@ export const MOVE_FILE_FORMAT = 'trainer-companion-export';
 /** A 2,000-Pokémon export is well under this; the cap only stops a pasted log. */
 export const MAX_MOVE_CHARS = 32 * 1024 * 1024;
 
+/**
+ * The same cap protects the import path in the store. A very large paste must
+ * be rejected before JSON.parse, not after it has blocked the tab.
+ */
+export function isImportTooLarge(text: string): boolean {
+  return text.length > MAX_MOVE_CHARS;
+}
+
 export type MoveErrorCode =
   | 'empty'
   | 'too-large'
@@ -47,7 +55,7 @@ function failure(code: MoveErrorCode, error: string): MoveFailure {
  * here is not rejected a moment later by the store.
  */
 export function summarizeMoveFile(text: string): MoveCheck {
-  if (text.length > MAX_MOVE_CHARS) {
+  if (isImportTooLarge(text)) {
     return failure(
       'too-large',
       'That file is too large to check. Use the JSON export from the old phone.',

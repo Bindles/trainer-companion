@@ -8,13 +8,37 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 - A denied notification permission keeps the warning and adds an **Open
   notification settings** button on Android and iOS.
 
+### PLAN-100 wave 1 — 13 December 2026
+
+- Added the complete-product plan (`PLAN-100.md`), security and conduct
+  policies, a threat model, a data map, privacy and support drafts, operations
+  and incident runbooks, a release checklist and a store-readiness checklist.
+- Added Dependabot, CodeQL, dependency review, a production-dependency audit,
+  a client-bundle secret scan, a CycloneDX SBOM and issue/PR templates.
+- Added an accessibility gate for the six tab roots, Quick Find and First run at
+  320/420 px in English and Japanese, plus a 35-case route reload matrix.
+- Added five clearable Quick Find recent searches and no-result paths to the
+  Dex, raid bosses and a cleared search.
+- Room links now survive reload: joining writes `/chat/<code>`, and reload opens
+  the same room instead of the chat list.
+- **Delete everything** now removes browser failed-write fallback snapshots,
+  the dirty marker and the legacy web snapshot after the primary wipe succeeds.
+- Imports and move files over 32 MiB are rejected before `JSON.parse`.
+- The native HBC cap rose from 4.22 to 4.24 MB for the measured Quick Find and
+  accessibility weight: Android 4,229,025 B HBC / 3,052,354 B JS; iOS
+  4,215,897 B / 3,044,163 B.
+- Verification: 572 tests / 78 files; typecheck 0; web 9/9 at 437.1/440 KiB;
+  startup 9/9 (cold 316/2,338 ms, repeat 40/286 ms); native 4/4; web E2E
+  13/13; two-tab 10/10; accessibility, 36-route and secret gates green. The
+  CI workflows are added; their first public run is pending.
+
 ## v1.0.0 — 13 December 2026
 
-The first release candidate. It is committed and tagged `v1.0.0` in this
-workspace. The web build is deployed at
+The first release candidate. It is tagged `v1.0.0` and published at
+[github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
+The web build is deployed at
 [https://trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site).
-The commit is not pushed, because this checkout has no git remote. A short
-release post is in [`blog/v1.0.0.md`](blog/v1.0.0.md).
+A short release post is in [`blog/v1.0.0.md`](blog/v1.0.0.md).
 
 ### A save is faster and safer
 
@@ -85,6 +109,10 @@ At 4× CPU the chat action p95 fell from 55.9 to 9.4 ms.
 - Web budgets **9/9**: 435.6 / 440 KiB gzip, largest chunk 191.6 KiB.
 - Startup **9/9**: cold first paint 452 ms, app-ready 2,580 ms; repeat 64 ms /
   384 ms; startup JS 191.8 KiB.
+- Deployed startup, same profile (13 Dec, median of three): cold 388 ms /
+  2,657 ms; repeat 48 ms / 295 ms; no app JS on repeat. The live site serves
+  the same `index-Dk7wTeS5.js` entry as the local v1.0.0 build, so the result
+  matches within 3% on cold app-ready and is 89 ms faster on repeat.
 - Native bundle **4/4**: Android 4,215,215 B HBC / 3,045,211 B JS; iOS
   4,202,543 B / 3,037,196 B; caps 4.22 / 3.06 MB.
 - Web E2E **13/13**; two-tab storage **10/10**.

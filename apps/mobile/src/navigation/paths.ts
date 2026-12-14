@@ -43,7 +43,7 @@ export function routePath(route: Route, tab?: TabKey): string {
     case 'cups':
       return '/battle';
     case 'chat':
-      return '/chat';
+      return route.roomCode ? `/chat/${encodeURIComponent(route.roomCode)}` : '/chat';
     case 'settings':
       return '/more';
     case 'account':
@@ -121,6 +121,13 @@ export function parsePath(pathname: string, key: (name: string) => string): Pars
   if (path === '/raids') return root('raids');
   if (path === '/battle') return root('battle');
   if (path === '/chat') return root('chat');
+  const chatRoom = /^\/chat\/([^/]+)$/.exec(path);
+  if (chatRoom) {
+    const roomCode = decodePart(chatRoom[1]);
+    return roomCode
+      ? { tab: 'chat', route: { name: 'chat', key: key('chat'), roomCode: roomCode.toUpperCase() } }
+      : root('chat');
+  }
   if (path === '/more') return root('more');
 
   if (path === '/types') return { tab: 'battle', route: { name: 'types', key: key('types') } };

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { wipeLocalUserData } from '../src/local-wipe';
 import { defaultSettings } from '../src/settings';
 
@@ -38,5 +38,77 @@ describe('local wipe', () => {
     expect(reset.hunts).toEqual([]);
     expect(reset.notifications.dailyReset).toBe(false);
     expect(reset.profile.displayName).toBe(defaultSettings().profile.displayName);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('removes browser fallback snapshots after the primary wipe succeeds', async () => {
+    const values = new Map<string, string>([
+      ['trainer-companion:idb-fallback:tab-a', '{"box":[1]}'],
+      ['trainer-companion:idb-fallback:tab-b', '{"box":[2]}'],
+      ['trainer-companion:idb-fallback', 'legacy metadata'],
+      ['trainer-companion:idb-dirty', '1'],
+      ['trainer-companion:v1', 'legacy snapshot'],
+      ['trainer-companion:auth', 'keep this'],
+    ]);
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return values.size;
+      },
+      key: (index: number) => [...values.keys()][index] ?? null,
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
+    });
+
+    await wipeLocalUserData({
+      deleteAllUserData: async () => undefined,
+      clearRelayEndpoint: async () => undefined,
+      clearRelayQuota: async () => undefined,
+      clearFailures: async () => undefined,
+      clearMetrics: async () => undefined,
+      clearModeration: async () => undefined,
+      language: 'en',
+    });
+
+    expect([...values.keys()]).toEqual(['trainer-companion:auth']);
+  });
+
+  it('keeps browser recovery copies when the primary wipe fails', async () => {
+    const values = new Map<string, string>([
+      ['trainer-companion:idb-fallback:tab-a', '{"box":[1]}'],
+      ['trainer-companion:idb-dirty', '1'],
+    ]);
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return values.size;
+      },
+      key: (index: number) => [...values.keys()][index] ?? null,
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
+    });
+
+    await expect(
+      wipeLocalUserData({
+        deleteAllUserData: async () => {
+          throw new Error('primary wipe failed');
+        },
+        clearRelayEndpoint: async () => undefined,
+        clearRelayQuota: async () => undefined,
+        clearFailures: async () => undefined,
+        clearMetrics: async () => undefined,
+        clearModeration: async () => undefined,
+        language: 'en',
+      }),
+    ).rejects.toThrow('primary wipe failed');
+
+    // The user must still be able to export this copy after a failed wipe.
+    expect([...values.keys()]).toEqual([
+      'trainer-companion:idb-fallback:tab-a',
+      'trainer-companion:idb-dirty',
+    ]);
   });
 });
