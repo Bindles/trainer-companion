@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_FLAGS, type Catalogue, type OwnedPokemon, type PartySlot } from '@pt/engine';
+import { addBoxHistory } from '../src/box-history';
 import type { PortableSnapshot, SavedParty, ScanRecord } from '../src/db/types';
 import { createMemoryRepository } from '../src/db/memory';
 import { defaultSettings } from '../src/settings';
@@ -306,6 +307,26 @@ describe('cloud backup codec', () => {
     };
     const restored = backupToPortableSnapshot(decodeCloudBackup(encoded.payload).data, current);
     expect(restored.settings.eventChecklistDone).toEqual(done);
+  });
+
+  it('keeps box history local and clears it on a cloud restore', () => {
+    const history = addBoxHistory(
+      [],
+      'edit',
+      [{ pokemonId: mon.id, before: { ...mon, ivAtk: 10 }, after: mon }],
+      50,
+    );
+    const current: PortableSnapshot = {
+      box: [mon],
+      parties: [],
+      settings: { ...settings(), boxHistory: history },
+    };
+    const encoded = encode({ settings: current.settings });
+    expect(encoded.envelope.data.settings.boxHistory).toEqual([]);
+
+    const decoded = decodeCloudBackup(encoded.payload);
+    const restored = backupToPortableSnapshot(decoded.data, current);
+    expect(restored.settings.boxHistory).toEqual([]);
   });
 
   it('round-trips binary bytes through base64', () => {

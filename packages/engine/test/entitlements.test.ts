@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { canUse, isPro, PRO_FEATURES, type EntitlementState } from '../src/entitlements.js';
+import {
+  canUse,
+  isLiveProFeature,
+  isPro,
+  LIVE_PRO_FEATURES,
+  PRO_FEATURE_INFO,
+  PRO_FEATURES,
+  type EntitlementState,
+} from '../src/entitlements.js';
 
 describe('free and Pro', () => {
   it('has exactly nine Pro rows', () => {
@@ -12,6 +20,18 @@ describe('free and Pro', () => {
     for (const feature of free) {
       expect(PRO_FEATURES as readonly string[]).not.toContain(feature);
     }
+  });
+
+  it('marks box history, the power-up optimiser and the cup team builder as live', () => {
+    expect([...LIVE_PRO_FEATURES].sort()).toEqual(['box_history', 'cup_team_builder', 'powerup_optimiser']);
+    for (const id of LIVE_PRO_FEATURES) {
+      expect(PRO_FEATURES as readonly string[]).toContain(id);
+    }
+    for (const feature of PRO_FEATURE_INFO) {
+      expect(isLiveProFeature(feature.id)).toBe((LIVE_PRO_FEATURES as readonly string[]).includes(feature.id));
+    }
+    expect(isLiveProFeature('box_history')).toBe(true);
+    expect(isLiveProFeature('cloud_backup_sync')).toBe(false);
   });
 
   it('honours expiry and lifetime plans', () => {

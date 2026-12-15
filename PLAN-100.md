@@ -1,6 +1,6 @@
 # PLAN-100 — from v1.0.0 to a complete product
 
-Status: 13 December 2026. This is the master task list for the last 20% and the
+Status: 15 December 2026. This is the master task list for the last 20% and the
 v2.0 horizon. It does not replace [`FINISH.md`](FINISH.md) (the v1.0 scorecard) or
 [`ROADMAP.md`](ROADMAP.md) (the product horizons). It adds the engineering,
 security, legal and support work those files assume.
@@ -32,10 +32,16 @@ A product is complete when all four are true:
   **438.2 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
   **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
   secret scan. CI is green on the public repository.
-- The current tree (14 December 2026, finish-line pass) passes: typecheck 0;
-  **593 tests / 82 files**; coverage 75.6 / 63.9 / 68.9 / 78.4 against
-  74 / 62 / 67 / 77; web **9/9 at 445.0 / 446 KiB**; offline/error gate 8/8;
-  route matrix 37/37; accessibility pass. D1, D5, D6, F3 and I1 are DONE.
+- The 14 December finish-line tree passes: typecheck 0; **593 tests / 82
+  files**; coverage 75.6 / 63.9 / 68.9 / 78.4 against 74 / 62 / 67 / 77;
+  web **9/9 at 445.0 / 446 KiB**; offline/error gate 8/8; route matrix 37/37;
+  accessibility pass. D1, D5, D6, F3 and I1 are DONE.
+- The current tree (15 December 2026, Pro box history row) passes: typecheck 0;
+  **644 tests / 87 files**; coverage 74.67 / 63.25 / 68.45 / 77.82 against
+  74 / 62 / 67 / 77; web **9/9 at 447.9 / 449 KiB**; free-tier audit 13/13;
+  offline/error gate 8/8; route matrix 37/37; accessibility pass. Box history
+  and undo (`box_history`) is real locally; H7 stays NEEDS YOU until every Pro
+  row is real or removed.
 - The public repository, `main`, and the `v1.0.0` and `v1.0.1` tags are pushed.
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.

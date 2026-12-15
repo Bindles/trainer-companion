@@ -24,8 +24,9 @@ export default defineConfig({
       '**/fixtures/**',
     ],
     thresholds: {
-      // Measured 75.58 / 63.91 / 68.9 / 78.42 on the full suite; the floor
-      // keeps a 1.4-1.9 point margin so a refactor does not redden CI by noise.
+      // Measured 74.67 / 63.25 / 68.45 / 77.82 on the full suite with box
+      // history; the floor keeps a 0.6-1.5 point margin so a refactor does not
+      // redden CI by noise.
       statements: 74,
       branches: 62,
       functions: 67,

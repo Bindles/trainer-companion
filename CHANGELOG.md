@@ -5,6 +5,20 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 
 ## Unreleased
 
+- Added Pro box history and undo. Pro trainers get a local log of the last 100
+  edits, power-ups, renames and transfers on the Box and Pokémon screens, with
+  Undo for the newest change (a transfer restores the Pokémon). Free trainers
+  see the Pro offer on Box. History stays in local settings, is excluded from
+  cloud backups, clears on a cloud restore or **Delete everything**, and stays
+  in local JSON exports. Tests cover classification, coalescing, snapshot caps,
+  sanitising, store persistence, undo, screen wiring and the card states. The
+  Pro screen now marks box history and undo as live, along with the power-up
+  optimiser and cup team builder, and keeps the other six rows marked phase 2.
+  The history card is hidden while the edit form is open, so **Save changes**
+  cannot overwrite an Undo, and a second Undo tap is ignored while one is saving.
+- Raised the web JS budget from 446 to 449 KiB gzip for the history store and
+  cards. The build measures 447.9 KiB; the largest chunk is 195.3 KiB against
+  the 384 KiB cap.
 - Added a public `/blog` page that renders the Markdown posts in `blog/` at
   build time. It needs no account, links back to the source files, and opens
   from More → Blog. The phone build links to the web page.

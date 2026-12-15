@@ -142,7 +142,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 593 tests
+npm test                 # builds the bundle, then 644 tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -785,6 +785,13 @@ labelled as paused.
   custom alert rules, cup team builder, widgets/Live Activity, early access.
   Exactly nine rows. Manual backup/restore is free with a signed-in account;
   automatic background sync is not part of this build.
+
+Box history and undo is live in this tree as a local Pro feature. It keeps the
+last 100 box changes (edits, power-ups, renames and transfers) in local
+settings and can undo the newest change, including restoring a transferred
+Pokémon. Free trainers see the Pro offer on Box. History is not uploaded in
+cloud backups, is cleared by a cloud restore and **Delete everything**, and is
+included in local JSON exports.
 - **Never:** queue priority, paywalled accuracy, paywalled scanning, a paywalled
   party builder, or ads during a live event.
 
@@ -799,6 +806,13 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
+- **Box history and undo (15 December 2026):** Pro box history and undo is
+  built locally. Typecheck exit 0; **644 tests / 87 files**; coverage **74.7%
+  statements / 63.3% branches / 68.5% functions / 77.8% lines** against the
+  74/62/67/77 floor; web budgets **9/9** at 447.9 / 449 KiB gzip; free-tier
+  audit **13/13**; offline/error gate **8/8**; route matrix **37/37**;
+  accessibility pass in EN/JA at 320/420 px. The web JS budget rose from 446 to
+  449 KiB for the history store and cards.
 - **Finish-line pass (14 December 2026):** typecheck exit 0; **593 tests / 82
   files**; coverage **75.6% statements / 63.9% branches / 68.9% functions /
   78.4% lines** against the 74/62/67/77 floor; web budgets **9/9** at 445.0 /

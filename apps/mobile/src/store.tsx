@@ -40,6 +40,15 @@ import { seedChat } from './chat/seed';
 import type { ChatMessage, ChatRoom, ChatState } from './chat/types';
 import { newId } from './ids';
 import { defaultSettings, mergeSettings, type Language, type Settings } from './settings';
+import {
+  addBoxHistory,
+  applyRestore,
+  classifyBoxChange,
+  restoreTargets,
+  type BoxHistoryEntry,
+  type BoxHistoryItem,
+  type BoxHistoryKind,
+} from './box-history';
 import { removeMetrics, setMetricsOptIn, track } from './metrics';
 import { clearModerationStore } from './moderation';
 import { wipeLocalUserData } from './local-wipe';
@@ -83,6 +92,7 @@ interface AppContextValue {
   scans: ScanRecord[];
   chat: ChatState;
   settings: Settings;
+  boxHistory: BoxHistoryEntry[];
   /** Cached screen-profile overrides, or the bundled set when none are valid. */
   profiles: readonly ScreenProfile[];
   refreshOcrProfiles: () => Promise<ProfileRefresh>;
@@ -102,8 +112,11 @@ interface AppContextValue {
   addScanResult: (result: ScanResult, platform: ScanRecord['platform'], raw?: string) => Promise<OwnedPokemon | null>;
   recordScan: (result: ScanResult, platform: ScanRecord['platform'], raw?: string) => Promise<void>;
   savePokemon: (mon: OwnedPokemon) => Promise<void>;
+  savePokemons: (mons: OwnedPokemon[]) => Promise<void>;
   renamePokemonMany: (mons: OwnedPokemon[], format?: string) => Promise<number>;
   transferPokemon: (id: string) => Promise<void>;
+  transferPokemons: (ids: string[]) => Promise<void>;
+  undoBoxHistory: () => Promise<BoxHistoryEntry | null>;
   saveParty: (result: PartyResult, name: string, partyId?: string) => Promise<SavedParty>;
   saveChatRoom: (room: ChatRoom) => Promise<void>;
   saveChatMessage: (message: ChatMessage) => Promise<void>;
@@ -183,6 +196,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: React.ReactNode }) {
   const [repo, setRepo] = useState<Repository | null>(null);
   const [box, setBox] = useState<OwnedPokemon[]>([]);
+  const boxRef = useRef<OwnedPokemon[]>([]);
+  boxRef.current = box;
   const [parties, setParties] = useState<SavedParty[]>([]);
   const [scans, setScans] = useState<ScanRecord[]>([]);
   const [chat, setChat] = useState<ChatState>(() => seedChat());
@@ -453,6 +468,16 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   }, [showNotice, tr]);
 
   const pro = isPro(entitlement, now);
+  const recordBoxHistory = useCallback(
+    (kind: BoxHistoryKind, items: BoxHistoryItem[], at: number) => {
+      if (!pro) return;
+      setSettings((prev) => ({
+        ...prev,
+        boxHistory: addBoxHistory(prev.boxHistory, kind, items, at),
+      }));
+    },
+    [pro],
+  );
   const freshnessSeconds = Math.max(0, Math.floor((now - bundle.meta.oldestSourceAt) / 1000));
   const failedSources = bundle.meta.sources.filter((s) => s.status === 'failed');
   const stale = freshnessSeconds > 6 * 3600 || failedSources.length > 0;
@@ -613,28 +638,105 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
   const savePokemon = useCallback(
     async (mon: OwnedPokemon) => {
       if (!repo) return;
+      const previous = boxRef.current.find((entry) => entry.id === mon.id);
       const next = { ...mon, updatedAt: Date.now() };
       const staleAt = staleWriteRef.current;
       await repo.savePokemon(next);
       // A stale save reloads the newer tab's snapshot through onExternalChange.
       // Re-applying this row here would put the rejected edit back on screen.
       if (staleWriteRef.current !== staleAt) return;
-      setBox((prev) => prev.map((m) => (m.id === next.id ? next : m)));
+      setBox((prev) => prev.map((entry) => (entry.id === next.id ? next : entry)));
       triageCache.clear();
+      if (previous) {
+        const kind = classifyBoxChange(previous, next);
+        if (kind) {
+          recordBoxHistory(kind, [{ pokemonId: next.id, before: previous, after: next }], next.updatedAt);
+        }
+      }
     },
-    [repo],
+    [recordBoxHistory, repo],
+  );
+
+  /** Save a bulk edit (such as tags) and record it as one undoable entry. */
+  const savePokemons = useCallback(
+    async (mons: OwnedPokemon[]) => {
+      if (!repo || mons.length === 0) return;
+      const timestamp = Date.now();
+      const previous = new Map(boxRef.current.map((mon) => [mon.id, mon]));
+      const changed = mons
+        .filter((mon) => previous.has(mon.id))
+        .map((mon) => ({ ...mon, updatedAt: timestamp }));
+      if (changed.length === 0) return;
+      const staleAt = staleWriteRef.current;
+      await repo.savePokemonMany(changed);
+      if (staleWriteRef.current !== staleAt) return;
+      const byId = new Map(changed.map((mon) => [mon.id, mon]));
+      setBox((prev) => prev.map((mon) => byId.get(mon.id) ?? mon));
+      triageCache.clear();
+      const items: BoxHistoryItem[] = [];
+      for (const after of changed) {
+        const before = previous.get(after.id);
+        if (!before || !classifyBoxChange(before, after)) continue;
+        items.push({ pokemonId: after.id, before, after });
+      }
+      if (items.length > 0) recordBoxHistory('edit', items, timestamp);
+    },
+    [recordBoxHistory, repo],
+  );
+
+  const transferPokemons = useCallback(
+    async (ids: string[]) => {
+      if (!repo || ids.length === 0) return;
+      const wanted = new Set(ids);
+      const targets = boxRef.current.filter((mon) => wanted.has(mon.id));
+      if (targets.length === 0) return;
+      const timestamp = Date.now();
+      const staleAt = staleWriteRef.current;
+      for (const mon of targets) await repo.softDeletePokemon(mon.id, timestamp);
+      if (staleWriteRef.current !== staleAt) return;
+      setBox((prev) => prev.filter((mon) => !wanted.has(mon.id)));
+      triageCache.clear();
+      recordBoxHistory(
+        'transfer',
+        targets.map((before) => ({ pokemonId: before.id, before, after: null })),
+        timestamp,
+      );
+    },
+    [recordBoxHistory, repo],
   );
 
   const transferPokemon = useCallback(
     async (id: string) => {
-      if (!repo) return;
-      const timestamp = Date.now();
-      await repo.softDeletePokemon(id, timestamp);
-      setBox((prev) => prev.filter((m) => m.id !== id));
-      triageCache.clear();
+      await transferPokemons([id]);
     },
-    [repo],
+    [transferPokemons],
   );
+
+  const undoBoxHistory = useCallback(async (): Promise<BoxHistoryEntry | null> => {
+    if (!repo || !pro) return null;
+    const latest = settings.boxHistory[0];
+    if (!latest) return null;
+    const timestamp = Date.now();
+    const present = new Set(boxRef.current.map((mon) => mon.id));
+    const targets = restoreTargets(latest, timestamp, present);
+    if (targets.length === 0) {
+      setSettings((prev) => ({
+        ...prev,
+        boxHistory: prev.boxHistory.filter((entry) => entry.id !== latest.id),
+      }));
+      return null;
+    }
+    const staleAt = staleWriteRef.current;
+    await repo.savePokemonMany(targets);
+    if (staleWriteRef.current !== staleAt) return null;
+    setBox((prev) => applyRestore(prev, latest, targets));
+    triageCache.clear();
+    setSettings((prev) => ({
+      ...prev,
+      boxHistory: prev.boxHistory.filter((entry) => entry.id !== latest.id),
+    }));
+    return latest;
+  }, [pro, repo, settings.boxHistory]);
 
   const saveParty = useCallback(
     async (result: PartyResult, name: string, partyId?: string) => {
@@ -935,14 +1037,21 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
         changed.push({ ...mon, nickname: name, updatedAt });
       }
       if (changed.length === 0) return 0;
+      const previous = new Map(boxRef.current.map((mon) => [mon.id, mon]));
       const staleAt = staleWriteRef.current;
       await repo.savePokemonMany(changed);
       if (staleWriteRef.current !== staleAt) return 0;
       const byId = new Map(changed.map((mon) => [mon.id, mon]));
       setBox((prev) => prev.map((mon) => byId.get(mon.id) ?? mon));
+      const items: BoxHistoryItem[] = [];
+      for (const after of changed) {
+        const before = previous.get(after.id);
+        if (before) items.push({ pokemonId: after.id, before, after });
+      }
+      if (items.length > 0) recordBoxHistory('rename', items, updatedAt);
       return changed.length;
     },
-    [forms, language, ranksFor, repo, settings.naming.format],
+    [forms, language, ranksFor, recordBoxHistory, repo, settings.naming.format],
   );
 
   const triageFor = useCallback(
@@ -977,6 +1086,7 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     scans,
     chat,
     settings,
+    boxHistory: settings.boxHistory,
     profiles,
     refreshOcrProfiles,
     entitlement,
@@ -995,8 +1105,11 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
     addScanResult,
     recordScan,
     savePokemon,
+    savePokemons,
     renamePokemonMany,
     transferPokemon,
+    transferPokemons,
+    undoBoxHistory,
     saveParty,
     saveChatRoom,
     saveChatMessage,

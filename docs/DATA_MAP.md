@@ -3,9 +3,10 @@
 Status: **verified against the code on 13 December 2026** (commit `87f339a`
 plus the wave-1 Quick Find recents and recovery-copy wipe). Re-checked for
 `v1.0.1` on 14 December 2026: the version bump and the notification settings
-button do not change the data flows below. This map covers the shipping app,
-the web build and the optional Supabase project. It is a factual engineering
-map, not a legal document. `PRIVACY.md` turns it into user-facing language;
+button do not change the data flows below. Re-checked on 15 December 2026 for
+Pro box history (local-only, last 100 changes). This map covers the shipping
+app, the web build and the optional Supabase project. It is a factual
+engineering map, not a legal document. `PRIVACY.md` turns it into user-facing language;
 `docs/STORE_READINESS.md` maps it to store labels.
 
 **"Leaves device"** means an app-initiated network request in this build. It does
@@ -19,13 +20,14 @@ where they can exist.
 | Data class | What it contains | Native storage | Web storage | Leaves device? | Recipient | Retention / limit | Delete path | Local JSON export | Cloud backup |
 |---|---|---|---|---|---|---|---|---|---|
 | Box | Species/form, CP, IVs, level, moves, flags (shiny, lucky, shadow, etc.), tags, notes, caught time, `thumbnailUri` | SQLite `user.db` (`pokemon`, `pokemon_tag`, `tag`) | IndexedDB `trainer-companion` (`part:box`) | No | — | Until deleted; no automatic cap found | Delete a Pokémon, or **Delete everything** | Yes | Yes; `thumbnailUri` is stripped |
+| Box history (Pro) | Before/after snapshots of the last 100 edits, power-ups, renames and transfers; includes transferred Pokémon, up to **5,000** snapshots in total (older entries share a **2,000**-snapshot budget) | Settings (`app_meta` key `settings`, field `boxHistory`) | IndexedDB `trainer-companion` (`part:settings`, field `boxHistory`) | No | — | Last **100** entries; older entries drop whole when the budget fills | Undo removes an entry; cloud restore clears it; **Delete everything** | Yes (inside `settings`) | No; stripped and cleared on restore |
 | Saved parties | Party name, boss, lobby config, six slots, DPS/TDO estimates, dust | SQLite `party` | IndexedDB `part:parties` | No | — | Until deleted; no automatic cap found | Delete a party, or **Delete everything** | Yes | Yes |
 | Scan history | OCR result, CP/IV confidence, status, raw OCR text, screen profile id, platform, time | SQLite `scan` | IndexedDB `part:scans` | No | — | Last **500** scans | **Delete everything** (no per-scan delete found) | Yes | No |
 | Chat | Rooms, messages, reactions, raid/trade/poll cards, read markers, pins, mutes | SQLite `chat_room`, `chat_message` | IndexedDB `part:chat`, `part:chat-order`, one record per message | Only while a relay is configured; live frames | Supabase Realtime project (community relay or bring-your-own) | Last **1,200** messages; rooms until deleted | **Delete everything**; the welcome room is recreated | Yes | No |
 | Trainer circle | Names, 12-digit trainer codes, team, notes, favourites, last room | Settings (`social.friends`) | IndexedDB `settings` | No (a trainer card is shared only when the user taps Share) | — | **100** entries | Remove a friend, or **Delete everything** | Yes (inside `settings`) | No |
 | Meetups | Title, place, local date/time, capacity, notes, RSVP, reminder, room/poll link | Settings (`meetups`) | IndexedDB `settings` | Room title/topic and RSVP poll travel over the relay when a room is opened | Supabase Realtime project | **30** plans; until deleted | Delete a plan, or **Delete everything** | Yes (inside `settings`) | No |
 | Hunts and event checklists | Hunt targets, found flags, manual checklist keys | Settings (`hunts`, `eventChecklistDone`) | IndexedDB `settings` | No | — | Bounded sanitised lists (hunts; checklist max **400** keys) | Change the list, or **Delete everything** | Yes (inside `settings`) | No |
-| Settings and own trainer profile | Language, units, weather, preset, notifications/quiet hours, dust budget, metrics opt-in, onboarding/disclaimer, Pro trial timestamp, own name/handle/trainer code/team/level/bio/favourite type/avatar accent, chat prefs, saved cup teams, auto-scan, OCR prefs, naming | SQLite `app_meta` (`settings`) | IndexedDB `settings` | Only the portable part when the user taps **Back up now** | Supabase `trainer_backups` | Until changed or deleted | Settings reset by **Delete everything** (language kept) | Yes | Yes, except friends, hunts, checklist keys, meetups, `localId` (blanked) and `metricsOptIn` (forced false) |
+| Settings and own trainer profile | Language, units, weather, preset, notifications/quiet hours, dust budget, metrics opt-in, onboarding/disclaimer, Pro trial timestamp, own name/handle/trainer code/team/level/bio/favourite type/avatar accent, chat prefs, saved cup teams, auto-scan, OCR prefs, naming | SQLite `app_meta` (`settings`) | IndexedDB `settings` | Only the portable part when the user taps **Back up now** | Supabase `trainer_backups` | Until changed or deleted | Settings reset by **Delete everything** (language kept) | Yes | Yes, except friends, hunts, checklist keys, meetups, `boxHistory` (forced empty), `localId` (blanked) and `metricsOptIn` (forced false) |
 | Entitlement | Pro plan, expiry, source | SQLite `entitlement` | IndexedDB `part:entitlement` | No | — | Until changed; store billing is not implemented | **Delete everything** | Yes | No |
 | Quick Find recents | Last **5** successful search queries, 80 characters each | `kv` (native file store) | `localStorage` key `quick-find-recents-v1` | No | — | 5 entries | **Delete everything**; Clear in the modal | No | No |
 | OCR failure queue | Header crop, OCR tokens, confidence, error, profile id, species/CP (opt-in only) | `kv` key `ocr-failures.v1` | `localStorage` `ocr-failures.v1` | No | — | **20** records; crop capped at 160,000 chars | **Delete everything**; Data and storage → delete/export | No (separate export from Data and storage) | No |
@@ -43,7 +45,7 @@ where they can exist.
 | Path | Data | Trigger | Recipient | Stored there? | App retention | Notes |
 |---|---|---|---|---|---|---|
 | Supabase Auth | Email, name, avatar URL, provider, user id, access/refresh tokens | User signs in with Google, Apple or GitHub | Supabase project chosen by the build or the user | Yes, Supabase Auth | Session on device until sign-out; identity until deletion | Optional. Core loop works signed out. |
-| Cloud backup | Box, parties, portable settings (own profile, own trainer code, chat/pvp/notification prefs) in `base64(gzip(JSON))` | User taps **Back up now** | Supabase `public.trainer_backups` | Yes; immutable rows | Last **5** rows per user (trigger); until deleted | Payload excludes scans, chat, trainer circle, meetups, hunts, checklist keys, OCR failures, metrics, entitlement and thumbnails. RLS limits rows to `auth.uid()`. |
+| Cloud backup | Box, parties, portable settings (own profile, own trainer code, chat/pvp/notification prefs) in `base64(gzip(JSON))` | User taps **Back up now** | Supabase `public.trainer_backups` | Yes; immutable rows | Last **5** rows per user (trigger); until deleted | Payload excludes scans, chat, trainer circle, meetups, hunts, checklist keys, box history, OCR failures, metrics, entitlement and thumbnails. RLS limits rows to `auth.uid()`. |
 | Relay frames | Room metadata, chat text, raid/trade/poll cards, Team Up listings, lobby join/ready, poll votes, meetup title/topic, recent-message handshake (latest **30**) | A relay is configured and the user opens/sends in a room or board | Supabase Realtime broadcast channel `trainer-companion-chat-v1` | The app keeps no server archive; Supabase may keep service logs under its policy | Local chat cap 1,200; no server history promised | Public channel, **not end-to-end encrypted**. Anyone with the URL and public key can read live frames. The operator can choose the project. |
 | Host logs | Standard request data: IP address, user agent, path, query, timestamp, status | Any page/asset/API request | Static host, CDN and Worker | Provider-dependent | Provider policy, not the app | Paths can contain room/share codes (`/party/…`, `/join/…`) and OAuth callback parameters. The repo does not control or audit these logs. |
 | OCR profile refresh | Plain HTTPS GET; IP/user agent at the host | Configured `EXPO_PUBLIC_OCR_PROFILES_URL` refresh | Profile host | Maybe standard logs | Until cache overwrite | No screenshot or collection data is sent. |
@@ -54,8 +56,8 @@ where they can exist.
 **Delete everything** (More → Settings → Data and storage → Delete everything)
 clears the active repository, relay endpoint and quota, OCR failures, usage
 counts, moderation records and Quick Find recents. It resets settings to their
-defaults, keeps the chosen language, keeps the catalogue, recreates the welcome
-room and keeps the signed-in account.
+defaults (including Pro box history), keeps the chosen language, keeps the
+catalogue, recreates the welcome room and keeps the signed-in account.
 
 It does **not**:
 - sign out of Supabase or the host web session;
@@ -82,6 +84,10 @@ It does **not**:
 
 ## Code-level limits
 
+- Box history: 100 entries, newest first; at most 5,000 Pokémon snapshots in
+  total, with the newest batch kept whole and older entries sharing a
+  2,000-snapshot budget; a single batch above 5,000 is not logged; rapid edits
+  to the same Pokémon coalesce for 2 minutes; a cloud restore clears it.
 - Scans: 500 (native query and web trim).
 - Chat messages: 1,200 (native delete and web trim).
 - Trainer circle: 100.

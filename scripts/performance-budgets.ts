@@ -19,9 +19,11 @@ export const PERFORMANCE_BUDGETS = {
      * December startup pass measures 432.0 KiB after moving non-startup code
      * behind lazy boundaries. Raised to 446 for the public /blog page, which
      * renders the repository posts from the lazy rest chunk and measures 443.2
-     * KiB gzip in total.
+     * KiB gzip in total. Raised to 449 for Pro box history and undo (the local
+     * log, store wiring and Box/Pokémon history cards), which measures 447.9 KiB
+     * gzip in total.
      */
-    totalJsGzipKib: 446,
+    totalJsGzipKib: 449,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },

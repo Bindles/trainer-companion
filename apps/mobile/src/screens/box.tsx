@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Platform,
@@ -61,6 +61,7 @@ import {
   TypePill,
 } from '../components/ui';
 import { MiniIv, PokemonAvatar, PokemonRow, RankChip } from '../components/pokemon';
+import { BoxHistoryCard } from '../components/box-history';
 import { SearchAction } from '../components/search-action';
 import { colors, radius, spacing, typeColors } from '../theme';
 import { confirmAction } from '../platform/confirm';
@@ -72,7 +73,7 @@ type BoxFacet = 'all' | 'lucky' | 'shiny' | 'shadow' | 'pvp' | 'hundo' | 'tagged
 type BoxSort = 'recent' | 'cp' | 'iv' | 'rank';
 
 export function BoxScreen() {
-  const { box, forms, tr, language, settings, setSetting, bestRankFor, ranksFor, renamePokemonMany, triageFor, transferPokemon, savePokemon, showNotice } = useApp();
+  const { box, forms, tr, language, settings, setSetting, bestRankFor, ranksFor, renamePokemonMany, triageFor, transferPokemons, savePokemons, showNotice } = useApp();
   const { push, openScan, selectTab } = useNav();
   const [query, setQuery] = useState('');
   const [facet, setFacet] = useState<BoxFacet>('all');
@@ -188,12 +189,18 @@ export function BoxScreen() {
   const applyBulkTag = async () => {
     const tag = bulkTag.trim();
     if (!tag || selectedMons.length === 0) return;
-    for (const mon of selectedMons) {
-      if (!mon.tags.includes(tag)) await savePokemon({ ...mon, tags: [...mon.tags, tag] });
-    }
+    const changed = selectedMons
+      .filter((mon) => !mon.tags.includes(tag))
+      .map((mon) => ({ ...mon, tags: [...mon.tags, tag] }));
+    if (changed.length > 0) await savePokemons(changed);
     setBulkTag('');
     setSelected(new Set());
-    showNotice(tr(`Tagged ${selectedMons.length}.`, `${selectedMons.length}匹にタグを付けました。`), 'success');
+    showNotice(
+      changed.length > 0
+        ? tr(`Tagged ${changed.length}.`, `${changed.length}匹にタグを付けました。`)
+        : tr('Already tagged.', 'すでにタグ付きです。'),
+      changed.length > 0 ? 'success' : 'info',
+    );
   };
 
   const bulkTransfer = async () => {
@@ -206,13 +213,13 @@ export function BoxScreen() {
     const ok = await confirmAction(
       tr('Transfer selected?', '選択したポケモンを送りますか？'),
       tr(
-        `${safe.length} will be removed from this device.${skipped ? ` ${skipped} protected will stay.` : ''} This cannot be undone unless you exported a backup.`,
-        `${safe.length}匹を端末から削除します。${skipped ? `保護対象の${skipped}匹は残ります。` : ''}バックアップがない場合は元に戻せません。`,
+        `${safe.length} will be removed from this device.${skipped ? ` ${skipped} protected will stay.` : ''} This cannot be undone unless you have a backup or Pro box history.`,
+        `${safe.length}匹を端末から削除します。${skipped ? `保護対象の${skipped}匹は残ります。` : ''}バックアップまたはProのボックス履歴がない場合は元に戻せません。`,
       ),
       tr('Transfer', '送る'),
     );
     if (!ok) return;
-    for (const mon of safe) await transferPokemon(mon.id);
+    await transferPokemons(safe.map((mon) => mon.id));
     setSelected(new Set());
     setSelectMode(false);
     showNotice(tr(`Transferred ${safe.length}.`, `${safe.length}匹を送りました。`), 'success');
@@ -226,6 +233,7 @@ export function BoxScreen() {
         <Button label={tr('Dex', '図鑑')} onPress={() => push({ name: 'dex', key: `dex:${Date.now()}` })} variant="secondary" style={{ flex: 1 }} />
         <Button label={tr('Scans', '履歴')} onPress={() => push({ name: 'scans', key: `scans:${Date.now()}` })} variant="secondary" style={{ flex: 1 }} />
       </View>
+      <BoxHistoryCard />
       {renaming ? (
         <RenameCard
           format={formatDraft}
@@ -289,6 +297,7 @@ export function BoxScreen() {
           body={tr('Auto IV is the app’s AI scan. It reads the appraisal screen without a screenshot, or you can add a Pokémon by hand. Everything stays on this device.', '自動IVはこのアプリのAIスキャンです。スクリーンショットなしでアセスメント画面を読み取り、手入力でも追加できます。データは端末内に保存されます。')}
           action={<Button label={tr('Start Auto IV', '自動IVを開始')} onPress={openScan} />}
         />
+        <BoxHistoryCard />
       </Screen>
     );
   }
@@ -570,6 +579,12 @@ export function PokemonScreen() {
   const [draft, setDraft] = useState<OwnedPokemon | null>(mon ?? null);
   const [tagInput, setTagInput] = useState('');
 
+  // A store undo or another tab can replace mon while the form is closed.
+  // Sync the draft so the next Edit opens the restored values, not old ones.
+  useEffect(() => {
+    if (!editing) setDraft(mon ?? null);
+  }, [editing, mon]);
+
   if (!mon || !draft) {
     return (
       <Screen title={tr('Pokémon', 'ポケモン')} onBack={back}>
@@ -656,7 +671,7 @@ export function PokemonScreen() {
   const transfer = async () => {
     const ok = await confirmAction(
       tr('Transfer this Pokémon?', 'このポケモンを送りますか？'),
-      tr('It will be removed from this device. Export a backup first if you might want it back.', '端末から削除されます。必要なら先にバックアップを書き出してください。'),
+      tr('It will be removed from this device. Restore it from a backup, or undo it with Pro box history.', '端末から削除されます。バックアップから戻すか、Proのボックス履歴で元に戻せます。'),
       tr('Transfer', '送る'),
     );
     if (!ok) return;
@@ -907,11 +922,12 @@ export function PokemonScreen() {
         />
       </Card>
 
+      {!editing ? <BoxHistoryCard pokemonId={mon.id} /> : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <Button label={tr('Transfer', '送る')} onPress={transfer} variant="danger" style={{ flex: 1 }} />
       </View>
       <Callout tone="info">
-        {tr('PvP ranks are computed from this form and these IVs at the league cap. A transferred Pokémon cannot be restored without an export.', 'PvP順位はこのフォルムと個体値からリーグ上限で計算しています。バックアップなしで送ったポケモンは戻せません。')}
+        {tr('PvP ranks are computed from this form and these IVs at the league cap. A transferred Pokémon can be restored from a backup or Pro box history.', 'PvP順位はこのフォルムと個体値からリーグ上限で計算しています。送ったポケモンはバックアップまたはProのボックス履歴から戻せます。')}
       </Callout>
     </Screen>
   );
@@ -1139,7 +1155,7 @@ export function TriageScreen() {
 }
 
 export function TrashScreen() {
-  const { box, forms, tr, language, transferPokemon, triageFor, ranksFor, speciesCountFor, showNotice } = useApp();
+  const { box, forms, tr, language, transferPokemon, transferPokemons, triageFor, ranksFor, speciesCountFor, showNotice } = useApp();
   const { back } = useNav();
   const [copied, setCopied] = useState(false);
 
@@ -1188,7 +1204,7 @@ export function TrashScreen() {
       tr('Transfer all', 'すべて送る'),
     );
     if (!ok) return;
-    for (const candidate of report.candidates) await transferPokemon(candidate.mon.id);
+    await transferPokemons(report.candidates.map((candidate) => candidate.mon.id));
     showNotice(tr('Candidates transferred.', '候補を送りました。'), 'success');
   };
 

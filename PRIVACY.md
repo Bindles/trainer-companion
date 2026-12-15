@@ -13,7 +13,8 @@ with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic.
 ## The short version
 
 - The core app works signed out and offline. Your box, scans, chat, trainer
-  circle, meetups, hunts and settings stay on your device by default.
+  circle, box history, meetups, hunts and settings stay on your device by
+  default.
 - Nothing is uploaded unless you choose it: a manual cloud backup, an optional
   relay, or a sign-in.
 - Screenshots are read on the device. This build has **no analytics endpoint, no
@@ -27,6 +28,7 @@ with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic.
 | Data | Why it is there |
 |---|---|
 | Box, saved parties, scans | The collection and history you create |
+| Box history (Pro) | Last 100 edits, power-ups, renames and transfers, with before/after snapshots of Pokémon (including transferred ones, up to 5,000 snapshots in total), so the newest change can be undone |
 | Chat rooms, messages, cards and reactions | Local-first chat; the local store is authoritative |
 | Trainer circle (names, codes, notes) | Your private raid circle |
 | Meetup plans and RSVPs | Local plans and reminders |
@@ -58,10 +60,11 @@ contains:
   notification/quiet-hour settings, and your Pro-trial timestamp.
 
 It does **not** contain scans, chat, your trainer circle, meetup plans, hunts,
-event-checklist ticks, OCR failure crops, usage counts, entitlement or
-screenshot thumbnails. The payload is compressed and base64-encoded; the
-database stores at most five snapshots per account. Row-level security limits
-each row to the signed-in account. The service-role key is never in the app.
+event-checklist ticks, box history, OCR failure crops, usage counts,
+entitlement or screenshot thumbnails. The payload is compressed and
+base64-encoded; the database stores at most five snapshots per account.
+Row-level security limits each row to the signed-in account. The service-role
+key is never in the app.
 
 If you use your own Supabase project, you are the operator of that project and
 its retention and region are your choice. If the build ships a shared community
@@ -128,6 +131,7 @@ It sends no collection data or screenshot; the host sees standard request data.
 | Data | How long |
 |---|---|
 | Box, parties, settings, trainer circle, meetups, hunts, checklists | Until you delete them or uninstall the app |
+| Box history (Pro) | Last 100 changes (up to 5,000 snapshots), until undone, replaced or **Delete everything**; cleared by a cloud restore |
 | Scans | Last 500, until **Delete everything** |
 | Chat | Last 1,200 messages, until deleted; the welcome room is recreated |
 | Quick Find recents | Last 5, until cleared or **Delete everything** |
@@ -145,12 +149,13 @@ It sends no collection data or screenshot; the host sees standard request data.
 
 - **Export first.** Data and storage exports the full local snapshot as JSON;
   CSV exports the box. The file goes where you save or send it. A JSON export
-  includes chat and your trainer circle, so treat it as personal data.
-- **Delete everything.** Removes the active box, parties, scans, chat, settings,
-  trainer circle, meetups, hunts, checklist ticks, relay configuration, OCR
-  failures, usage counts, block list, reports and Quick Find recents. It keeps
-  the chosen language, the catalogue, the welcome room and your signed-in
-  account.
+  includes chat, your trainer circle and Pro box history, so treat it as
+  personal data.
+- **Delete everything.** Removes the active box, parties, scans, box history,
+  chat, settings, trainer circle, meetups, hunts, checklist ticks, relay
+  configuration, OCR failures, usage counts, block list, reports and Quick Find
+  recents. It keeps the chosen language, the catalogue, the welcome room and
+  your signed-in account.
 - **Delete cloud backups.** Account & sync → Delete all backups. The current
   device's local collection is not touched.
 - **Sign out.** Local sign-out ends this device; **Sign out on every device**

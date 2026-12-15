@@ -3,6 +3,7 @@ import { AppState, Linking, Platform, Pressable, StyleSheet, Switch, View } from
 import {
   PRO_FEATURE_INFO,
   PRODUCT_IDS,
+  isLiveProFeature,
   WEATHER_LABEL,
   presetDefinition,
   PRESETS,
@@ -1069,7 +1070,7 @@ export function ProScreen() {
 
       <SectionTitle>{tr('What Pro adds', 'Proで追加されるもの')}</SectionTitle>
       <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>
-        {tr('Two rows are implemented in this build: the power-up optimiser and the cup team builder. The rest are phase-2 and are labelled as such.', 'このビルドで実装済みなのは強化オプティマイザーとカップチームビルダーの2つです。それ以外はフェーズ2として表示しています。')}
+        {tr('Rows marked live work in this build. Rows marked phase 2 are planned for a later phase.', '「実装済み」と表示された行はこのビルドで利用できます。「フェーズ2」と表示された行は今後のフェーズで予定しています。')}
       </Text>
       {PRO_FEATURE_INFO.map((feature) => (
         <Card key={feature.id}>
@@ -1080,9 +1081,11 @@ export function ProScreen() {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <Text variant="small" style={{ fontWeight: '700' }}>{language === 'ja' ? feature.labelJa : feature.labelEn}</Text>
-                {!['powerup_optimiser', 'cup_team_builder'].includes(feature.id) ? (
+                {isLiveProFeature(feature.id) ? (
+                  <Text variant="caption" color={colors.accent} style={{ textTransform: 'none' }}>· {tr('live', '実装済み')}</Text>
+                ) : (
                   <Text variant="caption" color={colors.warn} style={{ textTransform: 'none' }}>· {tr('phase 2', 'フェーズ2')}</Text>
-                ) : null}
+                )}
               </View>
               <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>{language === 'ja' ? feature.descriptionJa : feature.descriptionEn}</Text>
             </View>

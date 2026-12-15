@@ -370,6 +370,7 @@ export function portableCloudSettings(settings: Settings): Settings {
     hunts: [],
     eventChecklistDone: [],
     meetups: [],
+    boxHistory: [],
   });
   return {
     ...portable,
@@ -523,6 +524,8 @@ export function backupToPortableSnapshot(
       hunts: current.settings.hunts ?? [],
       eventChecklistDone: current.settings.eventChecklistDone ?? [],
       meetups: current.settings.meetups ?? [],
+      // The undo log belongs to this device's box snapshot and is not portable.
+      boxHistory: [],
     }),
   };
 }

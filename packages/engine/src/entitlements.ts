@@ -16,6 +16,17 @@ export const PRO_FEATURES = [
 
 export type ProFeature = (typeof PRO_FEATURES)[number];
 
+/** Rows that work in this build. The Pro screen labels every other row phase 2. */
+export const LIVE_PRO_FEATURES = [
+  'box_history',
+  'powerup_optimiser',
+  'cup_team_builder',
+] as const satisfies readonly ProFeature[];
+
+export function isLiveProFeature(id: ProFeature): boolean {
+  return (LIVE_PRO_FEATURES as readonly ProFeature[]).includes(id);
+}
+
 export interface ProFeatureInfo {
   id: ProFeature;
   labelEn: string;

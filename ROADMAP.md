@@ -64,7 +64,7 @@ All four must be true. Most of the missing evidence needs you.
 | **1. Code-owned finish** | **done in this tree** (14 Dec) | Every code-owned task in this pass is closed; the remaining repo items are per release or later. |
 | **2. Owner-owned gates** | **blocked** | Licence and legal review, one Supabase project and two accounts, two phones, the 200-screen OCR gate, signed builds and rollback. |
 | **3. Store-ready** | **blocked** | Store listings, privacy labels, sandbox billing, internal tracks, crash reporting. |
-| **4. v2.0 product** | **partly blocked** | Real signed data feed, automatic sync, billing and widgets need stages 2–3; box history, custom alert rules and a static party share page are local and can start now. |
+| **4. v2.0 product** | **partly blocked** | Real signed data feed, automatic sync, billing and widgets need stages 2–3; box history is built locally; custom alert rules and a static party share page are local and can start now. |
 
 ### Closed in stage 1 (14 December 2026)
 
@@ -116,10 +116,15 @@ All four must be true. Most of the missing evidence needs you.
 9. Re-score `FINISH.md` and this file with evidence. Remove any Pro row that is
    still a promise.
 
-In parallel, three local Pro rows need no owner input and are the next product
-work: box history and undo, custom alert rules, and a static party share page.
+Box history and undo is now built locally in this tree (15 December 2026):
+Pro trainers get a 100-entry local log of edits, power-ups, renames and
+transfers on the Box and Pokémon screens, with Undo for the newest change (a
+transfer restores the Pokémon). Free trainers see the Pro offer on Box. History
+is excluded from cloud backups and cleared by a cloud restore. Two local Pro
+rows still need no owner input and are the next product work: custom alert
+rules and a static party share page.
 
-What is left in the repo after stage 1 is small: those local Pro rows, the
+What is left in the repo after stage 1 is small: those two local Pro rows, the
 EN/JA copy pass (D4) per release, the version and changelog bump (G7), and the
 later internal checks in `PLAN-100.md`. None of them moves a blocked card.
 
@@ -132,7 +137,7 @@ later internal checks in `PLAN-100.md`. None of them moves a blocked card.
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 593 tests / 82 files, typecheck, web 445.0 KiB gzip (446 cap), native 4,228,994 B / 3,052,354 B (4.24/3.06 MB cap) |
+| Quality | 644 tests / 87 files, coverage 74.7 / 63.3 / 68.5 / 77.8 (floor 74 / 62 / 67 / 77), typecheck, web 447.9 KiB gzip (449 cap), native 4.24/3.06 MB cap |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)
