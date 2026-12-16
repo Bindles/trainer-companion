@@ -3,7 +3,7 @@
     "name": "Trainer Companion",
     "slug": "trainer-companion",
     "scheme": "trainercompanion",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,

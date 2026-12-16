@@ -1,7 +1,8 @@
 # Operations — Trainer Companion
 
-Status: **proposed runbook, 14 December 2026.** It describes the v1.0.1
-deployment and the optional Supabase project. Targets marked **proposed** are
+Status: **proposed runbook, 16 December 2026.** It describes the v1.0.1
+deployment (the last deploy; the v1.0.2 release candidate is not deployed yet)
+and the optional Supabase project. Targets marked **proposed** are
 goals, not measured guarantees. The app has no remote crash reporting and no
 24/7 pager; this runbook is written for a solo maintainer. A backup is not
 named yet (see Open gaps).

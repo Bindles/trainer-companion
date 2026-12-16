@@ -186,7 +186,7 @@ export function AlertRulesCard() {
         <Text variant="small" color={colors.muted}>
           {tr(
             'No rules yet. Add a boss or a weather-boosted type to watch.',
-            'ルールはまだありません。ウォッチするボスまたは天候ブーストのタイプを追加してください。',
+            'ルールはまだありません。監視するボスまたは天候ブーストのタイプを追加してください。',
           )}
         </Text>
       ) : (

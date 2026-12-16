@@ -22,9 +22,13 @@ export const PERFORMANCE_BUDGETS = {
      * KiB gzip in total. Raised to 449 for Pro box history and undo (the local
      * log, store wiring and Box/Pokémon history cards), which measures 447.9 KiB
      * gzip in total. Raised to 452 for Pro custom alert rules and static party
-     * share pages, which measure 450.5 KiB gzip in total.
+     * share pages, which measure 450.5 KiB gzip in total. Lowered to 436 after
+     * bundling the native-only URL polyfill out of the web auth loader, shimming
+     * the unused Supabase Storage and Functions SDKs, and dropping the legacy
+     * regenerator-runtime shim from tesseract.js; the v1.0.2 candidate measures
+     * 431.3 KiB gzip in total and the lazy auth chunk measures 47.2 KiB.
      */
-    totalJsGzipKib: 452,
+    totalJsGzipKib: 436,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },
@@ -46,11 +50,14 @@ export const PERFORMANCE_BUDGETS = {
      * 4,051,848/2,934,551 at 4.06/2.94; earlier gates were 3.82/2.76 (Quick Find
      * + checklist) and 3.79/2.73. Box history, custom alert rules and static
      * party share pages measure Android 4,280,300 / 3,086,412 and iOS
-     * 4,262,183 / 3,078,217, so the gate is 4.29/3.10.
+     * 4,262,183 / 3,078,217, so the gate became 4.29/3.10. Shimming the unused
+     * Supabase Storage and Functions SDKs in Metro measures Android 4,142,665 /
+     * 3,041,388 and iOS 4,130,159 / 3,033,193 for the v1.0.2 candidate, so the
+     * gate is 4.16/3.06.
      */
-    hbcMegabytes: 4.29,
+    hbcMegabytes: 4.16,
     /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
-    jsMegabytes: 3.1,
+    jsMegabytes: 3.06,
   },
   catalogue: {
     /** apps/mobile/assets/bundle.v1.json, the data every install carries. */

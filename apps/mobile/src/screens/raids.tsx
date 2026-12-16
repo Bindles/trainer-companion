@@ -516,7 +516,12 @@ export function BossScreen() {
       </ScrollView>
       <Text variant="small" color={colors.muted}>{language === 'ja' ? presetDefinition(config.preset).descriptionJa : presetDefinition(config.preset).descriptionEn}</Text>
 
-      <Pressable accessibilityRole="button" onPress={() => setAdvanced((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: advanced }}
+        onPress={() => setAdvanced((v) => !v)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+      >
         <Text variant="caption" color={colors.accent}>{advanced ? tr('HIDE ADVANCED', '詳細を閉じる') : tr('ADVANCED', '詳細設定')}</Text>
         <Text variant="caption" color={colors.accent}>{advanced ? '▾' : '›'}</Text>
       </Pressable>

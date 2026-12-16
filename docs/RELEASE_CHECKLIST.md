@@ -1,6 +1,6 @@
 # Release checklist — Trainer Companion
 
-Status: **v1.0.1 process, 14 December 2026.** Use this for every web or native
+Status: **v1.0.2 process, 16 December 2026.** Use this for every web or native
 release. It is deliberately strict: a release is not a build that happens to
 pass; it is a recorded, reproducible artifact with a rollback.
 
@@ -35,9 +35,10 @@ Two environment notes:
 - [ ] `README.md` and `ROADMAP.md` measurements and the release state are true.
 - [ ] `FINISH.md` evidence is updated; no card moves to DONE without its gate.
 
-`v1.0.1` ships the C11-2 fix `87f339a` and the version bump, so About and the
-tag agree. Do not move `v1.0.0`; its tag stays at `9fe14a9`. A later release
-needs its own bump and tag.
+`v1.0.1` is the latest shipped tag and includes the C11-2 fix `87f339a`. The
+`v1.0.2` release candidate is prepared on 16 December 2026 with version 1.0.2,
+About notes and changelog; its tag and deploy wait for owner approval. Do not
+move `v1.0.0` or `v1.0.1`. A later release needs its own bump and tag.
 
 ## 2. Gates
 
@@ -50,13 +51,15 @@ Run in this order. Stop on the first failure and fix the cause.
 | Free-tier audit | `bun scripts/free-tier-audit.ts` (CI: `npm run audit:free`) | 13/13 |
 | Admin build | `npm --workspace @pt/admin run build` | exit 0, static output |
 | Web build | `bun run site:build` (builds `dist` and `deploy/worker.js`) | exit 0 |
-| Web budgets | `bun scripts/check-budgets.ts` | 9/9; total ≤ 452 KiB gzip |
+| Web budgets | `bun scripts/check-budgets.ts` | 9/9; total ≤ 436 KiB gzip |
 | Startup | `bun scripts/measure-startup.ts` | 9/9; app-ready ≤ 5,000 ms |
-| Native bundle | `bun scripts/check-native-bundle.ts` (CI: `npm run perf:native`) | 4/4; HBC ≤ 4.29 MB, JS ≤ 3.10 MB |
+| Native bundle | `bun scripts/check-native-bundle.ts` (CI: `npm run perf:native`) | 4/4; HBC ≤ 4.16 MB, JS ≤ 3.06 MB |
 | Web E2E | `bun scripts/e2e-web.ts` | 13/13 |
 | Two-tab storage | `bun scripts/e2e-web-tabs.ts` | 10/10 |
-| Accessibility | `npm run e2e:a11y` (wave-1 gate) | 0 violations, or a recorded exception |
+| Accessibility | `npm run e2e:a11y` (expanded Pro/free states) | 0 violations, or a recorded exception |
 | Route reload | `npm run e2e:routes` (wave-1 gate) | every route loads and reloads |
+| Browser OCR | `npm run e2e:ocr` | built OCR chunk and Scan screen import pass |
+| Supabase shims | `npm run smoke:supabase-shims` | web ESM and native CJS auth + relay paths pass |
 | Security | CodeQL, dependency audit/review, secret scan and SBOM workflows | green |
 | Production smoke | `npm run smoke:prod` (after deploy) | 24/24 |
 
@@ -164,7 +167,7 @@ Worker hash:
 Android HBC / JS:
 iOS HBC / JS:
 Gates: typecheck __; tests __/__; budgets __/9; startup __/9; native __/4;
-       E2E __/13; tabs __/10; a11y __; routes __; security __; smoke __/24
+       E2E __/13; tabs __/10; OCR __/3; shims __/2; a11y __; routes __; security __; smoke __/24
 Deploy URL / time:
 Rollback artifact kept:
 24 h result:

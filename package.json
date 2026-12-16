@@ -1,6 +1,6 @@
 {
   "name": "trainer-companion",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Offline-first collection, raid-party and PvP companion for Pokémon GO players.",
   "workspaces": [
@@ -28,6 +28,8 @@
     "e2e:a11y": "tsx scripts/e2e-a11y.ts",
     "e2e:routes": "tsx scripts/e2e-routes.ts",
     "e2e:offline": "tsx scripts/e2e-offline.ts",
+    "e2e:ocr": "tsx scripts/e2e-ocr.ts",
+    "smoke:supabase-shims": "tsx scripts/smoke-supabase-shims.ts",
     "screenshots": "bun scripts/capture-screenshots.ts",
     "social": "bun scripts/make-social-preview.ts",
     "check:secrets": "tsx scripts/check-client-secrets.ts",

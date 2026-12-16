@@ -3,8 +3,32 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
-## Unreleased
+## v1.0.2 — 16 December 2026
 
+The second patched release, prepared for tag and deploy on 16 December 2026.
+It ships the Pro features below, the public `/blog` page, the finish-line gates,
+smaller web and native bundles, and wider accessibility checks. Settings → About
+reports **1.0.2 · December 2026**. The native build number and version code stay
+at 1 because no store upload happened.
+
+- Shrank the web JS build from 450.5 to 431.3 KiB gzip and the native exports
+  from 4,280,300 / 3,086,412 B to Android 4,142,665 B HBC / 3,041,388 B JS and
+  from 4,262,183 / 3,078,217 B to iOS 4,130,159 B / 3,033,193 B. The web build
+  skips the React Native URL polyfill, shims the unused Supabase Storage and
+  Functions SDKs, and drops the legacy regenerator-runtime shim for
+  tesseract.js; native shims the same unused Supabase SDKs. Budgets fell from
+  452 to 436 KiB gzip for web and from 4.29/3.10 to 4.16/3.06 MB for native.
+- Added a browser OCR gate (`npm run e2e:ocr`) for the production build. In
+  Chromium the built OCR chunk loaded the local Tesseract worker, core and
+  English pack, read a synthetic Garchomp appraisal at CP 3937, and the Scan
+  screen imported it and saved 15/14/13 to the Box. Browser OCR still works
+  without the regenerator-runtime shim.
+- Added a runtime smoke test (`npm run smoke:supabase-shims`) that resolves
+  the web ESM and native CJS Supabase shims through the real Vite and Metro
+  configs and loads them with `createClient`. Both sets pass the auth path
+  (empty session, state listener, PKCE Google OAuth URL and stored verifier)
+  and the relay path (Realtime socket URL and broadcast channel) with no
+  network call.
 - Added Pro custom alert rules on Today. Pro trainers get unlimited boss and
   weather-boost rules checked against the bundled rotation and the manual
   weather setting. Boss matches stay labelled sample or paused when the data
@@ -16,13 +40,6 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
   shares the existing read-only `/party/<code>` web page link. The page carries
   the party code, needs no account and is not signed or expiring. Free trainers
   keep the party code and see a truthful Pro note.
-- The Pro screen now marks five rows live: box history, power-up optimiser, cup
-  team builder, custom alert rules and party share pages. The other four rows
-  stay phase 2.
-- Raised the web JS budget from 449 to 452 KiB gzip and the native caps from
-  4.24/3.06 to 4.29/3.10 MB for box history, alert rules and party share pages.
-  The web build measures 450.5 KiB gzip; native exports measure Android
-  4,280,300 B HBC / 3,086,412 B JS and iOS 4,262,183 B / 3,078,217 B.
 - Added Pro box history and undo. Pro trainers get a local log of the last 100
   edits, power-ups, renames and transfers on the Box and Pokémon screens, with
   Undo for the newest change (a transfer restores the Pokémon). Free trainers
@@ -30,21 +47,22 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
   cloud backups, clears on a cloud restore or **Delete everything**, and stays
   in local JSON exports. Tests cover classification, coalescing, snapshot caps,
   sanitising, store persistence, undo, screen wiring and the card states. The
-  Pro screen now marks box history and undo as live, along with the power-up
-  optimiser and cup team builder, and keeps the other six rows marked phase 2.
-  The history card is hidden while the edit form is open, so **Save changes**
+  history card is hidden while the edit form is open, so **Save changes**
   cannot overwrite an Undo, and a second Undo tap is ignored while one is saving.
-- Raised the web JS budget from 446 to 449 KiB gzip for the history store and
-  cards. The build measures 447.9 KiB; the largest chunk is 195.3 KiB against
-  the 384 KiB cap.
+- The Pro screen now marks five rows live: box history, power-up optimiser, cup
+  team builder, custom alert rules and party share pages. The other four rows
+  stay phase 2.
+- Added a static EN/JA copy test for every `tr(...)` call, the nine Pro rows and
+  the release notes. Extended the accessibility gate to the Pro screen, the
+  read-only party page, the free and Pro party share cards, Pro box history
+  (collapsed and expanded), and Pro alert rules (list and picker) at 320/420 px
+  in EN/JA. The Advanced lobby control now has a 44 px target.
 - Added a public `/blog` page that renders the Markdown posts in `blog/` at
   build time. It needs no account, links back to the source files, and opens
   from More → Blog. The phone build links to the web page.
 - The route reload matrix now includes `/blog` (37 routes), and the
-  accessibility gate audits it at 320/420 px in English and Japanese.
-- Raised the web JS budget from 440 to 446 KiB gzip for the page. The build
-  measures 445.0 KiB, with the page in the lazy `rest` chunk and the startup
-  entry unchanged. Added parser tests for the post files and edge cases.
+  accessibility gate audits it at 320/420 px in English and Japanese. Added
+  parser tests for the post files and edge cases.
 - Added a local support export (More → Data and storage). It has counts,
   version and settings flags, and no box contents, names, codes or chat text.
 - Added seeded fuzz tests for party share codes and move/import files.

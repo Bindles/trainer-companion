@@ -46,3 +46,9 @@ jobs:
       # Core screens reload from the service-worker cache, and a failed
       # catalogue download must show a message instead of a blank page.
       - run: npm run e2e:offline
+      # The production OCR chunk and the Scan screen must still read and save
+      # after the web shim trim (no legacy regenerator-runtime shim).
+      - run: npm run e2e:ocr
+      # Web ESM and native CJS Supabase shims must work with createClient for the
+      # auth and relay paths without a hosted project.
+      - run: npm run smoke:supabase-shims

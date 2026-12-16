@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { catalogueBrotli } from './plugins/cataloguePayload';
@@ -22,6 +23,14 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         'react-native': 'react-native-web',
+        // Auth, cloud backup and Realtime are the only Supabase clients used.
+        // The umbrella client still imports the unused Storage and Functions
+        // SDKs, so the web build swaps them for tiny constructor stand ins.
+        '@supabase/storage-js': fileURLToPath(new URL('./shims/supabase-storage-shim.mjs', import.meta.url)),
+        '@supabase/functions-js': fileURLToPath(new URL('./shims/supabase-functions-shim.mjs', import.meta.url)),
+        // tesseract.js requires this legacy runtime for old engines; the web
+        // build targets browsers with native async functions and generators.
+        'regenerator-runtime/runtime': fileURLToPath(new URL('./shims/regenerator-runtime-shim.mjs', import.meta.url)),
       },
       extensions: ['.web.tsx', '.web.ts', '.web.jsx', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.json'],
     },

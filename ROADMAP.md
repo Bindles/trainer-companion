@@ -39,10 +39,12 @@ happens if I tap, and what is it based on?*
 
 ## Finish line
 
-Status: 15 December 2026. The v1.0 product is built: 32 routes, the free core loop, optional accounts,
-chat, meetups, raids and a public blog. What remains is release truth, owner
-decisions and v2.0 rows that need a service, a device or a store. This section
-is the short path; [`FINISH.md`](FINISH.md) owns the 13 release cards and
+Status: 16 December 2026. The v1.0 product is built: 37 routes, the free core loop, optional accounts,
+chat, meetups, raids and a public blog. The v1.0.2 release candidate is ready
+for tag and deploy; it adds the Pro box history, alert rules and party share
+pages. What remains is release truth, owner decisions and v2.0 rows that need a
+service, a device or a store. This section is the short path;
+[`FINISH.md`](FINISH.md) owns the 13 release cards and
 [`PLAN-100.md`](PLAN-100.md) owns the task list.
 
 ### Definition of done
@@ -127,9 +129,10 @@ visible. Static party share pages copy or share a link to the existing
 read-only `/party/<code>` web page; the link carries the party code and is not
 signed or expiring. Free trainers see the Pro offers on Box, Today and Raid Hub.
 
-What is left in the repo after stage 1 is small: the EN/JA copy pass (D4) per
-release, the version and changelog bump (G7), and the later internal checks in
-`PLAN-100.md`. None of them moves a blocked card.
+What is left in the repo after stage 1 is small: tag and deploy the v1.0.2
+release candidate (G7) when the owner approves, repeat the EN/JA copy review per
+release, and finish the later internal checks in `PLAN-100.md`. None of them
+moves a blocked card.
 
 ## Where v1.0 stands
 
@@ -140,8 +143,8 @@ release, the version and changelog bump (G7), and the later internal checks in
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 665 tests / 90 files, coverage 75.2 / 63.7 / 69.2 / 78.4 (floor 74 / 62 / 67 / 77), typecheck, web 450.5 KiB gzip (452 cap), native 4.29/3.10 MB cap |
-| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
+| Quality | 669 tests / 91 files, coverage 75.71 / 67.05 / 69.18 / 78.26 (floor 74 / 62 / 67 / 77), typecheck, web 431.3 KiB gzip (436 cap), native 4.16/3.06 MB cap |
+| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.1 live on web, v1.0.2 release candidate prepared, tags pushed for v1.0.0 and v1.0.1 |
 
 ### Shipped in the 1.0 social build (8 December 2026)
 
@@ -205,6 +208,25 @@ release, the version and changelog bump (G7), and the later internal checks in
   visit painted in 48 ms (52 ms before) with no app JS from the network. Cold
   first paint stayed at 364 ms because the static shell already paints before
   React.
+
+### Prepared v1.0.2 (16 December 2026, not yet tagged or deployed)
+
+- **Pro features** — box history and undo, custom alert rules on Today, and
+  static party share pages in Raid Hub. The Pro screen marks five of its nine
+  rows live and keeps four phase 2.
+- **Bundles and budgets** — web JS fell from 450.5 to 431.3 KiB gzip; native
+  exports measure Android 4,142,665 B HBC / 3,041,388 B JS and iOS 4,130,159 /
+  3,033,193 B. Budgets fell from 452 to 436 KiB gzip for web and from 4.29/3.10
+  to 4.16/3.06 MB for native.
+- **Gates** — typecheck 0; 669 tests / 91 files; coverage 75.71 / 67.05 / 69.18
+  / 78.26 against 74 / 62 / 67 / 77; startup 9/9 at 492 ms cold paint / 3,255 ms
+  app-ready and 56 / 600 ms repeat; web budgets 9/9; native 4/4; offline 8/8;
+  routes 37/37; fresh-install E2E 13/13; two-tab 10/10; free-tier 13/13;
+  accessibility pass at 320/420 px in EN/JA covering the Pro screen, read-only
+  party page, free/Pro party share, Pro box history and Pro alert-rule states;
+  static EN/JA copy test.
+- **Release state** — version 1.0.2 and release notes are in the tree. Tag,
+  push and deploy wait for owner approval.
 
 ### Released v1.0.1 (14 December 2026, web)
 

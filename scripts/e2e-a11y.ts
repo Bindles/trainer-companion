@@ -4,8 +4,9 @@
  * The app is a React Native Web tree; a browser is the only place the real
  * accessibility tree, target sizes and tab semantics exist. This check serves
  * `apps/mobile/dist` like a static host, seeds a returning trainer, and audits
- * the six tab roots, the public blog, and the first-run and Quick Find dialogs
- * at 320 and 420 px, in English and Japanese.
+ * the six tab roots, the public blog, the Pro screen, the read-only party page,
+ * the first-run and Quick Find dialogs, and the Pro box history, alert-rule and
+ * party-share states at 320 and 420 px, in English and Japanese.
  *
  * Hard failures (exit 1):
  *   - `<html lang>` matches the selected language;
@@ -42,6 +43,7 @@ const ROUTES: RouteCase[] = [
   { path: '/battle', label: 'Battle' },
   { path: '/chat', label: 'Chat' },
   { path: '/more', label: 'More' },
+  { path: '/pro', label: 'Pro' },
   { path: '/blog', label: 'Blog', ready: 'article h1' },
 ];
 
@@ -74,12 +76,129 @@ type Warning = {
 const violations: Violation[] = [];
 const warnings: Warning[] = [];
 
-function seed(language: 'en' | 'ja', onboardingDone: boolean) {
+const COPY = {
+  en: {
+    showHistory: /^show history \(4\)$/i,
+    hideHistory: /^hide history$/i,
+    addRule: /^add rule$/i,
+    hidePicker: /^hide rule picker$/i,
+    watchWeather: /^watch a weather boost$/i,
+    shareParty: /^share$/i,
+    sharePageLink: /^share page link$/i,
+    partyPageLink: /^party page link$/i,
+    partyCode: /^party code$/i,
+    freeShareNote: /^static party page links are pro\./i,
+    whatProAdds: /^what pro adds$/i,
+    sharedParty: /^shared party$/i,
+  },
+  ja: {
+    showHistory: /^履歴を見る（4件）$/,
+    hideHistory: /^履歴を閉じる$/,
+    addRule: /^ルールを追加$/,
+    hidePicker: /^ルール選択を閉じる$/,
+    watchWeather: /^天候ブーストを監視$/,
+    shareParty: /^共有$/,
+    sharePageLink: /^ページリンクを共有$/,
+    partyPageLink: /^パーティページリンク$/,
+    partyCode: /^パーティコード$/,
+    freeShareNote: /^静的パーティページのリンクはPro機能です。/,
+    whatProAdds: /^Proで追加されるもの$/,
+    sharedParty: /^共有パーティ$/,
+  },
+} as const;
+
+function ownedPokemon(overrides: Record<string, unknown> = {}) {
+  const now = Date.now();
   return {
-    box: [],
+    id: 'g1',
+    formId: 'garchomp',
+    nickname: null,
+    cp: 1500,
+    levelX2: 80,
+    ivAtk: 15,
+    ivDef: 14,
+    ivSta: 13,
+    fastMove: 'DRAGON_TAIL',
+    chargedMove: 'OUTRAGE',
+    caughtAt: now - 40 * 86_400_000,
+    flags: {
+      lucky: false,
+      shadow: false,
+      purified: false,
+      bestBuddy: false,
+      favourite: false,
+      shiny: false,
+      legendary: false,
+      mythical: false,
+    },
+    tags: [],
+    notes: null,
+    scanId: null,
+    thumbnailUri: null,
+    createdAt: now - 30 * 86_400_000,
+    updatedAt: now - 600_000,
+    deletedAt: null,
+    ...overrides,
+  };
+}
+
+/** A Pro trainer with a populated Box, history entries and weather alert rules. */
+function proSeedState() {
+  const now = Date.now();
+  const garchompBefore = ownedPokemon();
+  const garchompPowered = ownedPokemon({ cp: 1650, levelX2: 84, updatedAt: now - 720_000 });
+  const garchompEditBefore = ownedPokemon({ cp: 1650, levelX2: 84, ivAtk: 14, updatedAt: now - 660_000 });
+  const garchompEdited = ownedPokemon({ cp: 1650, levelX2: 84, ivAtk: 15, updatedAt: now - 600_000 });
+  const dragoniteBefore = ownedPokemon({
+    id: 'd1',
+    formId: 'dragonite',
+    cp: 3200,
+    ivAtk: 15,
+    ivDef: 15,
+    ivSta: 15,
+    fastMove: 'DRAGON_TAIL',
+    chargedMove: 'OUTRAGE',
+    createdAt: now - 25 * 86_400_000,
+    updatedAt: now - 480_000,
+  });
+  const dragoniteAfter = { ...dragoniteBefore, nickname: 'Nite', updatedAt: now - 420_000 };
+  const snorlax = ownedPokemon({
+    id: 's1',
+    formId: 'snorlax',
+    cp: 2100,
+    ivAtk: 12,
+    ivDef: 15,
+    ivSta: 14,
+    fastMove: 'LICK',
+    chargedMove: 'BODY_SLAM',
+    createdAt: now - 20 * 86_400_000,
+    updatedAt: now - 300_000,
+  });
+  return {
+    box: [garchompEdited, dragoniteAfter],
+    entitlement: { plan: 'founder', expiresAt: null, source: 'promo' },
+    boxHistory: [
+      { id: 'a11y-transfer', at: now - 300_000, kind: 'transfer', items: [{ pokemonId: 's1', before: snorlax, after: null }] },
+      { id: 'a11y-rename', at: now - 420_000, kind: 'rename', items: [{ pokemonId: 'd1', before: dragoniteBefore, after: dragoniteAfter }] },
+      { id: 'a11y-edit', at: now - 600_000, kind: 'edit', items: [{ pokemonId: 'g1', before: garchompEditBefore, after: garchompEdited }] },
+      { id: 'a11y-power', at: now - 720_000, kind: 'power_up', items: [{ pokemonId: 'g1', before: garchompBefore, after: garchompPowered }] },
+    ],
+    alertRules: [
+      { id: 'a11y-water', kind: 'weather', type: 'water', createdAt: now - 1_000 },
+      { id: 'a11y-fire', kind: 'weather', type: 'fire', createdAt: now - 2_000 },
+      { id: 'a11y-boss', kind: 'boss', formId: 'mewtwo', createdAt: now - 3_000 },
+    ],
+  };
+}
+
+function seed(language: 'en' | 'ja', onboardingDone: boolean, pro = false) {
+  const proState = pro ? proSeedState() : null;
+  return {
+    box: proState?.box ?? [],
     parties: [],
     scans: [],
     seeded: true,
+    ...(proState ? { entitlement: proState.entitlement } : {}),
     settings: {
       language,
       onboardingDone,
@@ -88,6 +207,14 @@ function seed(language: 'en' | 'ja', onboardingDone: boolean) {
         localId: 'a11y-local',
         displayName: 'A11y Check',
       },
+      ...(proState
+        ? {
+            weather: 'rainy',
+            gettingStartedDismissed: true,
+            boxHistory: proState.boxHistory,
+            alertRules: proState.alertRules,
+          }
+        : {}),
     },
     chat: { rooms: [], messages: [] },
   };
@@ -274,10 +401,12 @@ async function openAs(
   viewport: { width: number; height: number },
   language: 'en' | 'ja',
   onboardingDone: boolean,
+  pro = false,
 ): Promise<{ page: Page; close: () => Promise<void> }> {
   const context = await browser.newContext({
     viewport,
     locale: language === 'ja' ? 'ja-JP' : 'en-US',
+    permissions: ['clipboard-read', 'clipboard-write'],
   });
   // tsx adds this esbuild helper to serialized callbacks; the page needs it.
   await context.addInitScript('globalThis.__name = globalThis.__name || ((fn) => fn);');
@@ -289,11 +418,93 @@ async function openAs(
         // A failed seed shows up as an onboarding dialog on a later page.
       }
     },
-    { key: APP_STATE_KEY, state: seed(language, onboardingDone) },
+    { key: APP_STATE_KEY, state: seed(language, onboardingDone, pro) },
   );
   const page = await context.newPage();
   await serveBlogImages(page);
   return { page, close: () => context.close() };
+}
+
+function collectConsoleProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
+  });
+  return problems;
+}
+
+/** Audit the free party-share card note on the built app. */
+async function auditFreePartyShare(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  await page.goto(origin + '/boss/mewtwo__normal__t5', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const share = page.getByRole('button', { name: copy.shareParty });
+  await share.waitFor({ timeout: 15_000 });
+  await share.click();
+  await page.getByText(copy.partyCode).waitFor({ timeout: 15_000 });
+  await page.getByText(copy.freeShareNote).waitFor({ timeout: 10_000 });
+  await auditPage(page, `${language} / ${viewportName} / Party share code`);
+}
+
+/** Audit the new Pro cards on the built app. */
+async function auditPartyStates(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  const label = (state: string) => `${language} / ${viewportName} / ${state}`;
+
+  await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const showHistory = page.getByRole('button', { name: copy.showHistory });
+  await showHistory.waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Box history'));
+  await showHistory.click();
+  const hideHistory = page.getByRole('button', { name: copy.hideHistory });
+  await hideHistory.waitFor({ timeout: 10_000 });
+  await page.getByText('IV 14/14/13 → 15/14/13', { exact: true }).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Box history expanded'));
+  await hideHistory.click();
+  await showHistory.waitFor({ timeout: 10_000 });
+
+  await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const addRule = page.getByRole('button', { name: copy.addRule });
+  await addRule.waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Alert rules'));
+  await addRule.click();
+  await page.getByText(copy.watchWeather).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Alert rules picker'));
+  await page.getByRole('button', { name: copy.hidePicker }).click();
+  await addRule.waitFor({ timeout: 10_000 });
+
+  await page.goto(origin + '/boss/mewtwo__normal__t5', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const sharePageLink = page.getByRole('button', { name: copy.sharePageLink });
+  await sharePageLink.waitFor({ timeout: 15_000 });
+  await sharePageLink.click();
+  await page.getByText(copy.partyPageLink).waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Party share page link'));
+
+  const partyPageUrl = (await page.getByText(/\/party\/PT1\./).first().textContent())?.trim();
+  if (!partyPageUrl) throw new Error('party page link text is missing');
+  await page.goto(partyPageUrl, { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await page.getByText(copy.sharedParty).waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Party page'));
+
+  await page.goto(origin + '/pro', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await page.getByText(copy.whatProAdds).waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Pro screen'));
 }
 
 async function main(): Promise<void> {
@@ -305,11 +516,7 @@ async function main(): Promise<void> {
     for (const viewport of VIEWPORTS) {
       for (const language of LANGUAGES) {
         const { page, close } = await openAs(browser, viewport, language, true);
-        const consoleProblems: string[] = [];
-        page.on('pageerror', (error) => consoleProblems.push(`page error: ${error.message}`));
-        page.on('console', (message) => {
-          if (message.type() === 'error') consoleProblems.push(`console error: ${message.text()}`);
-        });
+        const consoleProblems = collectConsoleProblems(page);
 
         for (const route of ROUTES) {
           await page.goto(origin + route.path, { waitUntil: 'domcontentloaded' });
@@ -317,12 +524,17 @@ async function main(): Promise<void> {
           if (route.ready) {
             await page.locator(route.ready).first().waitFor({ timeout: 30_000 });
           }
+          if (route.path === '/pro') {
+            await page.getByText(COPY[language].whatProAdds).waitFor({ timeout: 15_000 });
+          }
           const stray = await page.locator('[role="dialog"]').count();
           if (stray > 0) {
             consoleProblems.push(`dialog stayed open on ${route.path} with onboardingDone`);
           }
           await auditPage(page, `${language} / ${viewport.name} / ${route.label}`);
         }
+
+        await auditFreePartyShare(page, origin, viewport.name, language);
 
         // Quick Find, opened by the real shortcut.
         await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -339,6 +551,27 @@ async function main(): Promise<void> {
             element: 'console',
             detail: consoleProblems.join('; ').slice(0, 600),
             page: `${language} / ${viewport.name}`,
+          });
+        }
+      }
+    }
+
+    // Pro states are a separate seeded install per viewport and language.
+    for (const viewport of VIEWPORTS) {
+      for (const language of LANGUAGES) {
+        const { page, close } = await openAs(browser, viewport, language, true, true);
+        const consoleProblems = collectConsoleProblems(page);
+        try {
+          await auditPartyStates(page, origin, viewport.name, language);
+        } finally {
+          await close();
+        }
+        if (consoleProblems.length) {
+          violations.push({
+            kind: 'page',
+            element: 'console',
+            detail: consoleProblems.join('; ').slice(0, 600),
+            page: `${language} / ${viewport.name} / Pro features`,
           });
         }
       }
@@ -375,7 +608,9 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  console.log(`\nPASS accessibility gate: 6 tab roots + Blog + Quick Find + First run, EN/JA, 320/420 px.`);
+  console.log(
+    `\nPASS accessibility gate: 6 tab roots + Blog + Pro + party page + Quick Find + First run + free/Pro party share + Pro box history (collapsed/expanded) + Pro alert rules (list/picker), EN/JA, 320/420 px.`,
+  );
   if (warnings.length) console.log(`     ${warnings.length} 44 px warning(s); no WCAG AA failure.`);
 }
 

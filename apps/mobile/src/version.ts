@@ -1,5 +1,5 @@
 /** The user-facing release identity shown in Settings → About. */
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 export const BUILD_LABEL = 'December 2026';
 
 export interface BuildNote {
@@ -12,6 +12,14 @@ export interface BuildNote {
  * phase-2 rows belong in Pro or the roadmap, not here.
  */
 export const BUILD_NOTES: BuildNote[] = [
+  {
+    en: 'Pro trainers can keep a local box history and undo the newest change.',
+    ja: 'Proではボックス履歴を端末に保存し、最新の変更を元に戻せます。',
+  },
+  {
+    en: 'Pro trainers can set local alert rules on Today and share a read-only party page link from Raids.',
+    ja: 'Proでは今日の画面で監視ルールを設定し、レイドから読み取り専用のパーティページリンクを共有できます。',
+  },
   {
     en: 'Saving is about five times faster on web and uses about half the memory.',
     ja: 'Webでは保存が約5倍速くなり、メモリ使用量が約半分になりました。',

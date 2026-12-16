@@ -185,7 +185,7 @@ describe('report text', () => {
     );
     const text = reportText(report);
     expect(text).toContain('Trainer Companion report');
-    expect(text).toContain('App version: 1.0.1');
+    expect(text).toContain('App version: 1.0.2');
     expect(text).toContain('Room: Team Up board');
     expect(text).toContain('Room code: ABC123');
     expect(text).toContain('Author: Rosa @rosa.trainer');

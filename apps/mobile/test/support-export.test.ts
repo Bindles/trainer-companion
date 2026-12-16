@@ -11,7 +11,7 @@ const fixedNow = Date.parse('2026-12-14T22:30:00Z');
 
 function input(): SupportExportInput {
   return {
-    app: { version: '1.0.1', buildLabel: 'December 2026', platform: 'web', language: 'en' },
+    app: { version: '1.0.2', buildLabel: 'December 2026', platform: 'web', language: 'en' },
     catalogue: {
       version: 'bundle.v1',
       builtAt: Date.parse('2026-12-13T10:00:00Z'),
@@ -43,7 +43,7 @@ describe('support export', () => {
       format: SUPPORT_EXPORT_FORMAT,
       exportedAt: fixedNow,
       privacy: expect.stringContaining('No trainer name, trainer code'),
-      app: { version: '1.0.1', buildLabel: 'December 2026', platform: 'web', language: 'en' },
+      app: { version: '1.0.2', buildLabel: 'December 2026', platform: 'web', language: 'en' },
       catalogue: {
         version: 'bundle.v1',
         builtAt: Date.parse('2026-12-13T10:00:00Z'),

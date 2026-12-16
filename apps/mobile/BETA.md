@@ -10,9 +10,10 @@ ticked.
 - Apple Developer and Google Play Console access for
   `com.trainercompanion.app`.
 - `apps/mobile/eas.json` — development, preview and production profiles.
-- The release commit is tagged `v1.0.1`. Build from that tag.
-- `apps/mobile/app.json` — version `1.0.1`, iOS build number and Android version
-  code. Raise both for every store upload.
+- The latest shipped tag is `v1.0.1`. The `v1.0.2` release candidate is prepared
+  on `main`; tag it before the next store build and build from that tag.
+- `apps/mobile/app.json` — version `1.0.2` in the candidate, iOS build number and
+  Android version code still `1`. Raise both for every store upload.
 - The App Group `group.com.trainercompanion.app` enabled for the iOS target and
   the Broadcast Upload Extension.
 

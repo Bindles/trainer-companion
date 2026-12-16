@@ -1,10 +1,10 @@
 # Threat model
 
-Status: 14 December 2026. Scope: the current tree (v1.0.1: the PLAN-100 wave 1
-work, the share card and the notification settings button), the static web
-deployment and Worker, the Supabase backup
-migration and the optional Realtime relay. This is a working model, not a
-certification or a legal opinion.
+Status: 16 December 2026. Scope: the current tree (the v1.0.2 release candidate:
+the v1.0.1 web work, the Pro box history/alert rules/party share pages, and the
+Supabase Storage/Functions shims), the static web deployment and Worker, the
+Supabase backup migration and the optional Realtime relay. This is a working
+model, not a certification or a legal opinion.
 
 ## Assets
 
@@ -68,7 +68,7 @@ certification or a legal opinion.
 ## Review
 
 - Reviewed: 13 December 2026, against `v1.0.0` plus the committed C11-2 fix.
-- Re-review before v1.0.1 is published, before the first public store listing, and
+- Re-review before v1.0.2 is published, before the first public store listing, and
   after any change to auth, relay, backup payload or a new data egress.
 - The hosted RLS and relay checks in `FINISH.md` C8/C9 are still blocked. Until
   they pass, this model treats the hosted boundary as unverified.

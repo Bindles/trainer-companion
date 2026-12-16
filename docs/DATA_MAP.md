@@ -1,11 +1,14 @@
-# Data map — Trainer Companion v1.0.1
+# Data map — Trainer Companion v1.0.2 (release candidate)
 
 Status: **verified against the code on 13 December 2026** (commit `87f339a`
 plus the wave-1 Quick Find recents and recovery-copy wipe). Re-checked for
 `v1.0.1` on 14 December 2026: the version bump and the notification settings
 button do not change the data flows below. Re-checked on 15 December 2026 for
 Pro box history (local-only, last 100 changes), Pro alert rules and static party
-share pages. This map covers the shipping
+share pages. Re-checked on 16 December 2026 for the v1.0.2 release candidate:
+the version bump, EN/JA copy test, Supabase Storage/Functions shims and the
+web-only drops (URL polyfill, regenerator-runtime shim) do not change the data
+flows below. This map covers the shipping
 app, the web build and the optional Supabase project. It is a factual
 engineering map, not a legal document. `PRIVACY.md` turns it into user-facing language;
 `docs/STORE_READINESS.md` maps it to store labels.

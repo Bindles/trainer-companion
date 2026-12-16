@@ -17,7 +17,8 @@ catalogue in `catalog.db`.
 
 The latest release tag is `v1.0.1` on the public repository
 [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). It is
-the live web build. `BETA.md` lists what a signed native build still needs.
+the live web build. A `v1.0.2` release candidate is prepared on `main` and is not
+tagged or deployed yet. `BETA.md` lists what a signed native build still needs.
 
 ## Quick Find and first run
 
@@ -91,9 +92,12 @@ values the account screen opens the local dashboard directly, and a session
 probe that takes longer than three seconds stops showing a spinner instead of
 blocking the screen.
 
-The Supabase client and URL polyfill are in the lazy `src/auth/loader.ts` chunk.
-Startup only probes the stored session key in `src/auth/session.ts`; the client
-loads on a stored session or an account action. The optional relay has its own
+The Supabase client is in the lazy `src/auth/loader.ts` chunk. The web loader
+omits the React Native URL polyfill; native resolves `src/auth/loader.native.ts`,
+which installs the polyfill before it loads the shared
+`src/auth/supabase-client.ts`. Startup only probes the stored session key in
+`src/auth/session.ts`; the client loads on a stored session or an account
+action. The optional relay has its own
 lazy client (`src/chat/relay-client.ts`) loaded from the device-stored endpoint;
 signed-out Chat stays local until a relay is configured. `expo-linking`
 now builds the native OAuth redirect (`expo-auth-session` was removed), and the
@@ -149,10 +153,16 @@ Vite resolves `.web.tsx` / `.web.ts` before `.ts`, and aliases `react-native` to
 
 ## Metro
 
-`metro.config.js` only adds one thing: the workspace packages use NodeNext-style
-specifiers (`export * from './types.js'` next to `types.ts`), which TypeScript and
-Vite rewrite and Metro does not, so a relative `.js` specifier is retried without
-its extension. Without it Metro fails on the first `@pt/engine` import.
+`metro.config.js` resolves the unused Supabase Storage and Functions SDKs to
+the two small CommonJS shims in `shims/` so the native bundle does not ship
+them. `npm run smoke:supabase-shims` from the repository root resolves both
+shim sets through the real Vite and Metro configs, loads them with
+`createClient` and checks the auth and relay client setup without network. It
+also retries relative `.js` specifiers
+without their extension: the workspace packages use NodeNext-style specifiers
+(`export * from './types.js'`
+next to `types.ts`), which TypeScript and Vite rewrite and Metro does not.
+Without that retry Metro fails on the first `@pt/engine` import.
 
 Bundle the native app without a simulator to check the JS graph:
 
@@ -163,15 +173,16 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 ```
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
-and `--no-bytecode` minified JS) and enforces the 4.24 MB / 3.06 MB native
-budgets: the current exports are Android 4,228,994 B HBC / 3,052,354 B JS and
-iOS 4,215,867 B / 3,044,163 B. The Android HBC has 10.7 KB left. The gate was
-raised from 3.82/2.76 for the two social screens, then to
-4.09/2.97, later to 4.22/3.06 for the community relay, and to 4.24/3.06 for
-the PLAN-100 wave 1 features (Quick Find recents, no-result paths and the
-accessible UI fixes); the gate history is recorded in the root README and
-ROADMAP. It is part of the main CI verify job and needs no
-Android SDK or Xcode.
+and `--no-bytecode` minified JS) and enforces the 4.16 MB / 3.06 MB native
+budgets: the v1.0.2 candidate exports are Android 4,142,665 B HBC / 3,041,388 B
+JS and iOS 4,130,159 B / 3,033,193 B. The Android HBC has 17.3 KB left and the
+JS files have at least 18.6 KB. The gate was raised from 3.82/2.76 for the two
+social screens, then to 4.09/2.97, later to 4.22/3.06 for the community relay,
+to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find recents, no-result
+paths and the accessible UI fixes), and to 4.29/3.10 for box history, alert
+rules and party share pages, then lowered to 4.16/3.06 after the Supabase
+shims. The history is in the root README and ROADMAP. It is part of the main CI
+verify job and needs no Android SDK or Xcode.
 
 A Metro release bundle is a single file, so `import()` in it defers evaluation but
 splits nothing; the screen split lives in `registry.web.tsx` and native imports

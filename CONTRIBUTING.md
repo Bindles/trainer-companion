@@ -45,6 +45,8 @@ npm run e2e                  # fresh-install browser checks
 npm run e2e:tabs             # two-tab repository checks
 npm run e2e:a11y             # WCAG 2.2 AA gate + 44 px warnings
 npm run e2e:routes           # every route loads and survives reload
+npm run e2e:ocr              # production OCR chunk + Scan screen import
+npm run smoke:supabase-shims # web ESM + native CJS Supabase shims with createClient
 npm run check:secrets        # no server key in the client bundle
 npm run perf:native          # only when native code or imports change; slow
 ```

@@ -1,7 +1,7 @@
 # Architecture
 
-Status: 14 December 2026, against the tree at `5637e8c` (v1.0.1 plus the public
-blog). Scope: the shipping app, the web build, the catalogue pipeline and the
+Status: 16 December 2026, against the v1.0.2 release candidate on `main`. Scope:
+the shipping app, the web build, the catalogue pipeline and the
 optional network paths. This is an engineering map, not a product description.
 Start with [`README.md`](../README.md) for the product, [`DATA_MAP.md`](DATA_MAP.md)
 for every store and egress, and [`THREAT_MODEL.md`](THREAT_MODEL.md) for the
@@ -146,7 +146,8 @@ OCR tokens for calibration, locally.
   the host auth routes. It is a web-host feature, not a game backend.
 - **Supabase Auth and backup** — optional sign-in and manual backup. The client
   holds only a publishable key; RLS is the boundary. Restore replaces portable
-  fields only.
+  fields only. The unused Storage and Functions SDKs are replaced by small
+  shims on both platforms.
 - **Supabase Realtime relay** — chat, meetups and the Team Up board. The app
   keeps no server archive, and the channel is public, not end-to-end encrypted.
 - **OCR profile refresh** — a plain HTTPS GET with no collection data.
@@ -162,6 +163,7 @@ Metro and Vite resolve different files for the same import:
 | Import | Native (Metro) | Web (Vite) |
 |---|---|---|
 | `db` | `db/index.native.ts` → SQLite | `db/index.web.ts` → IndexedDB-backed repository |
+| Auth loader | `auth/loader.native.ts` → URL polyfill + Supabase client | `auth/loader.ts` → Supabase client, no URL polyfill |
 | OCR | `native/ocr.native.ts` → native module | `native/ocr.web.ts` → local Tesseract |
 | Screens | `screens/registry.tsx` → eager imports | `screens/registry.web.tsx` → two lazy chunks |
 | Catalogue | `data/catalogue.ts` → inline JSON | `data/catalogue.web.ts` → fetched asset |

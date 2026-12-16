@@ -73,13 +73,18 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.0.1` is the shipped release. The live web
+`main` tracks this workspace and `v1.0.1` is the latest shipped tag. The live web
 build is the **v1.0.1 deploy of 14 December 2026**: `index-CWL_cPe7.js`, the
 wave 1 work, the link preview and the notification settings button. It reports
 **1.0.1 · December 2026** in Settings → About, so the site and the tag agree.
 `v1.0.0` stays at `9fe14a9` and describes the first candidate. The wave 1 work
 is a 36-route reload matrix, browser recovery, Quick Find, a11y checks, CI
 workflows and the performance record.
+
+A new **v1.0.2 release candidate** is prepared on `main` (16 December 2026) and
+has not been tagged or deployed yet. It adds Pro box history, alert rules and
+party share pages, the public `/blog` page, smaller bundles and wider
+accessibility checks.
 
 [`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
 something this workspace does not have: a hosted Supabase project, two real
@@ -142,7 +147,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 665 tests
+npm test                 # builds the bundle, then 669 tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -356,14 +361,16 @@ exports work signed out; an account adds identity, one-tap Google/Apple/GitHub
 sign-in, manual cloud backup and a personal dashboard computed from the local
 collection.
 
-The Supabase client and the URL polyfill live in the lazy `auth/loader.ts`
-chunk, never in the startup entry. Startup only reads the stored session key
-(`auth/session.ts`); the client loads only for a stored session or an account
-action. Signed-out Chat stays on its local relay unless a project relay is set
-up. The service worker does not precache the loader chunk,
-so a user who never signs in does not download the Supabase client; if they do
-use it once, it is cached on demand for later offline restores. Without
-Supabase values no loader is requested at all.
+The Supabase client lives in the lazy `auth/loader.ts` chunk, never in the
+startup entry. The web build loads `auth/loader.ts`, which omits the React
+Native URL polyfill; native resolves `auth/loader.native.ts`, which installs
+the polyfill before it loads the same shared `auth/supabase-client.ts`.
+Startup only reads the stored session key (`auth/session.ts`); the client loads
+only for a stored session or an account action. Signed-out Chat stays on its
+local relay unless a project relay is set up. The service worker does not
+precache the loader chunk, so a user who never signs in does not download the
+Supabase client; if they do use it once, it is cached on demand for later
+offline restores. Without Supabase values no loader is requested at all.
 
 **Provider setup (Supabase):**
 
@@ -605,8 +612,8 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 452 KiB total app JS (450.5
-KiB now, largest chunk 197.5 KiB; the lazy OCR runtime under `dist/ocr` and the
+`npm run perf:budget` gates these numbers in CI: 436 KiB total app JS (431.3
+KiB now, largest chunk 180.1 KiB; the lazy OCR runtime under `dist/ocr` and the
 optional auth chunk are separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
 before the first screen, a 500 ms p95 budget for a 30-screenshot scan batch and
@@ -621,8 +628,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup loads no screen chunk for another tab — 192.6 KiB of
-the 438.2 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 180.3 KiB of
+the 431.3 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (event detail, raids, chat, settings, account, data, scans,
@@ -658,9 +665,10 @@ request and headers, and the app entry was the same hashed file. The first pass 
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
 reported. The live site now serves the `v1.0.1` deploy
 (`index-CWL_cPe7.js`), so the deployed numbers above belong to
-the earlier v1.0.0 build. The current tree measured 408 ms cold paint /
-2,926 ms app-ready and 64 / 389 ms on a repeat, locally on the same profile on
-14 December. Three live runs of the v1.0.1 build in the same profile measured
+the earlier v1.0.0 build. The v1.0.2 release candidate measured 492 ms cold
+paint / 3,255 ms app-ready and 56 / 600 ms on a repeat, locally on the same
+profile on 16 December, with 180.3 KiB startup JS and 245.6 KiB total.
+Three live runs of the v1.0.1 build in the same profile measured
 cold app-ready medians of **2,739–3,654 ms** and repeat **323–539 ms**, with no
 app JS. Details and the live catalogue finding are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
@@ -718,12 +726,11 @@ The web build also emits `apps/mobile/dist/sw.js` (from `plugins/serviceWorker.t
 it precaches `index.html`, the catalogue JSON and the 14 app scripts (16 files) —
 everything except the OCR runtime, the optional auth chunk and the `.br` host
 variant — and answers navigations and those assets from cache. The auth chunk is
-cached on first use instead, so a stored session can still restore offline. On
-the same throttled profile the current wave 1 tree reaches app-ready in 2.34 s
-and transfers 192.6 KiB of app JS plus the 60.8 KiB brotli catalogue on the
-wire (60.6 KiB file); a repeat
-visit paints in 40 ms and reaches app-ready in 286 ms with 0 KiB from the
-network. The worker registers only in the production web build, after `load`,
+cached on first use instead, so a stored session can still restore offline. On the
+same throttled profile the v1.0.2 release candidate reaches app-ready in
+3.255 s and transfers 180.3 KiB of app JS plus the 60.8 KiB brotli catalogue on
+the wire (60.6 KiB file); a repeat visit paints in 56 ms and reaches app-ready
+in 600 ms with 0 KiB from the network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
 
@@ -743,28 +750,31 @@ not inspected.
 The split is web-only. `npx expo export --platform android` bundles the whole app
 into one Hermes `.hbc` (about 3.6 MiB / 3.81 MB; 896 modules): Metro cannot split a release bundle, so
 `import()` there defers evaluation rather than download. Native still resolves
-`screens/registry.tsx` (eager), while the optional auth client in
-`auth/loader.ts` is a deferred require and is not evaluated unless a stored
-session or the account screen needs it. Supabase and the URL polyfill are
-still inside that `.hbc`, so native gets only the 21 modules / ~52 KiB saved by
-replacing `expo-auth-session` with `expo-linking`, not the web's 62.5 KiB lazy
-chunk. Web resolves
-`screens/registry.web.tsx` (lazy), which keeps Expo's dev-server async bundles —
-the path with a history of Android breakage — out of the shipped app.
+`screens/registry.tsx` (eager), while the optional auth client resolves
+`auth/loader.native.ts`, which installs the URL polyfill and loads the shared
+client only when a stored session or the account screen needs it. Native still
+carries Supabase Auth, PostgREST, Realtime and the URL polyfill in its `.hbc`.
+Both builds replace the unused Supabase Storage and Functions SDKs with small
+shims, and web skips the URL polyfill and the legacy regenerator-runtime shim
+for tesseract.js. Replacing `expo-auth-session` with `expo-linking` saved 21
+modules / ~52 KiB; the Supabase shims cut native HBC by 137.6 KB on Android.
+Web resolves `screens/registry.web.tsx` (lazy), which keeps Expo's dev-server
+async bundles — the path with a history of Android breakage — out of the
+shipped app.
 
 `npm run perf:native` gates the native bundle in CI. For both Android and iOS
 it exports the release twice — once as Hermes bytecode and once as minified JS
-with `--no-bytecode` — and fails if any artifact exceeds its 4.29 MB / 3.10 MB
-budget. The caps were raised deliberately and the current exports are close
-to them: Android HBC **4,280,300 B** and JS **3,086,412 B**, iOS HBC
-**4,262,183 B** and JS **3,078,217 B**. The Android HBC has **9.7 KB** left;
-the JS files have about 13.6 KB. Treat a new native dependency as a cap
-decision, not a routine change. The gate was raised from 3.82/2.76
-for the two social screens, then to 4.09/2.97, later to 4.22/3.06 for the
-community relay, to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find
+with `--no-bytecode` — and fails if any artifact exceeds its 4.16 MB / 3.06 MB
+budget. The v1.0.2 candidate exports measure Android HBC **4,142,665 B** and JS
+**3,041,388 B**, iOS HBC **4,130,159 B** and JS **3,033,193 B**. The Android HBC
+has **17.3 KB** left; the JS files have at least 18.6 KB. Treat a new native
+dependency as a cap decision, not a routine change. The gate was raised from
+3.82/2.76 for the two social screens, then to 4.09/2.97, later to 4.22/3.06 for
+the community relay, to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find
 recents, no-result paths and the accessible UI fixes), and to 4.29/3.10 for box
-history, alert rules and party share pages. The check runs in the
-main CI verify job, so a new dependency cannot silently become 13% of native JS.
+history, alert rules and party share pages. The v1.0.2 candidate lowered it to
+4.16/3.06 after shimming the unused Supabase SDKs. The check runs in the main CI
+verify job, so a new dependency cannot silently become 13% of native JS.
 
 
 `packages/data/out/meta.json` carries build time, per-source freshness and the
@@ -818,6 +828,20 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
+- **v1.0.2 release candidate (16 December 2026):** prepared, not yet tagged or
+  deployed. Typecheck exit 0; **669 tests / 91 files**; coverage **75.71%
+  statements / 67.05% branches / 69.18% functions / 78.26% lines** against the
+  74/62/67/77 floor; web budgets **9/9** at 431.3 / 436 KiB gzip (largest chunk
+  180.1 KiB); startup **9/9** (cold 492 ms first paint / 3,255 ms app-ready,
+  repeat 56 / 600 ms, 180.3 KiB startup JS and 245.6 KiB total); native **4/4**
+  at Android 4,142,665 B HBC / 3,041,388 B JS and iOS 4,130,159 B / 3,033,193 B
+  against 4.16/3.06 MB caps; free-tier audit **13/13**; admin build, web build,
+  offline/error **8/8**, route matrix **37/37**, fresh-install E2E **13/13**,
+  two-tab storage **10/10**, browser OCR **3/3**, Supabase shim smoke **2/2**,
+  client secret scan clean, and accessibility pass in EN/JA at 320/420 px
+  covering the Pro screen, read-only party page, free/Pro party share, Pro box
+  history and Pro alert-rule states. A static copy test checks every `tr` call
+  plus the Pro rows and release notes.
 - **Custom alert rules and party share pages (15 December 2026):** typecheck
   exit 0; **665 tests / 90 files**; coverage **75.2% statements / 63.72%
   branches / 69.18% functions / 78.37% lines** against the 74/62/67/77 floor;
@@ -918,10 +942,26 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   errors. An Android `expo export` contained only the Hermes bundle and
   metadata, with no OCR, Tesseract or language-pack files, and the no-env web
   build opens Account directly on the local dashboard.
-- Native bundle gate: `npm run perf:native` exported Android **4,228,994-byte**
-  HBC / **3,052,354-byte** JS and iOS **4,215,867-byte** HBC /
-  **3,044,163-byte** JS. The gate is 4.24/3.06 MB. A synthetic 13%
-  increase in either artifact failed as expected.
+- **Browser OCR after the shim drop (16 December 2026):** **3/3** in
+  `npm run e2e:ocr`. Chromium loaded the built lazy OCR chunk and the local
+  Tesseract worker, SIMD LSTM core and English pack; it read a synthetic
+  Garchomp appraisal at CP 3937 and returned both layout variants. The real
+  Scan screen then imported the same PNG and saved the Pokémon with IVs
+  15/14/13 and CP 3937 to the Box. No page or console error occurred, and no
+  `/ocr/*` request failed.
+- **Supabase shim runtime smoke (16 December 2026):** **2/2** in
+  `npm run smoke:supabase-shims`. The real `createClient` bundled with the shim
+  files selected by the real Vite and Metro configs: web ESM and native CJS. On
+  both sets the auth client read an empty stored session, subscribed to auth
+  state and built a PKCE Google OAuth URL; the account-less relay client built
+  the expected `wss://` Realtime URL and bound a broadcast channel. The bundle
+  check confirmed the real Storage and Functions SDKs were not included, and
+  no network call ran.
+- Native bundle gate: `npm run perf:native` exported Android **4,142,665-byte**
+  HBC / **3,041,388-byte** JS and iOS **4,130,159-byte** HBC /
+  **3,033,193-byte** JS on the v1.0.2 candidate. The gate is 4.16/3.06 MB,
+  lowered from 4.29/3.10 after the Supabase shims. A synthetic increase in
+  either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
   Japanese names, dex numbers, exact-over-prefix ordering, multi-word forms,
   species de-duplication, raid/event results, limits and no-match — and 7
@@ -982,6 +1022,11 @@ switch off after a reload.
 
 ## What was not verified
 
+- **The Supabase Storage/Functions shims and the split auth loader were not
+  exercised against a hosted Supabase project.** `npm run smoke:supabase-shims`
+  now loads both shim sets with `createClient` and checks auth and relay client
+  setup locally without network. Live sign-in, cloud backup and relay with the
+  new shims still need a hosted project.
 - **A human tap on the deployed event checklist was not observed.** The preview
   automation delivered no pointer or key events, so interaction was driven with
   DOM clicks; the handler, persistence, filters, collapse state and
@@ -1072,8 +1117,8 @@ exists.
   or physical-device link open was observed here.
 - The headless startup trace ran against the production build in Chromium. At
   the v1.0.0 tag it was 452 ms first paint, 191.8 KiB startup JS, 256.3 KiB
-  including the catalogue and 2,580 ms app-ready. The wave 1 tree is 316 ms,
-  192.6 KiB, 255.3 KiB and 2,338 ms, with a 40 ms / 286 ms repeat and no app JS
+  including the catalogue and 2,580 ms app-ready. The v1.0.2 candidate is 492 ms,
+  180.3 KiB, 245.6 KiB and 3,255 ms, with a 56 ms / 600 ms repeat and no app JS
   from the network. Native device behavior (Metro bundle, deep links, push) is
   still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not
@@ -1098,6 +1143,8 @@ exists.
 | `npm run perf:startup` | Measure cold and repeat startup in headless Chromium (part of `perf:budget`) |
 | `npm run e2e` | Fresh-install browser checks in Chromium: onboarding, Quick Find, tab URLs, an invalid invite, no horizontal scroll at 320 px (after `web:build`) |
 | `npm run e2e:tabs` | Two-tab Chromium check of the real web repository: stale writes, per-tab dirty fallbacks and newer-fallback recovery |
+| `npm run e2e:ocr` | Production build browser OCR check: built lazy OCR chunk with local Tesseract assets, real Scan screen import and Box save (after `web:build`; needs Chromium) |
+| `npm run smoke:supabase-shims` | Runtime check of the web ESM and native CJS Supabase shims with `createClient`: auth session/PKCE OAuth URL and relay channel setup, no network |
 | `bun run screenshots` | Capture `docs/screenshots/*.png` from the real web build (after `web:build`; needs Chromium) |
 | `npm run e2e:browserless` | The same checks on happy-dom, for hosts without Chromium; the 320 px scroll check reports as skipped because there is no layout engine. Without Chromium, plain `npm run e2e` exits 1 rather than reporting a pass |
 | `/ocr-bench.html` in the Vite harness | Local OCR accuracy gate with labels and per-field confusion |

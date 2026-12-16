@@ -72,9 +72,9 @@ unreadable-database recovery paths.
 
 **Done when:** typecheck exits 0 and the full suite has 0 failed tests.
 
-**Evidence:** `bun run typecheck` exit 0. **572 tests in 78 files passed**
-(v1.0.0 was 542/76), including the 9 web-store tests and the stale-hint
-regression.
+**Evidence:** `bun run typecheck` exit 0. **669 tests in 91 files passed** on the
+v1.0.2 release candidate (v1.0.1 was 572/78), including the 9 web-store tests,
+the static EN/JA copy test and the stale-hint regression.
 
 ### C4 · Web and performance gate — DONE
 
@@ -82,11 +82,11 @@ regression.
 
 **Evidence:**
 
-- Web budgets: **9/9**, 438.2 / 440 KiB gzip total, largest chunk 192.6 KiB
-  (v1.0.0 was 435.6 / 191.6).
-- Startup: **9/9**, cold first paint 452 ms, app-ready 2,580 ms (limit 5,000),
-  repeat first paint 64 ms and app-ready 384 ms at the v1.0.0 tag. Wave 1 tree:
-  cold 316 / 2,338 ms, repeat 40 / 286 ms, 192.6 KiB startup JS.
+- Web budgets: **9/9**, 431.3 / 436 KiB gzip total, largest chunk 180.1 KiB on
+  the v1.0.2 candidate (v1.0.1 was 438.2 / 440, 192.6 KiB).
+- Startup: **9/9** on the v1.0.2 candidate: cold first paint 492 ms, app-ready
+  3,255 ms (limit 5,000), repeat 56 / 600 ms, 180.3 KiB startup JS and 245.6 KiB
+  total. At the v1.0.0 tag: cold 452 / 2,580 ms, repeat 64 / 384 ms.
 - Deployed v1.0.0 (13 Dec, same profile, median of three): cold 388 ms /
   2,657 ms, repeat 48 ms / 295 ms, no app JS on repeat. Same
   `index-Dk7wTeS5.js` as the local v1.0.0 build; cold app-ready +77 ms and repeat
@@ -94,31 +94,38 @@ regression.
   3,188 ms / 5,627 ms first-run outlier; the stable second pass is reported.
 - Engine: party build p95 7.0 ms / 150; 10,000 move cycles 9.6 ms / 1,500.
 - Scan: p95 61.4 ms / 500; two-layout activity p95 403.4 ms / 500.
-- Web E2E: **13/13**; 2-tab storage: **10/10**.
+- Web E2E: **13/13**; 2-tab storage: **10/10**; offline/error **8/8**; route
+  matrix **37/37**.
+- Browser OCR: **3/3** (`npm run e2e:ocr`): the production OCR chunk read a
+  synthetic Garchomp CP 3937 appraisal through the local Tesseract worker,
+  core and English pack, and the Scan screen imported it and saved 15/14/13
+  to the Box with no page error.
+- Supabase shims: **2/2** (`npm run smoke:supabase-shims`): the shim files
+  chosen by the real Vite and Metro configs (web ESM and native CJS) both load
+  with `createClient` and pass the auth session / PKCE OAuth URL and relay
+  channel setup paths with no network call.
 
-The web budget has 1.8 KiB of headroom. Do not add entry weight without
+The web budget has 4.7 KiB of headroom. Do not add entry weight without
 trimming it.
 
 ### C5 · Native bundle gate — DONE
 
 **Done when:** all four export checks are under cap.
 
-**Evidence:** Android HBC **4,228,994 B** and JS **3,052,354 B**; iOS HBC
-**4,215,867 B** and JS **3,044,163 B**. Caps: 4.24 / 3.06 MB, raised from 4.22
-for the measured wave-1 weight. The Android HBC has 10.7 KB left (v1.0.0 was
-4,215,215 / 4,202,543 at 4.22). `bun scripts/check-native-bundle.ts`: **4/4
-PASS**.
+**Evidence:** Android HBC **4,142,665 B** and JS **3,041,388 B**; iOS HBC
+**4,130,159 B** and JS **3,033,193 B** on the v1.0.2 candidate. Caps:
+4.16 / 3.06 MB, lowered from 4.29 / 3.10 after shimming the unused Supabase
+SDKs. The Android HBC has 17.3 KB left and the JS files have at least 18.6 KB.
+`bun scripts/check-native-bundle.ts`: **4/4 PASS**.
 
 ### C6 · Docs match the measurements — DONE
 
-**Done when:** the README and ROADMAP show 572 tests / 78 files, 438.2 KiB web,
-the 4.24/3.06 native caps with the latest bytes, 316/2,338 ms cold startup and
-40/286 ms repeat, and the split-record save result. No old value is presented
+**Done when:** the README and ROADMAP show the current candidate's tests, web
+budget, native caps and bytes, startup and save result. No old value is presented
 as the current one.
 
-**Evidence:** both files and `apps/mobile/README.md` updated; the ROADMAP adds
-the startup and both-platform native numbers. The old 9 December startup
-numbers remain only as labelled history.
+**Evidence:** README, ROADMAP, PLAN-100, PRIVACY, docs/ and mobile docs updated
+for the v1.0.2 release candidate; old numbers remain only as labelled history.
 
 ### C7 · This board is linked and scored — DONE
 
@@ -142,9 +149,11 @@ evidence is attached. The **Start** (or **Runbook**) line under each card has
 the detailed steps. No card moves off blocked without evidence.
 
 **Build note:** `v1.0.0` is `9fe14a9`; the C11-2 fix `87f339a` comes after it.
-`v1.0.1` is the shipped tag and includes that fix with the version bump, so
-About matches the tag. Use one build hash in C13, C11 and C10. Do not move
-`v1.0.0`.
+`v1.0.1` is the latest shipped tag and includes that fix with the version bump,
+so About matches the tag. A `v1.0.2` release candidate is prepared on `main`
+(version 1.0.2, About notes and changelog) but is not tagged or deployed; tag it
+first if C13 uses that build. Use one build hash in C13, C11 and C10. Do not move
+`v1.0.0` or `v1.0.1`.
 
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
@@ -293,8 +302,11 @@ serves the same commit; Version and What's new show the shipped version; and
 rollback of the web cache, native build and data bundle is exercised. Every
 failure is fixed or in the release notes.
 
-**Progress (14 Dec 2026):** `v1.0.1` is tagged at `18ad8e1` and is the live web
-build; About shows **1.0.1 · December 2026**, so the tag and the site agree.
+**Progress (16 Dec 2026):** `v1.0.1` remains the latest shipped tag at
+`18ad8e1` and the live web build; About shows **1.0.1 · December 2026**, so the
+tag and the site agree. A `v1.0.2` release candidate is prepared on `main`:
+typecheck, 669 tests / 91 files, web and native budgets, startup, offline,
+route, E2E and accessibility gates pass. It is not tagged or deployed yet.
 The entry, catalogue, worker and service-worker versions and their hashes are
 in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The preview and
 production deploys each passed the 24-check smoke; at 390 px About showed the
@@ -335,6 +347,8 @@ npm run e2e
 npm run e2e:tabs
 npm run e2e:a11y
 npm run e2e:routes
+npm run e2e:ocr
+npm run smoke:supabase-shims
 npm run check:secrets
 npm run relay:setup --check        # after C9
 ```

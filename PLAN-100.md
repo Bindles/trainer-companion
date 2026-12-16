@@ -36,14 +36,21 @@ A product is complete when all four are true:
   files**; coverage 75.6 / 63.9 / 68.9 / 78.4 against 74 / 62 / 67 / 77;
   web **9/9 at 445.0 / 446 KiB**; offline/error gate 8/8; route matrix 37/37;
   accessibility pass. D1, D5, D6, F3 and I1 are DONE.
-- The current tree (15 December 2026, Pro alert rules and party share pages)
-  passes: typecheck 0; **665 tests / 90 files**; coverage 75.2 / 63.72 /
-  69.18 / 78.37 against 74 / 62 / 67 / 77; web **9/9 at 450.5 / 452 KiB**; free-tier
-  audit 13/13; offline/error gate 8/8; route matrix 37/37; accessibility pass.
-  Native budget gate 4/4: Android 4,280,300 / 3,086,412 B and iOS 4,262,183 /
-  3,078,217 B against 4.29/3.10 MB caps. Box history, custom alert rules and
-  static party share pages are real locally; H7 stays NEEDS YOU until every
-  Pro row is real or removed.
+- The v1.0.2 release candidate (16 December 2026) is prepared in the tree and
+  has not been tagged or deployed. It passes: typecheck 0; **669 tests / 91
+  files**; coverage 75.71 / 67.05 / 69.18 / 78.26 against 74 / 62 / 67 / 77; web
+  **9/9 at 431.3 / 436 KiB**; free-tier audit 13/13; startup 9/9 (cold 492 ms
+  paint / 3,255 ms ready; repeat 56 / 600 ms); offline/error gate 8/8; route
+  matrix 37/37; fresh-install E2E 13/13; two-tab 10/10; browser OCR 3/3
+  (production OCR chunk and Scan screen import after the shim drop); Supabase
+  shim runtime smoke 2/2 (web ESM and native CJS auth + relay setup); client
+  secret scan clean; accessibility pass in EN/JA at 320/420 px covering the Pro
+  screen, read-only party page, free/Pro party share, Pro box history and Pro
+  alert-rule states; static EN/JA copy test. Native
+  budget gate 4/4: Android 4,142,665 / 3,041,388 B and iOS 4,130,159 / 3,033,193 B
+  against 4.16/3.06 MB caps. Box history, custom alert rules and static party
+  share pages are real locally; H7 stays NEEDS YOU until every Pro row is real or
+  removed.
 - The public repository, `main`, and the `v1.0.0` and `v1.0.1` tags are pushed.
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
@@ -125,9 +132,9 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 | ID | Task | Check | Status |
 |---|---|---|---|
 | D1 | Coverage floor (statements/branches/lines) | `vitest --coverage` gate | DONE |
-| D2 | Accessibility gate on every tab root and modal, EN/JA, 320/420 px | `npm run e2e:a11y` green | DOING |
+| D2 | Accessibility gate on every tab root and key modal/Pro state, EN/JA, 320/420 px | `npm run e2e:a11y` green | DOING |
 | D3 | Every route survives reload and keeps its tab | `npm run e2e:routes` green | DONE |
-| D4 | i18n completeness (every visible string has EN and JA) | static check or extracted catalog | DO |
+| D4 | i18n completeness (every visible string has EN and JA) | static check or extracted catalog | DONE |
 | D5 | Fuzz/property tests for import, backup and share-code decoders | seeded fuzz suite green | DONE |
 | D6 | Offline/error E2E for Today, Box, Dex, Scans, Raid Hub, Chat | one check per screen | DONE |
 | D7 | Device matrix: 4 Android tiers, 3 iPhone sizes, 2 OS versions | matrix filled | NEEDS YOU |
@@ -237,14 +244,15 @@ Still open after wave 1:
   navigation test covers the parser.
 - Unknown paths render Today but keep the URL. The invalid `/party/:code` path
   is rewritten to `/`; other paths are not canonicalised.
-- The accessibility gate covers the tab roots and two dialogs, not every modal or
-  every dynamic state. It reports 44 px warnings (the count varies by run, about
-  180–250);
-  the same control repeats across routes and viewports, so this is not a
-  unique-control count. WCAG AA is met.
-- The native cap moved to 4.29/3.10 MB for box history, alert rules and party
-  share pages, leaving 9.7 KB HBC and 13.6 KB JS headroom. The next native
-  feature needs a trim or a new cap decision.
+- The accessibility gate covers the tab roots, Blog, Pro, the read-only party
+  page, Quick Find, First run, and the new free/Pro party share, Pro box history
+  (collapsed/expanded) and Pro alert-rule (list/picker) states. It still does not
+  cover every modal or every dynamic state. It reports 44 px warnings across the
+  expanded matrix; the count varies between runs and repeats controls across
+  routes and viewports, so it is not a unique-control count. WCAG AA is met.
+- The v1.0.2 candidate trimmed the native exports and lowered the cap to
+  4.16/3.06 MB, leaving 17.3 KB HBC and at least 18.6 KB JS headroom. Web has
+  4.7 KiB left under the 436 KiB cap.
 - No device, Supabase project, signing identity, store account or legal review
   exists. The five v1.0 cards stay blocked.
 
@@ -273,15 +281,40 @@ Result: typecheck 0; 593 tests / 82 files; coverage gate pass; web 9/9 at
 445.0 / 446 KiB; offline gate 8/8; route matrix 37/37; accessibility pass.
 `FINISH.md` stays at 8/13: the remaining five cards still need owner input.
 
+## Wave 3 — v1.0.2 release candidate (16 December 2026)
+
+- **Pro rows** — box history and undo, custom alert rules, static party share
+  pages, and the five live labels and four phase-2 labels on the Pro screen.
+- **D4 copy gate** — `apps/mobile/test/i18n.test.ts` checks every `tr(...)` call
+  has two non-empty EN/JA arguments, plus the Pro rows and release notes.
+- **D2 Pro states** — `scripts/e2e-a11y.ts` now audits the Pro screen, the
+  read-only party page, free/Pro party share, Pro box history
+  (collapsed/expanded) and Pro alert rules (list/picker) at 320/420 px in
+  EN/JA. The Advanced lobby control is 44 px high.
+- **C4/C5 bundle trim** — native-only URL polyfill loader, Supabase Storage and
+  Functions shims, and no web regenerator-runtime shim. Web 431.3 / 436 KiB;
+  native 4,142,665 / 3,041,388 B (Android) and 4,130,159 / 3,033,193 B (iOS)
+  against 4.16/3.06 MB.
+- **Browser OCR gate** — `scripts/e2e-ocr.ts` (`npm run e2e:ocr`) checks the
+  production OCR chunk and the Scan screen import in Chromium; **3/3** pass
+  after the regenerator-runtime shim drop.
+- **Supabase shim runtime smoke** — `scripts/smoke-supabase-shims.ts`
+  (`npm run smoke:supabase-shims`) resolves the web ESM and native CJS shims
+  through the real Vite and Metro configs, loads them with `createClient` and
+  checks the auth session/OAuth URL and relay channel setup paths without
+  network; **2/2** pass.
+- **G7 release prep** — version, package lock, About notes and changelog move to
+  1.0.2. Tag and deploy remain open until the owner approves.
+
 ## Order after wave 1
 
 1. Run the full gate on the wave-1 tree; fix regressions.
-2. Ship `v1.0.1` with the C11-2 fix when you approve (A1). CI already runs on
-   `main`; do not move `v1.0.0`.
+2. Tag and deploy the `v1.0.2` release candidate when you approve (G7). CI
+   already runs on `main`; do not move `v1.0.0` or `v1.0.1`.
 3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
    gates (A6, A7) and signing (A8).
-4. Done in wave 2: D1, D5, D6, F3, I1. The i18n catalog (D4) remains a
-   release-time copy review, not a code gate.
+4. Done in wave 2: D1, D5, D6, F3, I1. D4 now has a static gate; per-release
+   copy review remains.
 5. Release, store and monitoring (G1–G5, F1).
 6. v2.0 product work (H1–H6) only after the release truth is closed.
 
