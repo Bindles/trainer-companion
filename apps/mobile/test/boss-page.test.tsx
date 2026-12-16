@@ -96,8 +96,12 @@ function appContext() {
   };
 }
 
-async function renderBossPage(boss: RaidBoss, saved?: SavedParty): Promise<string> {
-  appState.current = { ...appContext(), parties: saved ? [saved] : [] };
+async function renderBossPage(
+  boss: RaidBoss,
+  saved?: SavedParty,
+  overrides: Record<string, unknown> = {},
+): Promise<string> {
+  appState.current = { ...appContext(), parties: saved ? [saved] : [], ...overrides };
   navState.current = {
     route: { name: 'boss', key: 'boss:test', bossIdOrFormId: boss.id, partyId: saved?.id },
     back: vi.fn(),
@@ -194,6 +198,41 @@ describe('boss pages', () => {
     expect(engineCalls.buildParty).toHaveBeenCalledTimes(1);
     expect(engineCalls.teamCoverage).toHaveBeenCalledTimes(1);
     expect(engineCalls.topCounters).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the static party page link to Pro trainers and shows it after sharing', async () => {
+    const text = await renderBossPage(normalBoss, undefined, { pro: true });
+    expect(text).toContain('Share page link');
+    expect(text).not.toContain('Static party page links are Pro.');
+
+    const button = [...(container?.querySelectorAll('[role="button"]') ?? [])].find(
+      (entry) => entry.textContent?.trim() === 'Share page link',
+    ) as HTMLElement | undefined;
+    expect(button).toBeTruthy();
+    await act(async () => {
+      button?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container?.textContent).toContain('PARTY PAGE LINK');
+    expect(container?.textContent).toContain('A friend can read this static page in a browser without the app.');
+    expect(container?.textContent).toMatch(/\/party\/./);
+    expect(appState.current?.showNotice).toHaveBeenCalledWith(expect.any(String), 'success');
+  });
+
+  it('keeps the page link off the free screen and explains the Pro row after sharing', async () => {
+    const text = await renderBossPage(normalBoss);
+    expect(text).not.toContain('Share page link');
+
+    const button = [...(container?.querySelectorAll('[role="button"]') ?? [])].find(
+      (entry) => entry.textContent?.trim() === 'Share',
+    ) as HTMLElement | undefined;
+    expect(button).toBeTruthy();
+    await act(async () => {
+      button?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container?.textContent).toContain('Static party page links are Pro. The party code stays free');
+    expect(container?.textContent).not.toContain('PARTY PAGE LINK');
   });
 
   it('shows a frozen shared party without rebuilding it or computing live intel', async () => {

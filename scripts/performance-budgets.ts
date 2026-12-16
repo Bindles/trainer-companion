@@ -21,9 +21,10 @@ export const PERFORMANCE_BUDGETS = {
      * renders the repository posts from the lazy rest chunk and measures 443.2
      * KiB gzip in total. Raised to 449 for Pro box history and undo (the local
      * log, store wiring and Box/Pokémon history cards), which measures 447.9 KiB
-     * gzip in total.
+     * gzip in total. Raised to 452 for Pro custom alert rules and static party
+     * share pages, which measure 450.5 KiB gzip in total.
      */
-    totalJsGzipKib: 449,
+    totalJsGzipKib: 452,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },
@@ -43,11 +44,13 @@ export const PERFORMANCE_BUDGETS = {
      * 4,214,380 / 3,043,300, so the gate is 4.24/3.06. The relay setup measured
      * 4,084,888/2,955,920 at 4.09/2.97; the 1.0 social screens were
      * 4,051,848/2,934,551 at 4.06/2.94; earlier gates were 3.82/2.76 (Quick Find
-     * + checklist) and 3.79/2.73.
+     * + checklist) and 3.79/2.73. Box history, custom alert rules and static
+     * party share pages measure Android 4,280,300 / 3,086,412 and iOS
+     * 4,262,183 / 3,078,217, so the gate is 4.29/3.10.
      */
-    hbcMegabytes: 4.24,
+    hbcMegabytes: 4.29,
     /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
-    jsMegabytes: 3.06,
+    jsMegabytes: 3.1,
   },
   catalogue: {
     /** apps/mobile/assets/bundle.v1.json, the data every install carries. */

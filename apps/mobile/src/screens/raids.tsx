@@ -49,6 +49,7 @@ import { copyText } from '../platform/clipboard';
 import { shareText } from '../platform/share';
 import { confirmAction } from '../platform/confirm';
 import { newId } from '../ids';
+import { partyShareUrl } from '../party-share';
 
 type BossFilter = 'all' | 'beatable' | 'boosted' | 'missing';
 
@@ -404,6 +405,19 @@ export function BossScreen() {
     showNotice(ok ? tr('In-game list copied.', 'ゲーム用リストをコピーしました。') : tr('Clipboard unavailable.', 'クリップボードを使えません。'), ok ? 'success' : 'warning');
   };
 
+  const sharePageLink = async (party: PartyResult) => {
+    const link = partyShareUrl(encodeParty(party).code);
+    const ok = await copyText(link);
+    await shareText(link);
+    setShared(true);
+    showNotice(
+      ok
+        ? tr('Party page link copied. Anyone can open it in a browser.', 'パーティページのリンクをコピーしました。ブラウザで誰でも開けます。')
+        : tr('Share sheet opened.', '共有シートを開きました。'),
+      'success',
+    );
+  };
+
   const save = async (party: PartyResult) => {
     const preset = presetDefinition(party.config.preset);
     const fallbackName = `${language === 'ja' ? form.nameJa : form.nameEn} · ${language === 'ja' ? preset.labelJa : preset.labelEn}`;
@@ -585,6 +599,9 @@ export function BossScreen() {
         <Button label={tr('Copy in-game list', 'ゲーム用リストをコピー')} onPress={() => copyList(result)} variant="secondary" style={{ flex: 1 }} />
         <Button label={tr('Share', '共有')} onPress={() => share(result)} style={{ flex: 1 }} />
       </View>
+      {pro ? (
+        <Button label={tr('Share page link', 'ページリンクを共有')} onPress={() => sharePageLink(result)} variant="secondary" />
+      ) : null}
       {shared ? (
         <Card>
           <Text variant="caption" color={colors.muted}>{tr('PARTY CODE', 'パーティコード')}</Text>
@@ -593,9 +610,21 @@ export function BossScreen() {
             {encodeParty(result).length} / 400 {tr('characters', '文字')}
             {encodeParty(result).overLimit ? ` · ${tr('too long for one message', '1通には長すぎます')}` : ''}
           </Text>
-          <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-            {pro ? tr('Hosted pages are part of Pro; this code works offline for anyone with the app.', '共有ページはPro機能です。このコードはアプリがあればオフラインでも使えます。') : tr('The code is free forever. Hosted pages are Pro.', 'コードは永久無料です。共有ページはProです。')}
-          </Text>
+          {pro ? (
+            <>
+              <Text variant="caption" color={colors.muted}>{tr('PARTY PAGE LINK', 'パーティページリンク')}</Text>
+              <Text variant="mono" selectable style={{ backgroundColor: colors.surfaceAlt, padding: spacing.sm, borderRadius: 8 }}>
+                {partyShareUrl(encodeParty(result).code)}
+              </Text>
+              <Text variant="small" color={colors.muted}>
+                {tr('A friend can read this static page in a browser without the app. No account is needed, and only the party code is in the link.', 'アプリなしでブラウザから読める静的ページです。アカウント不要で、リンクにはパーティコードだけが含まれます。')}
+              </Text>
+            </>
+          ) : (
+            <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+              {tr('Static party page links are Pro. The party code stays free and works offline for anyone with the app.', '静的パーティページのリンクはPro機能です。パーティコードは無料で、アプリがあればオフラインでも使えます。')}
+            </Text>
+          )}
         </Card>
       ) : null}
 

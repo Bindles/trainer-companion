@@ -2,6 +2,7 @@ import { DEFAULT_NAMING_FORMAT, normalizeNamingFormat, type PartyPresetId, type 
 import type { ChatAccent, ChatBubble, ChatDensity, ChatRoomKind } from './chat/types';
 import { DEFAULT_AUTO_SCAN_SETTINGS, type AutoScanSettings } from './auto/autoScan';
 import { sanitizeBoxHistory, type BoxHistoryEntry } from './box-history';
+import { sanitizeAlertRules, type AlertRule } from './alerts';
 import { sanitizeHunts, type HuntTarget } from './hunts';
 import { sanitizeChecklistDone } from './event-checklist';
 import { sanitizeMeetups, type Meetup } from './meetups';
@@ -128,6 +129,8 @@ export interface Settings {
   meetups: Meetup[];
   /** Pro undo log of recent box changes; never uploaded or restored from cloud. */
   boxHistory: BoxHistoryEntry[];
+  /** Pro custom alert rules; checked locally on Today. */
+  alertRules: AlertRule[];
 }
 
 const ACCENTS: ChatAccent[] = ['moss', 'violet', 'gold', 'ocean', 'rose'];
@@ -286,6 +289,7 @@ export function defaultSettings(): Settings {
     eventChecklistDone: [],
     meetups: [],
     boxHistory: [],
+    alertRules: [],
   };
 }
 
@@ -362,5 +366,6 @@ export function mergeSettings(value: Partial<Settings> | null | undefined): Sett
     eventChecklistDone: sanitizeChecklistDone(value.eventChecklistDone),
     meetups: sanitizeMeetups(value.meetups),
     boxHistory: sanitizeBoxHistory(value.boxHistory),
+    alertRules: sanitizeAlertRules(value.alertRules),
   };
 }

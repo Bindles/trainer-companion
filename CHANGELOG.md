@@ -5,6 +5,24 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 
 ## Unreleased
 
+- Added Pro custom alert rules on Today. Pro trainers get unlimited boss and
+  weather-boost rules checked against the bundled rotation and the manual
+  weather setting. Boss matches stay labelled sample or paused when the data
+  says so, and weather matches name the manual setting. Rules stay in local
+  settings, are excluded from manual cloud backups, clear on a cloud restore or
+  **Delete everything**, and stay in local JSON exports. Free trainers see the
+  Pro offer on Today.
+- Added Pro static party share pages in Raid Hub. **Share page link** copies or
+  shares the existing read-only `/party/<code>` web page link. The page carries
+  the party code, needs no account and is not signed or expiring. Free trainers
+  keep the party code and see a truthful Pro note.
+- The Pro screen now marks five rows live: box history, power-up optimiser, cup
+  team builder, custom alert rules and party share pages. The other four rows
+  stay phase 2.
+- Raised the web JS budget from 449 to 452 KiB gzip and the native caps from
+  4.24/3.06 to 4.29/3.10 MB for box history, alert rules and party share pages.
+  The web build measures 450.5 KiB gzip; native exports measure Android
+  4,280,300 B HBC / 3,086,412 B JS and iOS 4,262,183 B / 3,078,217 B.
 - Added Pro box history and undo. Pro trainers get a local log of the last 100
   edits, power-ups, renames and transfers on the Box and Pokémon screens, with
   Undo for the newest change (a transfer restores the Pokémon). Free trainers

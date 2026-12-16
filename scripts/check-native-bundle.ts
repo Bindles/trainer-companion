@@ -37,20 +37,16 @@ function exportBundle(
   kind: 'hbc' | 'js',
 ): { bytes: number; file: string } {
   const outputDir = join(workDir, `${platform}-${kind}`);
-  // Prefer the installed CLI. Freebuff Desktop ships Bun without Node/npx on
-  // PATH, and the Bun shim is a real executable; CI still has npx if needed.
-  const localExpo = join(
-    root,
-    'node_modules',
-    '.bin',
-    process.platform === 'win32' ? 'expo.exe' : 'expo',
-  );
-  const useLocal = existsSync(localExpo);
-  const command = useLocal ? localExpo : process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  // Prefer the installed Expo CLI entry point through this runtime. The bin
+  // shim differs by platform (and Windows has no expo.exe), so calling the JS
+  // entry directly works from Node, Bun and CI alike.
+  const localCli = join(root, 'node_modules', 'expo', 'bin', 'cli');
+  const useLocal = existsSync(localCli);
+  const command = useLocal ? process.execPath : process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const result = spawnSync(
     command,
     [
-      ...(useLocal ? [] : ['--no-install', 'expo']),
+      ...(useLocal ? [localCli] : ['--no-install', 'expo']),
       'export',
       '--platform',
       platform,

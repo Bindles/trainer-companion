@@ -39,7 +39,7 @@ happens if I tap, and what is it based on?*
 
 ## Finish line
 
-Status: 14 December 2026. The v1.0 product is built: 32 routes, the free core loop, optional accounts,
+Status: 15 December 2026. The v1.0 product is built: 32 routes, the free core loop, optional accounts,
 chat, meetups, raids and a public blog. What remains is release truth, owner
 decisions and v2.0 rows that need a service, a device or a store. This section
 is the short path; [`FINISH.md`](FINISH.md) owns the 13 release cards and
@@ -64,7 +64,7 @@ All four must be true. Most of the missing evidence needs you.
 | **1. Code-owned finish** | **done in this tree** (14 Dec) | Every code-owned task in this pass is closed; the remaining repo items are per release or later. |
 | **2. Owner-owned gates** | **blocked** | Licence and legal review, one Supabase project and two accounts, two phones, the 200-screen OCR gate, signed builds and rollback. |
 | **3. Store-ready** | **blocked** | Store listings, privacy labels, sandbox billing, internal tracks, crash reporting. |
-| **4. v2.0 product** | **partly blocked** | Real signed data feed, automatic sync, billing and widgets need stages 2–3; box history is built locally; custom alert rules and a static party share page are local and can start now. |
+| **4. v2.0 product** | **partly blocked** | Real signed data feed, automatic sync, billing and widgets need stages 2–3; box history, custom alert rules and static party share pages are built locally. |
 
 ### Closed in stage 1 (14 December 2026)
 
@@ -116,17 +116,20 @@ All four must be true. Most of the missing evidence needs you.
 9. Re-score `FINISH.md` and this file with evidence. Remove any Pro row that is
    still a promise.
 
-Box history and undo is now built locally in this tree (15 December 2026):
-Pro trainers get a 100-entry local log of edits, power-ups, renames and
-transfers on the Box and Pokémon screens, with Undo for the newest change (a
-transfer restores the Pokémon). Free trainers see the Pro offer on Box. History
-is excluded from cloud backups and cleared by a cloud restore. Two local Pro
-rows still need no owner input and are the next product work: custom alert
-rules and a static party share page.
+Box history and undo, custom alert rules and static party share pages are now
+built locally in this tree (15 December 2026). Box history is a 100-entry local
+log of edits, power-ups, renames and transfers on the Box and Pokémon screens,
+with Undo for the newest change (a transfer restores the Pokémon); history is
+excluded from cloud backups and cleared by a cloud restore. Custom alert rules
+watch bosses or weather-boosted types on Today, using the bundled rotation and
+the manual weather setting, with sample, stale and manual-weather labels kept
+visible. Static party share pages copy or share a link to the existing
+read-only `/party/<code>` web page; the link carries the party code and is not
+signed or expiring. Free trainers see the Pro offers on Box, Today and Raid Hub.
 
-What is left in the repo after stage 1 is small: those two local Pro rows, the
-EN/JA copy pass (D4) per release, the version and changelog bump (G7), and the
-later internal checks in `PLAN-100.md`. None of them moves a blocked card.
+What is left in the repo after stage 1 is small: the EN/JA copy pass (D4) per
+release, the version and changelog bump (G7), and the later internal checks in
+`PLAN-100.md`. None of them moves a blocked card.
 
 ## Where v1.0 stands
 
@@ -137,7 +140,7 @@ later internal checks in `PLAN-100.md`. None of them moves a blocked card.
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 644 tests / 87 files, coverage 74.7 / 63.3 / 68.5 / 77.8 (floor 74 / 62 / 67 / 77), typecheck, web 447.9 KiB gzip (449 cap), native 4.24/3.06 MB cap |
+| Quality | 665 tests / 90 files, coverage 75.2 / 63.7 / 69.2 / 78.4 (floor 74 / 62 / 67 / 77), typecheck, web 450.5 KiB gzip (452 cap), native 4.29/3.10 MB cap |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.0 commit and tag local, CI needs a remote |
 
 ### Shipped in the 1.0 social build (8 December 2026)
@@ -289,7 +292,7 @@ Supabase OAuth round trip; a hosted relay with two real devices (the community
 relay build path, BYO setup and wire protocol are implemented and tested
 locally, but no hosted credentials were available); the CI verify job (this
 workspace has no hosted backend); store billing; a live rotation feed; a weather
-provider; automatic sync and hosted party pages; EAS release artefacts;
+provider; automatic sync and signed, expiring hosted party pages; EAS release artefacts;
 activation/retention instrumentation.
 
 ## How success is measured
@@ -393,7 +396,7 @@ beta ≥ 99%; cold start < 2 s p75.
 - Report, block, leave, room deletion, rate limits and a documented abuse path.
 - Trade matching (Pro): opt-in wishlist/spare matching, per-field visibility,
   never an automatic box upload.
-- Hosted party pages (Pro): signed, expiring, read-only, no account to view.
+- Hosted party pages (Pro): a static read-only page link is built locally; signed, expiring pages still need the phase-2 service.
 - Automatic sync (Pro): opt-in, per-record conflict resolution, tombstones,
   device list and revoke. Manual backup stays free.
 - Self-serve account deletion via a server-side function; export offered first.

@@ -19,6 +19,8 @@ export type ProFeature = (typeof PRO_FEATURES)[number];
 /** Rows that work in this build. The Pro screen labels every other row phase 2. */
 export const LIVE_PRO_FEATURES = [
   'box_history',
+  'hosted_party_pages',
+  'custom_alert_rules',
   'powerup_optimiser',
   'cup_team_builder',
 ] as const satisfies readonly ProFeature[];
@@ -59,10 +61,10 @@ export const PRO_FEATURE_INFO: readonly ProFeatureInfo[] = [
   },
   {
     id: 'hosted_party_pages',
-    labelEn: 'Hosted party pages',
+    labelEn: 'Party share pages',
     labelJa: 'パーティ共有ページ',
-    descriptionEn: 'A link a friend can read without installing the app.',
-    descriptionJa: 'アプリなしで読めるパーティリンク。',
+    descriptionEn: 'A read-only link a friend can open in a browser without the app. It carries only the party code.',
+    descriptionJa: 'アプリなしでブラウザから読める読み取り専用リンク。パーティコードのみを含みます。',
   },
   {
     id: 'friends_trade_matching',
@@ -74,9 +76,9 @@ export const PRO_FEATURE_INFO: readonly ProFeatureInfo[] = [
   {
     id: 'custom_alert_rules',
     labelEn: 'Custom alert rules',
-    labelJa: 'カスタム通知ルール',
-    descriptionEn: 'Per boss, per weather, unlimited.',
-    descriptionJa: 'ボス別・天候別の無制限ルール。',
+    labelJa: 'カスタム監視ルール',
+    descriptionEn: 'Unlimited local rules for a boss or a weather-boosted type, shown on Today.',
+    descriptionJa: 'ボスや天候ブーストのタイプを無制限に監視し、今日の画面に表示。',
   },
   {
     id: 'cup_team_builder',

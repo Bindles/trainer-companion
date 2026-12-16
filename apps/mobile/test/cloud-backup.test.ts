@@ -329,6 +329,24 @@ describe('cloud backup codec', () => {
     expect(restored.settings.boxHistory).toEqual([]);
   });
 
+  it('keeps Pro alert rules local and clears them on a cloud restore', () => {
+    const rules = [
+      { id: 'rule-boss', kind: 'boss' as const, formId: 'garchomp', createdAt: 100 },
+      { id: 'rule-weather', kind: 'weather' as const, type: 'water' as const, createdAt: 200 },
+    ];
+    const current: PortableSnapshot = {
+      box: [],
+      parties: [],
+      settings: { ...settings(), alertRules: rules },
+    };
+    const encoded = encode({ settings: current.settings });
+    expect(encoded.envelope.data.settings.alertRules).toEqual([]);
+
+    const decoded = decodeCloudBackup(encoded.payload);
+    const restored = backupToPortableSnapshot(decoded.data, current);
+    expect(restored.settings.alertRules).toEqual([]);
+  });
+
   it('round-trips binary bytes through base64', () => {
     const bytes = Uint8Array.from({ length: 257 }, (_, index) => index % 256);
     expect(Array.from(base64ToBytes(bytesToBase64(bytes)))).toEqual(Array.from(bytes));

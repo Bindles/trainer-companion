@@ -13,8 +13,8 @@ with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic.
 ## The short version
 
 - The core app works signed out and offline. Your box, scans, chat, trainer
-  circle, box history, meetups, hunts and settings stay on your device by
-  default.
+  circle, box history, alert rules, meetups, hunts and settings stay on your
+  device by default.
 - Nothing is uploaded unless you choose it: a manual cloud backup, an optional
   relay, or a sign-in.
 - Screenshots are read on the device. This build has **no analytics endpoint, no
@@ -29,6 +29,7 @@ with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic.
 |---|---|
 | Box, saved parties, scans | The collection and history you create |
 | Box history (Pro) | Last 100 edits, power-ups, renames and transfers, with before/after snapshots of Pokémon (including transferred ones, up to 5,000 snapshots in total), so the newest change can be undone |
+| Alert rules (Pro) | Boss and weather-boost rule targets and timestamps; checked locally on Today, with no background notifications |
 | Chat rooms, messages, cards and reactions | Local-first chat; the local store is authoritative |
 | Trainer circle (names, codes, notes) | Your private raid circle |
 | Meetup plans and RSVPs | Local plans and reminders |
@@ -60,7 +61,7 @@ contains:
   notification/quiet-hour settings, and your Pro-trial timestamp.
 
 It does **not** contain scans, chat, your trainer circle, meetup plans, hunts,
-event-checklist ticks, box history, OCR failure crops, usage counts,
+event-checklist ticks, box history, alert rules, OCR failure crops, usage counts,
 entitlement or screenshot thumbnails. The payload is compressed and
 base64-encoded; the database stores at most five snapshots per account.
 Row-level security limits each row to the signed-in account. The service-role
@@ -105,7 +106,9 @@ Chat, Meetups and the Team Up board. **Use local only** turns every relay off.
 The web build is static files plus a Worker. The host, its CDN and the provider
 can see standard request data: IP address, user agent, path, query, timestamp
 and status. Paths can contain a room code or share code (`/party/…`, `/join/…`),
-and an OAuth callback can contain provider parameters. The repository does not
+and an OAuth callback can contain provider parameters. A Pro party share link is
+a plain `/party/<code>` URL: anyone with the link can open that read-only page,
+and the code appears in host logs. The repository does not
 control or audit the host's logs or retention. The host's privacy policy must be
 reviewed with this one.
 
@@ -132,6 +135,7 @@ It sends no collection data or screenshot; the host sees standard request data.
 |---|---|
 | Box, parties, settings, trainer circle, meetups, hunts, checklists | Until you delete them or uninstall the app |
 | Box history (Pro) | Last 100 changes (up to 5,000 snapshots), until undone, replaced or **Delete everything**; cleared by a cloud restore |
+| Alert rules (Pro) | Until you remove the rule, **Delete everything**, or a cloud restore clears them |
 | Scans | Last 500, until **Delete everything** |
 | Chat | Last 1,200 messages, until deleted; the welcome room is recreated |
 | Quick Find recents | Last 5, until cleared or **Delete everything** |
@@ -149,10 +153,10 @@ It sends no collection data or screenshot; the host sees standard request data.
 
 - **Export first.** Data and storage exports the full local snapshot as JSON;
   CSV exports the box. The file goes where you save or send it. A JSON export
-  includes chat, your trainer circle and Pro box history, so treat it as
-  personal data.
+  includes chat, your trainer circle, Pro box history and Pro alert rules, so
+  treat it as personal data.
 - **Delete everything.** Removes the active box, parties, scans, box history,
-  chat, settings, trainer circle, meetups, hunts, checklist ticks, relay
+  alert rules, chat, settings, trainer circle, meetups, hunts, checklist ticks, relay
   configuration, OCR failures, usage counts, block list, reports and Quick Find
   recents. It keeps the chosen language, the catalogue, the welcome room and
   your signed-in account.
@@ -214,8 +218,8 @@ publishing this policy.
 
 ## Changes and contact
 
-This draft is dated **13 December 2026** and covers the current tree (v1.0.1,
-live since 14 December 2026). Material changes must
+This draft is dated **15 December 2026** and covers the current tree (v1.0.1,
+live since 14 December 2026, plus the local Pro rows). Material changes must
 update the effective date, the in-app What's new notes and the store labels.
 
 - Privacy and deletion requests: `support@trainercompanion.app` (confirm the

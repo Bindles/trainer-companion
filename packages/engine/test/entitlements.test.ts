@@ -22,8 +22,14 @@ describe('free and Pro', () => {
     }
   });
 
-  it('marks box history, the power-up optimiser and the cup team builder as live', () => {
-    expect([...LIVE_PRO_FEATURES].sort()).toEqual(['box_history', 'cup_team_builder', 'powerup_optimiser']);
+  it('marks the five local Pro rows as live', () => {
+    expect([...LIVE_PRO_FEATURES].sort()).toEqual([
+      'box_history',
+      'cup_team_builder',
+      'custom_alert_rules',
+      'hosted_party_pages',
+      'powerup_optimiser',
+    ]);
     for (const id of LIVE_PRO_FEATURES) {
       expect(PRO_FEATURES as readonly string[]).toContain(id);
     }

@@ -5,6 +5,7 @@ import { useApp } from '../store';
 import { useAuth } from '../auth/AuthProvider';
 import { AccountAvatar } from '../components/account';
 import { AutoIvHero } from '../components/auto-iv';
+import { AlertRulesCard } from '../components/alert-rules';
 import { SearchAction } from '../components/search-action';
 import { useNav } from '../navigation';
 import { Button, Callout, Card, Chip, Divider, EmptyState, ProgressBar, Screen, SectionTitle, StaleBanner, Text, TypePill } from '../components/ui';
@@ -199,6 +200,8 @@ export function TodayScreen() {
           ))}
         </Card>
       ) : null}
+
+      <AlertRulesCard />
 
       <SectionTitle>{tr('Worth doing', 'おすすめ')}</SectionTitle>
       {suggestions.length === 0 ? (

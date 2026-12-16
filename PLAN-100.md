@@ -36,12 +36,14 @@ A product is complete when all four are true:
   files**; coverage 75.6 / 63.9 / 68.9 / 78.4 against 74 / 62 / 67 / 77;
   web **9/9 at 445.0 / 446 KiB**; offline/error gate 8/8; route matrix 37/37;
   accessibility pass. D1, D5, D6, F3 and I1 are DONE.
-- The current tree (15 December 2026, Pro box history row) passes: typecheck 0;
-  **644 tests / 87 files**; coverage 74.67 / 63.25 / 68.45 / 77.82 against
-  74 / 62 / 67 / 77; web **9/9 at 447.9 / 449 KiB**; free-tier audit 13/13;
-  offline/error gate 8/8; route matrix 37/37; accessibility pass. Box history
-  and undo (`box_history`) is real locally; H7 stays NEEDS YOU until every Pro
-  row is real or removed.
+- The current tree (15 December 2026, Pro alert rules and party share pages)
+  passes: typecheck 0; **665 tests / 90 files**; coverage 75.2 / 63.72 /
+  69.18 / 78.37 against 74 / 62 / 67 / 77; web **9/9 at 450.5 / 452 KiB**; free-tier
+  audit 13/13; offline/error gate 8/8; route matrix 37/37; accessibility pass.
+  Native budget gate 4/4: Android 4,280,300 / 3,086,412 B and iOS 4,262,183 /
+  3,078,217 B against 4.29/3.10 MB caps. Box history, custom alert rules and
+  static party share pages are real locally; H7 stays NEEDS YOU until every
+  Pro row is real or removed.
 - The public repository, `main`, and the `v1.0.0` and `v1.0.1` tags are pushed.
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
@@ -176,7 +178,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 |---|---|---|---|
 | H1 | Real signed data feed with freshness SLO and rollback | `sampleRotation: false`; 7-day run | NEEDS YOU |
 | H2 | Store billing: sandbox purchase, restore, cancel, refund | both stores | NEEDS YOU |
-| H3 | Automatic sync and hosted party pages | conflict suite + two devices | LATER |
+| H3 | Automatic sync and signed, expiring party pages | conflict suite + two devices | LATER |
 | H4 | Widgets / Live Activity | deep link to the right screen | LATER |
 | H5 | Five more locales | pseudo-locale + JA QA | LATER |
 | H6 | Tablet/foldable layouts | screenshots + interaction test | LATER |
@@ -240,8 +242,9 @@ Still open after wave 1:
   180–250);
   the same control repeats across routes and viewports, so this is not a
   unique-control count. WCAG AA is met.
-- The native cap moved 4.22 → 4.24 MB for measured features, leaving 10.7 KB
-  HBC headroom. The next native feature needs a trim or a new cap decision.
+- The native cap moved to 4.29/3.10 MB for box history, alert rules and party
+  share pages, leaving 9.7 KB HBC and 13.6 KB JS headroom. The next native
+  feature needs a trim or a new cap decision.
 - No device, Supabase project, signing identity, store account or legal review
   exists. The five v1.0 cards stay blocked.
 

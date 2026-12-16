@@ -93,7 +93,7 @@ afterEach(() => {
 });
 
 describe('ProScreen feature status', () => {
-  it('lists box history as live and keeps the other six rows as phase 2', async () => {
+  it('marks the five local rows live and keeps the four service rows as phase 2', async () => {
     await renderPro('en');
     const live = LIVE_PRO_FEATURES as readonly string[];
 
@@ -104,7 +104,13 @@ describe('ProScreen feature status', () => {
       expect(statusFor(feature.labelEn), feature.id).toBe(live.includes(feature.id) ? '· live' : '· phase 2');
     }
     expect(statusFor('Box history and undo')).toBe('· live');
+    expect(statusFor('Power-up optimiser')).toBe('· live');
+    expect(statusFor('Cup team builder')).toBe('· live');
+    expect(statusFor('Custom alert rules')).toBe('· live');
+    expect(statusFor('Party share pages')).toBe('· live');
     expect(statusFor('Automatic cloud sync')).toBe('· phase 2');
+    expect(statusFor('Friends and trade matching')).toBe('· phase 2');
+    expect(statusFor('Home-screen widget and Live Activity')).toBe('· phase 2');
   });
 
   it('uses the Japanese live and phase 2 labels', async () => {

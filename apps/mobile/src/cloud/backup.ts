@@ -361,7 +361,7 @@ export function summarizeCloudBackup(data: CloudBackupData): CloudBackupSummary 
 /**
  * Trainer codes gathered from other people stay on the device. The cloud
  * snapshot carries the trainer's own profile, preferences and saved teams, but
- * never the local raid circle.
+ * never the local raid circle, device-local box history or local alert rules.
  */
 export function portableCloudSettings(settings: Settings): Settings {
   const portable = mergeSettings({
@@ -371,6 +371,7 @@ export function portableCloudSettings(settings: Settings): Settings {
     eventChecklistDone: [],
     meetups: [],
     boxHistory: [],
+    alertRules: [],
   });
   return {
     ...portable,
@@ -382,6 +383,8 @@ export function portableCloudSettings(settings: Settings): Settings {
     hunts: [],
     eventChecklistDone: [],
     meetups: [],
+    // Alert rules describe this device's watched targets and are not portable.
+    alertRules: [],
     // Measurement is a per-device choice. A backup must never opt a new device
     // in; the restore path keeps the choice already made on that device.
     metricsOptIn: false,
@@ -526,6 +529,8 @@ export function backupToPortableSnapshot(
       meetups: current.settings.meetups ?? [],
       // The undo log belongs to this device's box snapshot and is not portable.
       boxHistory: [],
+      // Alert rules belong to this device and clear on a cloud restore.
+      alertRules: [],
     }),
   };
 }

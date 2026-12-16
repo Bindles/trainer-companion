@@ -36,6 +36,7 @@ describe('local wipe', () => {
     expect(reset.pvp.teams).toEqual([]);
     expect(reset.meetups).toEqual([]);
     expect(reset.hunts).toEqual([]);
+    expect(reset.alertRules).toEqual([]);
     expect(reset.notifications.dailyReset).toBe(false);
     expect(reset.profile.displayName).toBe(defaultSettings().profile.displayName);
   });
