@@ -73,7 +73,7 @@ code stay at 1 because no store upload happened.
   including the Dex evolution tree and v1.1 parity states (2,444 44 px
   warnings, no WCAG AA failure). Screenshots were not refreshed and the UI was
   not visually reviewed.
-- Release: tagged `v1.1.0` and deployed to
+- Release: tagged `v1.1.0` at `d4d83c3` and deployed to
   https://trainer-companion-wjxl2c.freebuff.site on 17 December 2026 at 22:09
   UTC (entry `index-BAe6rBN1.js`, service worker `41f1c24c1474`). Preview and
   production passed the 24-check smoke (production after a cached old shell

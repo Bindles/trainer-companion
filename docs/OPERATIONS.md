@@ -128,8 +128,8 @@ the wire because the host compresses the JSON with gzip instead of serving the
 checks; the local build passes 9/9. The previous deploy was `v1.0.2`
 (`7b1ce74`, `index-BNIfWOMz.js`, service worker `55045806f14e`) on
 17 December 2026; `v1.0.1` stays at `18ad8e1` (`index-CWL_cPe7.js`) and
-`v1.0.0` at `9fe14a9` (`index-Dk7wTeS5.js`). The full release record, including
-the tag commit hash, stays on `main`.
+`v1.0.0` at `9fe14a9` (`index-Dk7wTeS5.js`). Tag `v1.1.0` points at `d4d83c3`; the full
+release record stays on `main`.
 
 ### Rollback (web)
 

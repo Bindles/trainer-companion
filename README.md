@@ -73,7 +73,7 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.1.0` is the latest shipped tag. The live web
+`main` tracks this workspace and `v1.1.0` (at `d4d83c3`) is the latest shipped tag. The live web
 build is the **v1.1.0 deploy of 17 December 2026**: `index-BAe6rBN1.js`, with
 evolution data and previews, the purification preview, Catch Check HP/level,
 Campfire-style raid flares, local-first raid groups, DM rooms, catch cards and
@@ -881,7 +881,7 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- **v1.1.0 release (17 December 2026):** tagged `v1.1.0` and deployed to the
+- **v1.1.0 release (17 December 2026):** tagged `v1.1.0` at `d4d83c3` and deployed to the
   live site (`index-BAe6rBN1.js`, service worker `41f1c24c1474`); preview and
   production passed the 24-check smoke (production after a cached old shell
   refreshed) and `/blog` returned 200 with the v1.1.0 post. It ships the Roadmap 1.0 parity pass: local-first raid groups on

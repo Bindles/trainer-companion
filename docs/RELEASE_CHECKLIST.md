@@ -36,8 +36,8 @@ Two environment notes:
 - [ ] `README.md` and `ROADMAP.md` measurements and the release state are true.
 - [ ] `FINISH.md` evidence is updated; no card moves to DONE without its gate.
 
-`v1.1.0` is the latest shipped tag (17 December 2026) with version 1.1.0, About
-notes and changelog; preview and production passed the 24-check smoke and
+`v1.1.0` is at `d4d83c3` and is the latest shipped tag (17 December 2026) with
+version 1.1.0, About notes and changelog; preview and production passed the 24-check smoke and
 `/blog` serves the v1.1.0 post. `v1.0.2` stays at `7b1ce74`, `v1.0.1` at
 `18ad8e1` (with the C11-2 fix `87f339a`) and `v1.0.0` at `9fe14a9`. Do not move
 older tags. A later release needs its own bump and tag.

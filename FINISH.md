@@ -162,8 +162,8 @@ evidence is attached. The **Start** (or **Runbook**) line under each card has
 the detailed steps. No card moves off blocked without evidence.
 
 **Build note:** `v1.0.0` is `9fe14a9`; the C11-2 fix `87f339a` comes after it.
-`v1.1.0` is the latest shipped tag (version 1.1.0, About notes, changelog,
-deploy record) and is deployed to the web. `v1.0.2` stays at `7b1ce74`,
+`v1.1.0` is at `d4d83c3`, the latest shipped tag (version 1.1.0, About notes,
+changelog, deploy record), and is deployed to the web. `v1.0.2` stays at `7b1ce74`,
 `v1.0.1` at `18ad8e1` and includes the C11-2 fix with the version bump. Use
 one build hash in C13, C11 and C10. Do not move the older tags; build the next
 native candidate from `v1.1.0`.
@@ -171,7 +171,7 @@ native candidate from `v1.1.0`.
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
   `main` is pushed, `v1.0.0` points at `9fe14a9`, `v1.0.1` at `18ad8e1` and
-  `v1.0.2` at `7b1ce74` and `v1.1.0` at the release commit; the `ci / verify`,
+  `v1.0.2` at `7b1ce74` and `v1.1.0` at `d4d83c3`; the `ci / verify`,
   security, CodeQL and native jobs were green on `7b1ce74`, and `v1.1.0` is
   pushed on `main`. Start the remaining work at C8.
 

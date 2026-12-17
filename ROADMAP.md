@@ -148,7 +148,7 @@ two devices, live data licence, map provider, signing and store accounts.
 ## Finish line
 
 Status: 17 December 2026. The v1.0 product is built: 37 routes, the free core loop, optional accounts,
-chat, meetups, raids and a public blog. v1.1.0 is tagged and deployed; it adds
+chat, meetups, raids and a public blog. v1.1.0 is tagged at `d4d83c3` and deployed; it adds
 the Roadmap 1.0 parity pass, evolution data and previews, the purification
 preview, raid flares and local-first groups. What remains is release truth,
 owner decisions and v2.0 rows that need a service, a device or a store. This

@@ -25,7 +25,8 @@ A product is complete when all four are true:
 
 - **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
   below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
-- `v1.1.0` is tagged and deployed (17 December 2026, entry `index-BAe6rBN1.js`,
+- `v1.1.0` is tagged at `d4d83c3` and deployed (17 December 2026, entry
+  `index-BAe6rBN1.js`,
   service worker `41f1c24c1474`); preview and production passed the 24-check
   smoke (production after a cached old shell refreshed), `/blog` serves the
   v1.1.0 post, and the release gate passed: typecheck
@@ -69,7 +70,7 @@ A product is complete when all four are true:
   against 4.16/3.06 MB caps. Box history, custom alert rules and static party
   share pages are real locally; H7 stays NEEDS YOU until every Pro row is real or
   removed.
-- The public repository, `main`, and the `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` tags are pushed.
+- The public repository, `main`, and the `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` tags are pushed (`v1.1.0` at `d4d83c3`).
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
 - The C11-2 fix is in the shipped `v1.0.1` tag.
@@ -106,7 +107,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 | ID | Task | Check | Status |
 |---|---|---|---|
 | A1 | Ship the C11-2 fix in a tag (`v1.0.1`, version bump, About matches) | signed tag; build hash in C10/C11/C13 | NEEDS YOU |
-| A2 | Remove or ignore the deploy cache; clean tree; one release commit | `git status --short` empty | DOING |
+| A2 | Remove or ignore the deploy cache; clean tree; one release commit | `git status --short` empty | DONE |
 | A3 | Push branch, tag and CI verify job | CI run URL, green | DONE |
 | A4 | Hosted account and backup (C8) | 9-row checklist + 3 providers | NEEDS YOU |
 | A5 | Hosted relay on two devices (C9) | 8-row checklist | NEEDS YOU |
@@ -382,7 +383,8 @@ Result: typecheck 0; 593 tests / 82 files; coverage gate pass; web 9/9 at
 ## Order after wave 1
 
 1. Run the full gate on the wave-1 tree; fix regressions.
-2. Done: `v1.1.0` is tagged and deployed (G7); `v1.0.2` stays at `7b1ce74`. Do
+2. Done: `v1.1.0` is tagged at `d4d83c3` and deployed (G7); `v1.0.2` stays at
+   `7b1ce74`. Do
    not move `v1.0.0`, `v1.0.1`, `v1.0.2` or `v1.1.0`.
 3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
    gates (A6, A7) and signing (A8).
