@@ -1,5 +1,5 @@
 /** The user-facing release identity shown in Settings → About. */
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.1.0';
 export const BUILD_LABEL = 'December 2026';
 
 export interface BuildNote {
@@ -13,40 +13,40 @@ export interface BuildNote {
  */
 export const BUILD_NOTES: BuildNote[] = [
   {
-    en: 'Pro trainers can keep a local box history and undo the newest change.',
-    ja: 'Proではボックス履歴を端末に保存し、最新の変更を元に戻せます。',
+    en: 'Dex entries show the evolution family tree, max CP at L40/L50 and raid catch CP ranges; owned Pokémon preview the CP of each evolution branch.',
+    ja: '図鑑に進化系統図・L40/L50の最大CP・レイド捕獲CP範囲を表示し、所持ポケモンでは各進化先のCPをプレビューできます。',
   },
   {
-    en: 'Pro trainers can set local alert rules on Today and share a read-only party page link from Raids.',
-    ja: 'Proでは今日の画面で監視ルールを設定し、レイドから読み取り専用のパーティページリンクを共有できます。',
+    en: 'Shadow Pokémon pages preview purification: +2 IVs, a higher level, new CP, Return replacing Frustration and 10% cheaper power-ups.',
+    ja: 'シャドウポケモンの画面ではリトレーン後の個体値+2・レベル上昇・新しいCP・「やつあたり」から「おんがえし」への置き換え・強化コスト10%減を表示します。',
   },
   {
-    en: 'Saving is about five times faster on web and uses about half the memory.',
-    ja: 'Webでは保存が約5倍速くなり、メモリ使用量が約半分になりました。',
+    en: 'Evolution steps label quest conditions, buddy distance and gender ratio, including Zygarde Cells.',
+    ja: '進化条件にはクエスト条件・相棒距離・性別比率を表示し、ジガルデ・セルにも対応しています。',
   },
   {
-    en: 'Share a trainer card, a meetup card or a calendar file, and move your data to a new phone.',
-    ja: 'トレーナーカード・ミートアップカード・カレンダーファイルを共有し、新しい端末へデータを移せます。',
+    en: 'Catch Check accepts an optional HP and level to narrow a CP to exact IV spreads.',
+    ja: '捕獲チェックでHPとレベルを任意入力すると、CPから個体値を絞り込めます。',
   },
   {
-    en: 'Optional cross-device relay: rooms, the Team Up board and meetups can meet across phones.',
-    ja: '任意の端末間リレー：ルーム・Team Upボード・ミートアップを別の端末と共有できます。',
+    en: 'Raid Hub lights a 15-minute raid flare with a countdown and a flare chat room.',
+    ja: 'レイドハブでは15分間のレイドフレアを点灯でき、カウントダウンと専用チャットルームを表示します。',
   },
   {
-    en: 'Trainer Network and Meetups keep your raid circle and plans on this device.',
-    ja: 'トレーナーネットワークとミートアップは、レイド仲間と予定を端末内に保存します。',
+    en: 'Meetups adds local-first raid groups; Trainer Network adds DM rooms and a local catch feed with SVG share cards.',
+    ja: 'ミートアップに端末内のレイドグループを、トレーナーネットワークにDMルームと共有カード付きのローカル捕獲フィードを追加しました。',
   },
   {
-    en: 'Field Kit checklists turn Today’s events into short, tickable lists.',
-    ja: 'フィールドキットのチェックリストは、今日のイベントを短い確認リストに変えます。',
+    en: 'Box adds five favourite colour marks and a Compare 2 view for two selected Pokémon.',
+    ja: 'ボックスに5色のお気に入りマークと、選んだ2匹を並べて比べる比較画面を追加しました。',
   },
   {
-    en: 'Quick Find reaches species, raids, events and every screen in one field.',
-    ja: 'クイック検索は、種族・レイド・イベント・全画面へ1つの入力欄で移動できます。',
+    en: 'Pro trainers keep a local box history with undo, custom alert rules on Today and a read-only party share link.',
+    ja: 'Proではボックス履歴と元に戻す機能、今日の画面の監視ルール、読み取り専用のパーティ共有リンクを使えます。',
   },
   {
-    en: 'If the phone blocks notifications, Settings shows a warning and a button that opens the system notification settings.',
-    ja: '端末が通知をブロックしているときは、設定画面に警告と、システムの通知設定を開くボタンを表示します。',
+    en: 'Share a trainer, meetup or catch card, a calendar file, or move your data to a new phone.',
+    ja: 'トレーナーカード・ミートアップカード・捕獲カード・カレンダーファイルを共有し、新しい端末へデータを移せます。',
   },
   {
     en: 'Offline startup and repeat visits stay fast; the catalogue ships with the app.',

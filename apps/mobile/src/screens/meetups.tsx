@@ -30,6 +30,7 @@ import {
   Text,
   Input,
 } from '../components/ui';
+import { RaidGroupsCard } from '../components/raid-groups';
 import { colors, radius, spacing } from '../theme';
 import { copyText } from '../platform/clipboard';
 import { shareText } from '../platform/share';
@@ -565,6 +566,7 @@ export function MeetupsScreen() {
           'ミートアップと参加表明は端末内です。他の人には招待とルームで共有され、ルームは投票付きの通常チャットルームです。',
         )}
       </Callout>
+      <RaidGroupsCard />
     </Screen>
   );
 }

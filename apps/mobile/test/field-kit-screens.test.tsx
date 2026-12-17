@@ -8,7 +8,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Catalogue, Form, OwnedPokemon } from '@pt/engine';
+import { cpAtLevel, staminaAtLevel, type Catalogue, type Form, type OwnedPokemon } from '@pt/engine';
 import bundleJson from '../assets/bundle.v1.json';
 import { defaultSettings } from '../src/settings';
 import { CatchCheckScreen } from '../src/screens/tools/catch';
@@ -176,6 +176,45 @@ describe('Field Kit screens', () => {
     });
     expect(container?.textContent).toContain('PERFECT CP AT THIS LEVEL');
     expect(container?.textContent).toContain('L20');
+  });
+
+  it('narrows Catch Check with a known HP and level, and warns on bad input', async () => {
+    const pikachu = bundle.forms.find((form) => form.id === 'pikachu' && form.released);
+    expect(pikachu).toBeTruthy();
+    const ivs = { atk: 15, def: 15, sta: 15 };
+    const perfectCp = cpAtLevel(pikachu!, ivs, 40);
+    const perfectHp = staminaAtLevel(pikachu!, ivs, 40);
+    await render(<CatchCheckScreen />);
+
+    const cpInput = container?.querySelector('input[aria-label="Encounter CP"]') as HTMLInputElement | null;
+    expect(cpInput).toBeTruthy();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setValue.call(cpInput, String(perfectCp));
+      cpInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container?.textContent).toContain('What this CP can be');
+    expect(container?.textContent).toContain('L20–L26');
+
+    const levelInput = container?.querySelector('input[aria-label="Known level"]') as HTMLInputElement | null;
+    const hpInput = container?.querySelector('input[aria-label="Known HP"]') as HTMLInputElement | null;
+    expect(levelInput).toBeTruthy();
+    expect(hpInput).toBeTruthy();
+    await act(async () => {
+      setValue.call(levelInput, '20');
+      levelInput!.dispatchEvent(new Event('input', { bubbles: true }));
+      setValue.call(hpInput, String(perfectHp));
+      hpInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container?.textContent).toContain('What this CP can be');
+    expect(container?.textContent).toContain('L20');
+    expect(container?.textContent).not.toContain('L20–L');
+
+    await act(async () => {
+      setValue.call(hpInput, '0');
+      hpInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container?.textContent).toContain('HP must be 1–2000. Level must be 1–50, in half steps.');
   });
 
   it('offers a shiny event idea even when the normal form is already owned', async () => {

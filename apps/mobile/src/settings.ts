@@ -6,6 +6,10 @@ import { sanitizeAlertRules, type AlertRule } from './alerts';
 import { sanitizeHunts, type HuntTarget } from './hunts';
 import { sanitizeChecklistDone } from './event-checklist';
 import { sanitizeMeetups, type Meetup } from './meetups';
+import { sanitizeFlare, type ActiveFlare } from './flare';
+import { sanitizeGroups, type RaidGroup } from './groups';
+import { sanitizeCatchPosts, type CatchPost } from './catch-posts';
+import { sanitizeFavouriteMarks, type FavouriteMark } from './favourite-marks';
 
 export type Language = 'en' | 'ja';
 
@@ -131,6 +135,14 @@ export interface Settings {
   boxHistory: BoxHistoryEntry[];
   /** Pro custom alert rules; checked locally on Today. */
   alertRules: AlertRule[];
+  /** One active 15-minute raid flare; local-only and never uploaded. */
+  flare: ActiveFlare | null;
+  /** Local-first raid groups with a home base, circle members and a linked room. */
+  groups: RaidGroup[];
+  /** Local catch feed snapshots used for share cards; never uploaded. */
+  catchPosts: CatchPost[];
+  /** Five-colour favourite marks keyed by Box Pokémon id; travels with the collection. */
+  favouriteMarks: Record<string, FavouriteMark>;
 }
 
 const ACCENTS: ChatAccent[] = ['moss', 'violet', 'gold', 'ocean', 'rose'];
@@ -290,6 +302,10 @@ export function defaultSettings(): Settings {
     meetups: [],
     boxHistory: [],
     alertRules: [],
+    flare: null,
+    groups: [],
+    catchPosts: [],
+    favouriteMarks: {},
   };
 }
 
@@ -339,7 +355,7 @@ export function mergeSettings(value: Partial<Settings> | null | undefined): Sett
       quickReactions: Array.isArray(chat.quickReactions)
         ? chat.quickReactions.filter((emoji) => typeof emoji === 'string').slice(0, 8)
         : base.chat.quickReactions,
-      defaultRoomKind: pick(chat.defaultRoomKind, ['raid', 'trade', 'battle', 'shiny', 'general'], base.chat.defaultRoomKind),
+      defaultRoomKind: pick(chat.defaultRoomKind, ['raid', 'trade', 'battle', 'shiny', 'general', 'dm'], base.chat.defaultRoomKind),
       defaultRaidSlots: [3, 5, 6].includes(Number(chat.defaultRaidSlots))
         ? Number(chat.defaultRaidSlots)
         : base.chat.defaultRaidSlots,
@@ -367,5 +383,9 @@ export function mergeSettings(value: Partial<Settings> | null | undefined): Sett
     meetups: sanitizeMeetups(value.meetups),
     boxHistory: sanitizeBoxHistory(value.boxHistory),
     alertRules: sanitizeAlertRules(value.alertRules),
+    flare: sanitizeFlare(value.flare),
+    groups: sanitizeGroups(value.groups),
+    catchPosts: sanitizeCatchPosts(value.catchPosts),
+    favouriteMarks: sanitizeFavouriteMarks(value.favouriteMarks),
   };
 }

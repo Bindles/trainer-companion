@@ -595,7 +595,7 @@ export function SettingsScreen() {
       <Card>
         <Text variant="caption" color={colors.muted}>{tr('VERSION', 'バージョン')}</Text>
         <Text variant="heading">{APP_VERSION} · {BUILD_LABEL}</Text>
-        <Text variant="caption" color={colors.muted}>{tr('WHAT’S NEW IN 1.0', '1.0の新機能')}</Text>
+        <Text variant="caption" color={colors.muted}>{tr('WHAT’S NEW IN 1.1', '1.1の新機能')}</Text>
         {BUILD_NOTES.map((note) => (
           <Text key={note.en} variant="small" color={colors.ink}>• {language === 'ja' ? note.ja : note.en}</Text>
         ))}

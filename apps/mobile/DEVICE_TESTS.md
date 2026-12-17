@@ -21,8 +21,8 @@ cell you use.
    Record the build:
    - the EAS build ID, or the SHA-256 of the APK/IPA;
    - **More → Settings → About** must show the version that matches the shipped
-     tag. For the `v1.0.2` candidate, that is **1.0.2 · December 2026**; the
-     latest shipped tag `v1.0.1` reports **1.0.1 · December 2026**.
+     tag. For the `v1.1.0` build, that is **1.1.0 · December 2026**; the earlier
+     `v1.0.2` tag reports **1.0.2 · December 2026**.
 2. Record each phone: model, OS version and app language.
 3. Use a test phone. Start from a clean install, or use **Delete everything**
    on the test phone before the run. C10 adds up to 100 entries to the Box.

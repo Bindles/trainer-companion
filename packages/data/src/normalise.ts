@@ -1,5 +1,5 @@
 import type { Form, Move, Stats, TypeName } from '@pt/engine';
-import type { PveSnapshot, PvpokeGamemaster, PvpokeMove, PvpokePokemon } from './schema.js';
+import type { EvolutionFixture, PveSnapshot, PvpokeGamemaster, PvpokeMove, PvpokePokemon } from './schema.js';
 
 const TYPE_SET = new Set([
   'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison',
@@ -83,7 +83,12 @@ export interface NormalisedCatalogue {
  * One normalisation pass. PvPoke owns identities and PvP move data; PokeMiners
  * owns PvE power/duration/energy; neither shape is allowed into the app.
  */
-export function normalise(pvpoke: PvpokeGamemaster, pve: PveSnapshot, ja: Record<string, string>): NormalisedCatalogue {
+export function normalise(
+  pvpoke: PvpokeGamemaster,
+  pve: PveSnapshot,
+  ja: Record<string, string>,
+  evolution?: EvolutionFixture,
+): NormalisedCatalogue {
   const warnings: string[] = [];
   const pveById = new Map(Object.entries(pve.moves));
   const moves: Move[] = [];
@@ -102,7 +107,8 @@ export function normalise(pvpoke: PvpokeGamemaster, pve: PveSnapshot, ja: Record
     const fastMoves = raw.fastMoves.filter((id) => moveById.get(id)?.isFast);
     const chargedMoves = raw.chargedMoves.filter((id) => moveById.get(id) && !moveById.get(id)!.isFast);
     const base: Stats = { atk: raw.baseStats.atk, def: raw.baseStats.def, sta: raw.baseStats.hp };
-    forms.push({
+    const traits = evolution?.forms[raw.speciesId];
+    const form: Form = {
       id: raw.speciesId,
       speciesId: baseSpeciesId(raw.speciesId),
       dex: raw.dex,
@@ -118,7 +124,25 @@ export function normalise(pvpoke: PvpokeGamemaster, pve: PveSnapshot, ja: Record
       fastMoves,
       chargedMoves,
       defaultIvs: parseDefaultIvs(raw),
-    });
+    };
+    if (traits?.buddyKm !== undefined) form.buddyKm = traits.buddyKm;
+    if (traits?.genderRate !== undefined) form.genderRate = traits.genderRate;
+    if (traits?.evolvesTo && traits.evolvesTo.length > 0) form.evolvesTo = traits.evolvesTo;
+    forms.push(form);
+  }
+
+  // Regional and other stable alternate forms inherit buddy distance and
+  // gender ratio from the base form when the game master has no separate row.
+  // Shadow, Mega and Primal rows read them through `evolutionTraits` instead
+  // so the bundle does not duplicate the same values hundreds of times.
+  const byId = new Map(forms.map((form) => [form.id, form]));
+  for (const form of forms) {
+    if (form.isShadow || form.isMega || form.isPrimal) continue;
+    if (form.buddyKm !== undefined && form.genderRate !== undefined) continue;
+    const base = byId.get(form.speciesId);
+    if (!base || base.id === form.id) continue;
+    if (form.buddyKm === undefined && base.buddyKm !== undefined) form.buddyKm = base.buddyKm;
+    if (form.genderRate === undefined && base.genderRate !== undefined) form.genderRate = base.genderRate;
   }
 
   return { forms, moves, warnings };

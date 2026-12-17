@@ -1,6 +1,6 @@
 # Operations — Trainer Companion
 
-Status: **proposed runbook, 17 December 2026.** It describes the v1.0.2
+Status: **proposed runbook, 17 December 2026.** It describes the v1.1.0
 deployment (the last deploy) and the optional Supabase project. Targets marked
 **proposed** are goals, not measured guarantees. The app has no remote crash reporting and no
 24/7 pager; this runbook is written for a solo maintainer. A backup is not
@@ -30,14 +30,14 @@ There is no game-server connection, no push server and no analytics backend.
 
 | SLI | Proposed SLO | How it is measured | Current evidence |
 |---|---|---|---|
-| Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 after the v1.0.2 preview and production deploys (17 Dec 2026) and the v1.0.0/v1.0.1 deploys (13–14 Dec 2026); 6 h workflow exists |
+| Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 after the v1.1.0 preview and production deploys (17 Dec 2026), the v1.0.2 deploys (17 Dec 2026) and the v1.0.0/v1.0.1 deploys (13–14 Dec 2026); 6 h workflow exists |
 | `/api/health` | 99.9% | Smoke check | 24/24 includes health |
-| Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave-1 local; **2,657 ms** on the 13 Dec v1.0.0 deploy; **2,739–3,654 ms** across three 14 Dec v1.0.1 live runs; **2,666–3,082 ms** across three 17 Dec v1.0.2 live runs (medians of three) |
-| Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave-1 local; **295 ms** on the 13 Dec v1.0.0 deploy; **323–539 ms** across the three 14 Dec v1.0.1 live runs; **336–415 ms** across the three 17 Dec v1.0.2 live runs |
-| Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave-1 local; **196.8 KiB** on the 13 Dec v1.0.0 deploy, **197.6 KiB** on the 14 Dec v1.0.1 deploy and **186.0–186.2 KiB** on the 17 Dec v1.0.2 deploy |
+| Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave-1 local; **2,657 ms** on the 13 Dec v1.0.0 deploy; **2,739–3,654 ms** across three 14 Dec v1.0.1 live runs; **2,666–3,082 ms** across three 17 Dec v1.0.2 live runs; **2,519 ms** local v1.1.0 and **2,623–2,668 ms** across three 17 Dec v1.1.0 live runs (medians of three) |
+| Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave-1 local; **295 ms** on the 13 Dec v1.0.0 deploy; **323–539 ms** across the three 14 Dec v1.0.1 live runs; **336–415 ms** across the three 17 Dec v1.0.2 live runs; **332 ms** local v1.1.0 and **302–367 ms** across the three 17 Dec v1.1.0 live runs |
+| Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave-1 local; **196.8 KiB** on the 13 Dec v1.0.0 deploy, **197.6 KiB** on the 14 Dec v1.0.1 deploy and **186.0–186.2 KiB** on the 17 Dec v1.0.2 deploy, and **188.3 KiB** on the 17 Dec v1.1.0 deploy |
 | Relay availability | 99.5% when a relay is configured | Supabase status + a room probe | No hosted project exists here; not measured |
 | Data freshness | p95 < 6 h when a live feed is active | `packages/data/out/meta.json` and app stale banner | **Not active.** The shipped rotation is labelled sample data |
-| Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 24/24 on 13 Dec, on the 04:41 and 19:52 builds on 14 Dec, and on the 17 Dec v1.0.2 preview and production deploys; schedule every 6 h |
+| Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 24/24 on 13 Dec, on the 04:41 and 19:52 builds on 14 Dec, on the 17 Dec v1.0.2 preview and production deploys, and on the 17 Dec v1.1.0 preview and production deploys; schedule every 6 h |
 
 The error budget policy: if a month burns 50% of the web budget, freeze feature
 work until the cause is fixed; at 100%, ship only reliability fixes until the
@@ -100,41 +100,43 @@ failures as a P1 incident.
 
 ### Last deploy
 
-17 December 2026, 01:01 UTC, `v1.0.2` (`7b1ce74`): entry
-`index-BNIfWOMz.js` (571,073 B; SHA-256 `3f4aa2b2…`), catalogue
-`bundle.v1-DTx1pkiG.json` (674,607 B; 62,049 B brotli; SHA-256 `ed675e75…`;
-`.br` SHA-256 `91cd475c…`), worker 54,308 B (SHA-256 `60edaf3c…`) and service
-worker `55045806f14e` (16 precache files; the share card is deliberately not
-precached; SHA-256 `c6df4eb3…`). The head points at
-`/social-preview.png?v=5fb020e0` on this origin (288,602 B, 1200×630).
-The preview deploy passed 24/24 after its first smoke caught the old cached
-shell naming the previous entry; production then passed 24/24. `/blog`
-returned 200 and `/api/health` returned
-`{"ok":true,"app":"trainer-companion","auth":"freebuff"}`. Settings → About
-showed **1.0.2 · December 2026** and the new history note at 420 px and 360 px
-in English with no console error and no horizontal overflow; Japanese was not
-rechecked live. The live build was measured on 17 December in the
+17 December 2026, 22:09 UTC, `v1.1.0`: entry `index-BAe6rBN1.js`
+(577,127 B; SHA-256 `15851503…`), catalogue `bundle.v1-C3SjUUwF.json`
+(728,285 B; 67,002 B / 65.4 KiB brotli; SHA-256 `e97a2e21…`; `.br` SHA-256
+`0e8ee52e…`), worker 54,308 B (SHA-256 `60edaf3c…`, unchanged) and service
+worker `41f1c24c1474` (16 precache files; the share card is deliberately not
+precached; SHA-256 `05d3bf0a…`). The preview deploy came first at 22:08 UTC and
+passed 24/24. After the production deploy at 22:09 UTC, the first smoke caught
+an old cached shell naming the previous entry; once the origin served
+`index-BAe6rBN1.js`, the next run passed 24/24. `/blog` returned 200 and the served
+`group-rest` chunk includes the v1.1.0 post; `/api/health` returned
+`{"ok":true,"app":"trainer-companion","auth":"freebuff"}`. The live About
+screen was not rechecked in a browser; the served entry is the same
+`index-BAe6rBN1.js` as the local build, which shows **1.1.0 · December 2026**
+in Settings → About. The live build was measured on 17 December in the
 1.6 Mbps / 150 ms / 4× CPU profile with
 `bun scripts/measure-startup.ts https://trainer-companion-wjxl2c.freebuff.site`.
-Three runs gave cold app-ready medians of **3,082 ms** (range 2,838–5,663),
-**2,873 ms** (range 2,836–2,900) and **2,666 ms** (range 2,645–2,681), and
-repeat medians of **415 ms** (range 406–444), **356 ms** (range 349–363) and
-**336 ms** (range 320–336). The repeat downloaded no app JS in any run. Startup
-JS was 186.0–186.2 KiB and the total was 285.1–285.3 KiB. As on the v1.0.1
-deploy, the live catalogue body was 84.9–85.2 KiB on the wire because the host
-compresses the JSON instead of serving the 62,049-byte `.br` twin next to it.
-Each live run passed 7 of the 8 startup checks; the local build passes 9/9. The
-previous deploy was `v1.0.1` (`18ad8e1`, `index-CWL_cPe7.js`, service worker
-`136f1ee3dfdb`) on 14 December 2026; `v1.0.0` stays at `9fe14a9`
-(`index-Dk7wTeS5.js`). The v1.0.2 tag's own tree predates this section; read
-this page on `main` for the deploy record.
+Three runs gave cold app-ready medians of **2,623 ms** (range 2,564–5,835),
+**2,656 ms** (range 2,627–2,674) and **2,668 ms** (range 2,637–2,931), and
+repeat medians of **306 ms** (range 299–337), **302 ms** (range 299–325) and
+**367 ms** (range 333–424). Cold first paint medians were 388, 372 and 388 ms;
+repeat first paint medians were 40, 52 and 64 ms. The repeat downloaded no app
+JS in any run. Startup JS was 188.3 KiB and the total was 294.7–294.9 KiB. As
+on the earlier deploys, the live catalogue body was 92.4–92.6 KiB on
+the wire because the host compresses the JSON with gzip instead of serving the
+67,002-byte `.br` twin next to it. Each live run passed 7 of the 8 startup
+checks; the local build passes 9/9. The previous deploy was `v1.0.2`
+(`7b1ce74`, `index-BNIfWOMz.js`, service worker `55045806f14e`) on
+17 December 2026; `v1.0.1` stays at `18ad8e1` (`index-CWL_cPe7.js`) and
+`v1.0.0` at `9fe14a9` (`index-Dk7wTeS5.js`). The full release record, including
+the tag commit hash, stays on `main`.
 
 ### Rollback (web)
 
-1. `git checkout v1.0.1`, run `bun run site:build`, deploy the fresh
+1. `git checkout v1.0.2`, run `bun run site:build`, deploy the fresh
    `apps/mobile/dist` and `apps/mobile/deploy/worker.js`, then return to `main`.
-   Keep the same origin. The v1.0.1 entry was `index-CWL_cPe7.js`; a rollback to
-   v1.0.0 is the same rebuild from `9fe14a9`.
+   Keep the same origin. The v1.0.2 entry was `index-BNIfWOMz.js`; a rollback to
+   v1.0.1 or v1.0.0 is the same rebuild from `18ad8e1` or `9fe14a9`.
 2. Run `npm run smoke:prod`; confirm the previous entry hash and service worker
    version are served.
 3. Tell users to reload once. The new service worker drops the old cache on

@@ -1,7 +1,7 @@
 # Privacy — Trainer Companion
 
 > **Draft for legal review.** This describes the current tree honestly: the
-> v1.0.2 release (code version 1.0.2), which is also the live web build since
+> v1.1.0 release (code version 1.1.0), which is also the live web build since
 > 17 December 2026. It is not legal
 > advice and it is not a published privacy policy yet. A qualified
 > lawyer must review it, the operator's Supabase and hosting terms, and the
@@ -14,8 +14,8 @@ with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic.
 ## The short version
 
 - The core app works signed out and offline. Your box, scans, chat, trainer
-  circle, box history, alert rules, meetups, hunts and settings stay on your
-  device by default.
+  circle, box history, alert rules, meetups, raid flares, raid groups, catch
+  feed, favourite marks, hunts and settings stay on your device by default.
 - Nothing is uploaded unless you choose it: a manual cloud backup, an optional
   relay, or a sign-in.
 - Screenshots are read on the device. This build has **no analytics endpoint, no
@@ -34,6 +34,10 @@ with, endorsed by, or sponsored by Nintendo, The Pokémon Company, or Niantic.
 | Chat rooms, messages, cards and reactions | Local-first chat; the local store is authoritative |
 | Trainer circle (names, codes, notes) | Your private raid circle |
 | Meetup plans and RSVPs | Local plans and reminders |
+| Raid flare | One active 15-minute flare on the selected boss, with its room code and lit time; it reaches other devices only when a relay is configured |
+| Raid groups | Group name, home base, optional note, up to 20 circle members and a linked room code; excluded from cloud backups |
+| Catch feed | Up to 30 Box snapshots (species, CP, IVs, moves, trainer name) for the local feed; excluded from cloud backups; a share card leaves only when you send it |
+| Favourite colour marks | One of five colours per Box Pokémon id; travels with a manual cloud backup |
 | Hunts and event-checklist ticks | Local wishlists and progress |
 | Settings and your trainer profile | The app needs them to work the way you configured it |
 | Pro/entitlement state | Local UI state; store billing is not implemented |
@@ -59,11 +63,13 @@ contains:
 - your box and saved parties;
 - your portable settings, including your own trainer profile (name, handle,
   trainer code, team, level, bio, favourite type), chat and PvP preferences,
-  notification/quiet-hour settings, and your Pro-trial timestamp.
+  notification/quiet-hour settings, favourite colour marks, and your Pro-trial
+  timestamp.
 
-It does **not** contain scans, chat, your trainer circle, meetup plans, hunts,
-event-checklist ticks, box history, alert rules, OCR failure crops, usage counts,
-entitlement or screenshot thumbnails. The payload is compressed and
+It does **not** contain scans, chat, your trainer circle, meetup plans, raid
+flares, raid groups, catch posts, hunts, event-checklist ticks, box history,
+alert rules, OCR failure crops, usage counts, entitlement or screenshot
+thumbnails. The payload is compressed and
 base64-encoded; the database stores at most five snapshots per account.
 Row-level security limits each row to the signed-in account. The service-role
 key is never in the app.
@@ -135,6 +141,10 @@ It sends no collection data or screenshot; the host sees standard request data.
 | Data | How long |
 |---|---|
 | Box, parties, settings, trainer circle, meetups, hunts, checklists | Until you delete them or uninstall the app |
+| Raid flare | Until Put out, replaced, cloud restore or **Delete everything**; expires after 15 minutes |
+| Raid groups | Up to 12, until deleted, **Delete everything**, or a cloud restore keeps the local copy |
+| Catch feed | Up to 30, until removed, **Delete everything**, or a cloud restore keeps the local copy |
+| Favourite colour marks | Up to 5,000 valid entries, until cleared, replaced by a cloud restore or **Delete everything** |
 | Box history (Pro) | Last 100 changes (up to 5,000 snapshots), until undone, replaced or **Delete everything**; cleared by a cloud restore |
 | Alert rules (Pro) | Until you remove the rule, **Delete everything**, or a cloud restore clears them |
 | Scans | Last 500, until **Delete everything** |
@@ -219,12 +229,15 @@ publishing this policy.
 
 ## Changes and contact
 
-This draft is dated **17 December 2026** and covers the current tree (the v1.0.2
-release, live since 17 December 2026 and based on the v1.0.1 build of 14
-December 2026). The v1.0.2 bundle trim removes unused Supabase SDKs and adds a
-web-only legacy runtime shim; it does not change the data flows below. Material
-changes must update the effective date, the in-app What's new notes and the
-store labels.
+This draft is dated **17 December 2026** and covers the current tree (the v1.1.0
+release, live since 17 December 2026 and based on v1.0.2). v1.1.0 adds the
+evolution catalogue data and previews, the purification preview, Catch Check
+HP/level fields, raid flares, local-first raid groups, DM rooms, catch cards and
+a local catch feed, favourite colour marks and Compare 2. These stay on the
+device; favourite marks travel with a manual cloud backup, while flares, groups
+and catch posts are excluded. No new network path was added. Material changes
+must update the effective date, the in-app What's new notes and the store
+labels.
 
 - Privacy and deletion requests: `support@trainercompanion.app` (confirm the
   inbox is monitored before publishing).

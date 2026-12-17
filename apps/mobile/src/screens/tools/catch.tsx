@@ -57,6 +57,8 @@ export function CatchCheckScreen() {
   const [query, setQuery] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [cpText, setCpText] = useState('');
+  const [hpText, setHpText] = useState('');
+  const [levelInput, setLevelInput] = useState('');
   const [mode, setMode] = useState<Mode>('wild');
   const [weatherBoosted, setWeatherBoosted] = useState(false);
 
@@ -79,6 +81,19 @@ export function CatchCheckScreen() {
       : cp > 100_000
         ? tr('That CP is outside the game’s range.', 'そのCPはゲームの範囲外です。')
         : null;
+  // Optional manual narrowing: Poke Genie's calculator also accepts a known
+  // HP and level. A known level replaces the encounter range.
+  const hpValue = hpText.trim() ? Number(hpText.replace(/\D/g, '')) : null;
+  const levelNumber = Number(levelInput.replace(',', '.'));
+  const levelInputValid =
+    !levelInput.trim() ||
+    (Number.isFinite(levelNumber) &&
+      levelNumber >= 1 &&
+      levelNumber <= 50 &&
+      Math.abs(levelNumber * 2 - Math.round(levelNumber * 2)) < 1e-6);
+  const levelX2 = levelInput.trim() && levelInputValid ? Math.round(levelNumber * 2) : undefined;
+  const hp = hpValue !== null && Number.isInteger(hpValue) && hpValue >= 1 && hpValue <= 2000 ? hpValue : undefined;
+  const manualInputError = !levelInputValid || (hpText.trim() !== '' && hp === undefined);
   const result = useMemo(
     () =>
       form && !cpError
@@ -86,9 +101,11 @@ export function CatchCheckScreen() {
             mode: mode === 'wild' ? 'wild' : 'raid',
             weatherBoosted,
             ivFloor: mode === 'shadow' ? 6 : undefined,
+            levelX2,
+            hp,
           })
         : null,
-    [cp, cpError, form, mode, weatherBoosted],
+    [cp, cpError, form, hp, levelX2, mode, weatherBoosted],
   );
 
   const levels = useMemo(() => {
@@ -250,6 +267,41 @@ export function CatchCheckScreen() {
           placeholder={mode !== 'wild' ? tr('e.g. 2191', '例: 2191') : tr('e.g. 842', '例: 842')}
           accessibilityLabel={tr('Encounter CP', '遭遇CP')}
         />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Input
+              label={tr('HP (optional)', 'HP（任意）')}
+              value={hpText}
+              onChangeText={(text) => setHpText(text.replace(/\D/g, '').slice(0, 4))}
+              keyboardType="number-pad"
+              placeholder={tr('e.g. 142', '例: 142')}
+              accessibilityLabel={tr('Known HP', '分かっているHP')}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Input
+              label={tr('LEVEL (optional)', 'レベル（任意）')}
+              value={levelInput}
+              onChangeText={(text) =>
+                setLevelInput(text.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 4))
+              }
+              keyboardType="decimal-pad"
+              placeholder={tr('e.g. 20.5', '例: 20.5')}
+              accessibilityLabel={tr('Known level', '分かっているレベル')}
+            />
+          </View>
+        </View>
+        <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+          {tr(
+            'Know the HP or level? Enter them to narrow the spreads. A known level replaces the encounter range; use Wild catch for any caught level with no IV floor.',
+            'HPやレベルが分かれば入力して候補を絞れます。レベルを入力すると遭遇範囲を置き換えます。捕獲済みで下限なしの場合は野生を選んでください。',
+          )}
+        </Text>
+        {manualInputError ? (
+          <Text variant="small" color={colors.warn}>
+            {tr('HP must be 1–2000. Level must be 1–50, in half steps.', 'HPは1〜2000、レベルは1〜50の0.5刻みで入力してください。')}
+          </Text>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="small">{tr('Weather boosted', '天候ブースト')}</Text>
@@ -281,8 +333,8 @@ export function CatchCheckScreen() {
         result.solutions.length === 0 ? (
           <Callout tone="warning" title={tr('No legal spread', '合法な個体値なし')}>
             {tr(
-              'That CP is not possible for this species at these levels. Check the species form and whether the encounter was weather boosted.',
-              'この種族・このレベル範囲ではそのCPになりません。フォルムと天候ブーストを確認してください。',
+              'That CP is not possible for this species at these levels. Check the species form, the weather boost, and any HP or level you entered.',
+              'この種族・このレベル範囲ではそのCPになりません。フォルム・天候ブースト・入力したHPやレベルを確認してください。',
             )}
           </Callout>
         ) : (
@@ -384,8 +436,8 @@ export function CatchCheckScreen() {
 
             <Callout tone="info" title={tr('How to narrow it', '絞り込み方')}>
               {tr(
-                'Catch Check only uses species and CP. Open Auto IV after the catch to read the appraisal bars and save the exact spread to your Box.',
-                '捕獲チェックは種族とCPだけを使います。捕獲後に自動IVでアセスメントを読み取り、正確な個体値をボックスに保存してください。',
+                'Catch Check uses species, CP and any HP or level you enter. Open Auto IV after the catch to read the appraisal bars and save the exact spread to your Box.',
+                '捕獲チェックは種族・CP・入力したHPやレベルを使います。捕獲後に自動IVでアセスメントを読み取り、正確な個体値をボックスに保存してください。',
               )}
             </Callout>
           </>

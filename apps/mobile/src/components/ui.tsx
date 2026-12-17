@@ -409,13 +409,25 @@ export function ProgressBar({ percent, color = colors.accent }: { percent: numbe
   );
 }
 
-export function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Metric({
+  label,
+  value,
+  note,
+  labelColor = colors.muted,
+  valueColor = colors.ink,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  labelColor?: string;
+  valueColor?: string;
+}) {
   return (
     <View style={{ flex: 1, gap: 2 }}>
-      <Text variant="caption" color={colors.muted}>
+      <Text variant="caption" color={labelColor}>
         {label}
       </Text>
-      <Text variant="heading">{value}</Text>
+      <Text variant="heading" color={valueColor}>{value}</Text>
       {note ? (
         <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
           {note}

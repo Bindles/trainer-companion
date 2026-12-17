@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import type { BundleMeta, Catalogue, GameEvent } from '@pt/engine';
+import {
+  EVOLUTION_ITEM_LABELS,
+  EVOLUTION_LURE_LABELS,
+  TYPES,
+  type BundleMeta,
+  type Catalogue,
+  type GameEvent,
+} from '@pt/engine';
 import { buildBosses } from './bosses.js';
 import { BOSS_SEEDS, buildCups, EVENTS } from './fixtures.js';
 import { normalise } from './normalise.js';
@@ -14,8 +21,8 @@ export interface BuildResult {
 }
 
 export function buildBundle(fixtures: SourceFixtures, previous?: Catalogue): BuildResult {
-  const { pvpoke, pve, jaNames, rankings, snapshot } = fixtures;
-  const normalised = normalise(pvpoke, pve, jaNames);
+  const { pvpoke, pve, jaNames, evolution, rankings, snapshot } = fixtures;
+  const normalised = normalise(pvpoke, pve, jaNames, evolution);
   const formIds = new Set(normalised.forms.map((f) => f.id));
   const bosses = buildBosses(BOSS_SEEDS, normalised.forms, normalised.moves);
   const bossIds = new Set(bosses.map((b) => b.id));
@@ -39,7 +46,9 @@ export function buildBundle(fixtures: SourceFixtures, previous?: Catalogue): Bui
           ? normalised.moves.length
           : source.id === 'pokeapi'
             ? Object.keys(jaNames).length
-            : 0,
+            : source.id === 'pokeapi-species'
+              ? snapshot.counts.genderRates ?? 0
+              : 0,
     // The build only runs when every upstream fixture loaded. A source that
     // was fetched more than a day before the build is still called stale here
     // rather than pretending every label is uniformly fresh.
@@ -60,7 +69,7 @@ export function buildBundle(fixtures: SourceFixtures, previous?: Catalogue): Bui
   const meta: BundleMeta = {
     schemaVersion: 1,
     version,
-    builtAt: snapshot.fetchedAt,
+    builtAt: Math.max(snapshot.fetchedAt, ...snapshot.sources.map((s) => s.fetchedAt)),
     oldestSourceAt: Math.min(...snapshot.sources.map((s) => s.fetchedAt)),
     // Forms and moves are ingested upstream. Bosses, events and cups are
     // curated fixtures; the bundle says so rather than implying a live feed.
@@ -101,7 +110,87 @@ export function validateBundle(bundle: Catalogue): string[] {
     }
     if (form.base.atk <= 0 || form.base.def <= 0 || form.base.sta <= 0) errors.push(`Form ${form.id} has non-positive stats`);
     if (!form.nameEn || !form.nameJa) errors.push(`Form ${form.id} is missing a name`);
+    if (form.buddyKm !== undefined && (!Number.isFinite(form.buddyKm) || form.buddyKm <= 0)) {
+      errors.push(`Form ${form.id} has an invalid buddy distance`);
+    }
+    if (
+      form.genderRate !== undefined &&
+      (!Number.isInteger(form.genderRate) || form.genderRate < -1 || form.genderRate > 8)
+    ) {
+      errors.push(`Form ${form.id} has an invalid gender rate`);
+    }
   }
+  for (const form of bundle.forms) {
+    const targets = new Set<string>();
+    for (const step of form.evolvesTo ?? []) {
+      if (!formIds.has(step.to)) errors.push(`Form ${form.id} evolves to missing form ${step.to}`);
+      if (step.to === form.id) errors.push(`Form ${form.id} evolves to itself`);
+      if (targets.has(step.to)) errors.push(`Form ${form.id} lists evolution target ${step.to} twice`);
+      targets.add(step.to);
+      if (step.candy !== undefined && (!Number.isFinite(step.candy) || step.candy < 0)) {
+        errors.push(`Form ${form.id} evolution to ${step.to} has an invalid candy cost`);
+      }
+      if (step.buddyKm !== undefined && (!Number.isFinite(step.buddyKm) || step.buddyKm <= 0)) {
+        errors.push(`Form ${form.id} evolution to ${step.to} has an invalid buddy distance`);
+      }
+      if (step.itemCount !== undefined && (!Number.isFinite(step.itemCount) || step.itemCount <= 0)) {
+        errors.push(`Form ${form.id} evolution to ${step.to} has an invalid item count`);
+      }
+      if (step.gender !== undefined && step.gender !== 'male' && step.gender !== 'female') {
+        errors.push(`Form ${form.id} evolution to ${step.to} has an invalid gender requirement`);
+      }
+      if (step.item !== undefined && !(step.item in EVOLUTION_ITEM_LABELS)) {
+        errors.push(`Form ${form.id} evolution to ${step.to} has an unmapped item ${step.item}`);
+      }
+      if (step.lure !== undefined && !(step.lure in EVOLUTION_LURE_LABELS)) {
+        errors.push(`Form ${form.id} evolution to ${step.to} has an unmapped lure ${step.lure}`);
+      }
+      const counts = [
+        ['hearts', step.hearts],
+        ['treats', step.treats],
+        ['incense', step.incense],
+        ['catchCount', step.catchCount],
+        ['defeatCount', step.defeatCount],
+        ['raidWins', step.raidWins],
+        ['excellentThrows', step.excellentThrows],
+      ] as const;
+      for (const [name, value] of counts) {
+        if (value !== undefined && (!Number.isInteger(value) || value <= 0)) {
+          errors.push(`Form ${form.id} evolution to ${step.to} has an invalid ${name}`);
+        }
+      }
+      const typeLists = [
+        ['catchTypes', step.catchTypes],
+        ['defeatTypes', step.defeatTypes],
+        ['raidTypes', step.raidTypes],
+      ] as const;
+      for (const [name, values] of typeLists) {
+        if (!values) continue;
+        if (values.length === 0 || values.some((type) => !(TYPES as readonly string[]).includes(type))) {
+          errors.push(`Form ${form.id} evolution to ${step.to} has invalid ${name}`);
+        }
+      }
+    }
+  }
+  // Evolution branches must be acyclic; a loop would make the tree walker stop
+  // early and hide part of the family.
+  const visiting = new Set<string>();
+  const done = new Set<string>();
+  const formById = new Map(bundle.forms.map((form) => [form.id, form]));
+  const visit = (id: string): void => {
+    if (done.has(id)) return;
+    if (visiting.has(id)) {
+      errors.push(`Evolution graph has a cycle at ${id}`);
+      return;
+    }
+    visiting.add(id);
+    for (const step of formById.get(id)?.evolvesTo ?? []) {
+      if (formById.has(step.to)) visit(step.to);
+    }
+    visiting.delete(id);
+    done.add(id);
+  };
+  for (const form of bundle.forms) visit(form.id);
   for (const move of bundle.moves) {
     if (moveIds.has(move.id)) errors.push(`Duplicate move id ${move.id}`);
     moveIds.add(move.id);

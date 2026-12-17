@@ -372,6 +372,9 @@ export function portableCloudSettings(settings: Settings): Settings {
     meetups: [],
     boxHistory: [],
     alertRules: [],
+    flare: null,
+    groups: [],
+    catchPosts: [],
   });
   return {
     ...portable,
@@ -385,6 +388,12 @@ export function portableCloudSettings(settings: Settings): Settings {
     meetups: [],
     // Alert rules describe this device's watched targets and are not portable.
     alertRules: [],
+    // A flare points at a live chat room on this device, not a portable plan.
+    flare: null,
+    // Groups and catch posts are local social state, like friends and meetups.
+    // Favourite colour marks stay portable because they belong to the Box.
+    groups: [],
+    catchPosts: [],
     // Measurement is a per-device choice. A backup must never opt a new device
     // in; the restore path keeps the choice already made on that device.
     metricsOptIn: false,
@@ -531,6 +540,11 @@ export function backupToPortableSnapshot(
       boxHistory: [],
       // Alert rules belong to this device and clear on a cloud restore.
       alertRules: [],
+      // Flares point at local chat rooms outside the backup, so a restore clears them.
+      flare: null,
+      // Groups and catch posts are local social state, like meetups.
+      groups: current.settings.groups ?? [],
+      catchPosts: current.settings.catchPosts ?? [],
     }),
   };
 }

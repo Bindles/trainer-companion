@@ -12,8 +12,10 @@
  * hidden, empty), Today alert-rule states (list, picker, add, remove, empty),
  * boss lobby advanced states, raid top-counters states, Hunt Board row states,
  * event reminder,
- * catch-check weather and customize switches, and party-share states at 320
- * and 420 px, in English and Japanese.
+ * catch-check weather and customize switches, party-share states, and the
+ * v1.1 parity states (catch feed, DM room, raid group card/form, Box mark and
+ * compare view, Pokémon catch panel, Dex evolution tree) at 320 and 420 px, in
+ * English and Japanese.
  *
  * Hard failures (exit 1):
  *   - `<html lang>` matches the selected language;
@@ -167,6 +169,20 @@ const COPY = {
     onboardingNext: /^next$/i,
     onboardingBack: /^back$/i,
     onboardingExplore: /^explore on my own$/i,
+    catchFeedTitle: /^catch feed$/i,
+    dmName: 'DM · Misty',
+    marked: /^marked$/i,
+    all: /^all$/i,
+    compare2: /^compare 2$/i,
+    closeCompare: /^close compare$/i,
+    shareCatchTitle: /^share this catch$/i,
+    addToFeed: /^add to feed$/i,
+    updateInFeed: /^update in feed$/i,
+    message: /^message$/i,
+    newGroup: /^new group$/i,
+    closeGroupForm: /^close group form$/i,
+    groupName: 'Northside Raiders',
+    evolutionFamily: /^EVOLUTION FAMILY$/,
   },
   ja: {
     showHistory: /^履歴を見る（\d+件）$/,
@@ -235,6 +251,20 @@ const COPY = {
     onboardingNext: /^次へ$/,
     onboardingBack: /^戻る$/,
     onboardingExplore: /^自分で見て回る$/,
+    catchFeedTitle: /^捕獲フィード$/,
+    dmName: 'DM・Misty',
+    marked: /^マーク$/,
+    all: /^すべて$/,
+    compare2: /^2匹を比較$/,
+    closeCompare: /^比較を閉じる$/,
+    shareCatchTitle: /^この捕獲を共有$/,
+    addToFeed: /^フィードに追加$/,
+    updateInFeed: /^フィードを更新$/,
+    message: /^メッセージ$/,
+    newGroup: /^新しいグループ$/,
+    closeGroupForm: /^グループ入力を閉じる$/,
+    groupName: 'Northside Raiders',
+    evolutionFamily: /^進化系統$/,
   },
 } as const;
 
@@ -324,10 +354,80 @@ function proSeedState() {
   };
 }
 
-function seed(language: 'en' | 'ja', onboardingDone: boolean, pro = false) {
-  const proState = pro ? proSeedState() : null;
+function paritySeedState() {
+  const now = Date.now();
+  const garchomp = ownedPokemon({ cp: 1650, levelX2: 84 });
+  const dragonite = ownedPokemon({
+    id: 'd1',
+    formId: 'dragonite',
+    cp: 3200,
+    ivAtk: 15,
+    ivDef: 15,
+    ivSta: 15,
+    fastMove: 'DRAGON_TAIL',
+    chargedMove: 'OUTRAGE',
+    createdAt: now - 25 * 86_400_000,
+    updatedAt: now - 480_000,
+  });
   return {
-    box: proState?.box ?? [],
+    box: [garchomp, dragonite],
+    favouriteMarks: { g1: 'red' },
+    social: {
+      friends: [
+        {
+          id: 'friend:111122223333',
+          name: 'Misty',
+          trainerCode: '111122223333',
+          team: 'mystic',
+          note: 'Raid hour regular',
+          addedAt: now - 30_000,
+          lastRoomId: null,
+          favorite: false,
+        },
+      ],
+    },
+    groups: [
+      {
+        id: 'group:a11y',
+        name: 'Northside Raiders',
+        homeBase: 'City Park, north gate',
+        note: 'Wednesdays',
+        memberCodes: ['111122223333'],
+        roomId: null,
+        roomCode: null,
+        createdAt: now - 30_000,
+        updatedAt: now - 30_000,
+      },
+    ],
+    catchPosts: [
+      {
+        id: 'catchpost:d1',
+        pokemonId: 'd1',
+        formId: 'dragonite',
+        nickname: null,
+        cp: 3200,
+        levelX2: 80,
+        ivAtk: 15,
+        ivDef: 15,
+        ivSta: 15,
+        shiny: false,
+        shadow: false,
+        purified: false,
+        lucky: false,
+        fastMove: 'DRAGON_TAIL',
+        chargedMove: 'OUTRAGE',
+        trainerName: 'A11y Check',
+        createdAt: now - 20_000,
+      },
+    ],
+  };
+}
+
+function seed(language: 'en' | 'ja', onboardingDone: boolean, pro = false, parity = false) {
+  const proState = pro ? proSeedState() : null;
+  const parityState = parity ? paritySeedState() : null;
+  return {
+    box: proState?.box ?? parityState?.box ?? [],
     parties: [],
     scans: [],
     seeded: true,
@@ -339,6 +439,7 @@ function seed(language: 'en' | 'ja', onboardingDone: boolean, pro = false) {
       profile: {
         localId: 'a11y-local',
         displayName: 'A11y Check',
+        ...(parityState ? { trainerCode: '123456789012' } : {}),
       },
       ...(proState
         ? {
@@ -346,6 +447,15 @@ function seed(language: 'en' | 'ja', onboardingDone: boolean, pro = false) {
             gettingStartedDismissed: true,
             boxHistory: proState.boxHistory,
             alertRules: proState.alertRules,
+          }
+        : {}),
+      ...(parityState
+        ? {
+            gettingStartedDismissed: true,
+            favouriteMarks: parityState.favouriteMarks,
+            social: parityState.social,
+            groups: parityState.groups,
+            catchPosts: parityState.catchPosts,
           }
         : {}),
     },
@@ -535,6 +645,7 @@ async function openAs(
   language: 'en' | 'ja',
   onboardingDone: boolean,
   pro = false,
+  parity = false,
 ): Promise<{ page: Page; close: () => Promise<void> }> {
   const context = await browser.newContext({
     viewport,
@@ -551,7 +662,7 @@ async function openAs(
         // A failed seed shows up as an onboarding dialog on a later page.
       }
     },
-    { key: APP_STATE_KEY, state: seed(language, onboardingDone, pro) },
+    { key: APP_STATE_KEY, state: seed(language, onboardingDone, pro, parity) },
   );
   const page = await context.newPage();
   await serveBlogImages(page);
@@ -1090,6 +1201,66 @@ async function auditProStates(
   await auditPage(page, label('Pro screen'));
 }
 
+async function auditParityStates(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  const label = (state: string) => `${language} / ${viewportName} / ${state}`;
+
+  // Dex entry: evolution tree, CP preview and species traits.
+  await page.goto(origin + '/dex/1', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await page.getByText(copy.evolutionFamily).first().waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Dex evolution tree'));
+
+  // Trainer Network: catch feed card and Message -> DM room.
+  await page.goto(origin + '/friends', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await page.getByText(copy.catchFeedTitle).waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Trainer Network catch feed'));
+  await page.getByRole('button', { name: copy.message }).click();
+  await page.waitForURL((url) => url.pathname.startsWith('/chat'), { timeout: 15_000 });
+  await page.getByText(copy.dmName).first().waitFor({ timeout: 15_000 });
+  await auditPage(page, label('DM room'));
+
+  // Meetups: local group card and group form.
+  await page.goto(origin + '/meetups', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await page.getByText(copy.groupName).first().waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Meetups raid group'));
+  await page.getByRole('button', { name: copy.newGroup }).click();
+  await page.getByRole('button', { name: copy.closeGroupForm }).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Meetups group form'));
+
+  // Box: favourite mark, Marked facet, Compare 2 and Pokémon catch panel.
+  await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const markedRow = page.getByRole('button', { name: /CP 1650/ });
+  await markedRow.waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Box with favourite mark'));
+  await page.getByRole('button', { name: copy.marked }).click();
+  await markedRow.waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Box marked facet'));
+  await page.getByRole('button', { name: copy.all }).click();
+  await page.getByRole('button', { name: copy.select }).click();
+  await page.getByRole('button', { name: /CP 1650/ }).click();
+  await page.getByRole('button', { name: /CP 3200/ }).click();
+  await page.getByRole('button', { name: copy.compare2 }).click();
+  await page.getByRole('button', { name: copy.closeCompare }).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Box compare view'));
+  await page.getByRole('button', { name: copy.closeCompare }).click();
+  await page.getByRole('button', { name: copy.closeCompare }).waitFor({ state: 'detached', timeout: 10_000 });
+  await page.getByRole('button', { name: /CP 1650/ }).click();
+  await page.getByText(copy.shareCatchTitle).waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Pokémon catch panel'));
+  await page.getByRole('button', { name: copy.addToFeed }).click();
+  await page.getByRole('button', { name: copy.updateInFeed }).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Pokémon catch panel after add'));
+}
+
 async function main(): Promise<void> {
   const { server, origin } = await startStaticServer();
   let browser: Browser | null = null;
@@ -1172,6 +1343,27 @@ async function main(): Promise<void> {
       }
     }
 
+    // v1.1 parity states are a separate seeded install per viewport and language.
+    for (const viewport of VIEWPORTS) {
+      for (const language of LANGUAGES) {
+        const { page, close } = await openAs(browser, viewport, language, true, false, true);
+        const consoleProblems = collectConsoleProblems(page);
+        try {
+          await auditParityStates(page, origin, viewport.name, language);
+        } finally {
+          await close();
+        }
+        if (consoleProblems.length) {
+          violations.push({
+            kind: 'page',
+            element: 'console',
+            detail: consoleProblems.join('; ').slice(0, 600),
+            page: `${language} / ${viewport.name} / v1.1 parity states`,
+          });
+        }
+      }
+    }
+
     // First-run is a separate fresh install per viewport and language.
     for (const viewport of VIEWPORTS) {
       for (const language of LANGUAGES) {
@@ -1214,7 +1406,7 @@ async function main(): Promise<void> {
     return;
   }
   console.log(
-    `\nPASS accessibility gate: 6 tab roots + Blog + Pro + free/Pro party share + Quick Find (initial/no results) + First run (steps 1-3) + Scan modal (auto/pick/confirm/saved) + party invite modal (valid/invalid code, import) + Box rename form (all/selected scope, apply) + Pro box history (Box/Pokémon, expanded, undo, single, hidden, empty) + Today alert rules (list, picker, add, remove, empty) + boss lobby advanced + raid top counters + Hunt Board row + event/catch-check/customize switches, EN/JA, 320/420 px.`,
+    `\nPASS accessibility gate: 6 tab roots + Blog + Pro + free/Pro party share + Quick Find (initial/no results) + First run (steps 1-3) + Scan modal (auto/pick/confirm/saved) + party invite modal (valid/invalid code, import) + Box rename form (all/selected scope, apply) + Pro box history (Box/Pokémon, expanded, undo, single, hidden, empty) + Today alert rules (list, picker, add, remove, empty) + boss lobby advanced + raid top counters + Hunt Board row + event/catch-check/customize switches + v1.1 parity states (catch feed, DM room, raid group/form, Box mark/compare, Pokémon catch panel, Dex evolution tree), EN/JA, 320/420 px.`,
   );
   if (warnings.length) console.log(`     ${warnings.length} 44 px warning(s); no WCAG AA failure.`);
 }

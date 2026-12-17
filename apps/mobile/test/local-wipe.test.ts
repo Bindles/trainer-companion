@@ -36,7 +36,11 @@ describe('local wipe', () => {
     expect(reset.pvp.teams).toEqual([]);
     expect(reset.meetups).toEqual([]);
     expect(reset.hunts).toEqual([]);
+    expect(reset.flare).toBeNull();
     expect(reset.alertRules).toEqual([]);
+    expect(reset.groups).toEqual([]);
+    expect(reset.catchPosts).toEqual([]);
+    expect(reset.favouriteMarks).toEqual({});
     expect(reset.notifications.dailyReset).toBe(false);
     expect(reset.profile.displayName).toBe(defaultSettings().profile.displayName);
   });

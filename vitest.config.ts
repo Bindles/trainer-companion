@@ -24,7 +24,7 @@ export default defineConfig({
       '**/fixtures/**',
     ],
     thresholds: {
-      // Measured 75.16 / 63.74 / 69.16 / 78.32 on the v1.0.2 release gate;
+      // Measured 74.61 / 63.56 / 69.08 / 77.96 on the v1.1.0 release gate;
       // the floor keeps a 1.2-2.2
       // point margin so a refactor does not redden CI by noise.
       statements: 74,

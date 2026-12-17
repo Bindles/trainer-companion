@@ -14,6 +14,7 @@ separate content site.
 
 | Date | Post | What it covers |
 |---|---|---|
+| 17 December 2026 | [v1.1.0: evolution trees, raid flares, and local groups](v1.1.0.md) | The Roadmap 1.0 parity pass, the evolution catalogue, and the gates that still need a device or a hosted project. |
 | 13 December 2026 | [v1.0.0: faster saves, a finish board, and a live web build](v1.0.0.md) | The first release candidate, the split-record save path, and the cards that were still open at release. |
 
 ## Why a blog in the repository

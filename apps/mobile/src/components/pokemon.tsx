@@ -116,6 +116,8 @@ export function PokemonRow({
   right,
   showTags = true,
   lang = 'en',
+  markColor = null,
+  markLabel = null,
 }: {
   mon: OwnedPokemon;
   form: Form | undefined;
@@ -127,11 +129,13 @@ export function PokemonRow({
   right?: React.ReactNode;
   showTags?: boolean;
   lang?: 'en' | 'ja';
+  markColor?: string | null;
+  markLabel?: string | null;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${form ? (lang === 'ja' ? form.nameJa : form.nameEn) : mon.formId} CP ${mon.cp}`}
+      accessibilityLabel={`${form ? (lang === 'ja' ? form.nameJa : form.nameEn) : mon.formId} CP ${mon.cp}${markLabel ? ` · ${markLabel}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, pressed && { opacity: 0.8 }]}
     >
@@ -147,6 +151,12 @@ export function PokemonRow({
       <PokemonAvatar form={form} thumbnailUri={mon.thumbnailUri} shadow={mon.flags.shadow} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {markColor ? (
+            <View
+              testID={`mark-dot-${mon.id}`}
+              style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: markColor }}
+            />
+          ) : null}
           <Text variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
             {mon.nickname || (form ? (lang === 'ja' ? form.nameJa : form.nameEn) : mon.formId)}
           </Text>

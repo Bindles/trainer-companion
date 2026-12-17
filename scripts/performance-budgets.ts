@@ -26,9 +26,16 @@ export const PERFORMANCE_BUDGETS = {
      * bundling the native-only URL polyfill out of the web auth loader, shimming
      * the unused Supabase Storage and Functions SDKs, and dropping the legacy
      * regenerator-runtime shim from tesseract.js; the v1.0.2 release gate measures
-     * 430.7 KiB gzip in total and the lazy auth chunk measures 47.3 KiB.
+     * 430.7 KiB gzip in total and the lazy auth chunk measures 47.3 KiB. The
+     * tree after v1.0.2 (Roadmap 1.0 parity tools and flares) measures 433.8 KiB
+     * gzip, 2.2 KiB under the cap. The v1.1 local parity pass (raid groups, DM
+     * rooms, catch cards and local feed, favourite marks and compare) measures
+     * 440.6 KiB gzip across 16 chunks. Adding the evolution tree and CP preview
+     * measures 443.7 KiB gzip, under 444. The v1.1.0 release adds the v1.1.0
+     * blog post (raw Markdown inlined in the lazy rest chunk) and measures
+     * 446.6 KiB gzip across 16 chunks, so the cap is 448.
      */
-    totalJsGzipKib: 436,
+    totalJsGzipKib: 448,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
     largestJsGzipKib: 384,
   },
@@ -53,11 +60,21 @@ export const PERFORMANCE_BUDGETS = {
      * 4,262,183 / 3,078,217, so the gate became 4.29/3.10. Shimming the unused
      * Supabase Storage and Functions SDKs in Metro measures Android 4,143,933 /
      * 3,044,859 and iOS 4,132,126 / 3,036,664 on the v1.0.2 release gate, so the
-     * gate is 4.16/3.06.
+     * gate became 4.16/3.06. The tree after v1.0.2 (Roadmap 1.0 parity tools
+     * and the flare countdown, Copy code button and 10 HP floor fix) measures
+     * Android 4,161,523 / 3,058,683 and iOS 4,148,608 / 3,050,488. That is
+     * measured current artifacts plus ~10 KB of platform jitter, rounded up to
+     * 0.01 MB, so the gate became 4.18/3.07. The v1.1 local parity pass
+     * measures Android 4,206,267 / 3,089,862 and iOS 4,193,524 / 3,081,663,
+     * which set 4.22/3.10. The evolution catalogue fields, tree and CP preview
+     * measure Android 4,249,104 / 3,148,025 and iOS 4,235,779 / 3,139,826;
+     * measured artifacts plus ~10 KB of jitter still fit 4.26/3.16. The v1.1.0
+     * release (version and release notes) measures Android 4,249,681 / 3,148,774
+     * and iOS 4,236,132 / 3,140,575, still inside 4.26/3.16.
      */
-    hbcMegabytes: 4.16,
+    hbcMegabytes: 4.26,
     /** Minified JS emitted with `--no-bytecode`, in decimal MB. */
-    jsMegabytes: 3.06,
+    jsMegabytes: 3.16,
   },
   catalogue: {
     /** apps/mobile/assets/bundle.v1.json, the data every install carries. */

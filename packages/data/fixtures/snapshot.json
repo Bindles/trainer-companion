@@ -1,5 +1,5 @@
 {
-  "fetchedAt": 1796168101483,
+  "fetchedAt": 1797537502900,
   "sources": [
     {
       "id": "pvpoke",
@@ -15,14 +15,22 @@
     },
     {
       "id": "pokeapi",
-      "label": "PokeAPI species names",
+      "label": "PokeAPI Japanese species names",
       "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv",
       "fetchedAt": 1796168101483
+    },
+    {
+      "id": "pokeapi-species",
+      "label": "PokeAPI species gender ratios and evolution inputs",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species.csv",
+      "fetchedAt": 1797537502900
     }
   ],
   "counts": {
     "pokemon": 1753,
     "moves": 403,
-    "jaNames": 1025
+    "jaNames": 1025,
+    "evolution": 1066,
+    "genderRates": 1025
   }
 }

@@ -1,5 +1,7 @@
+import type { Form, Move, OwnedPokemon } from '@pt/engine';
 import type { Meetup } from './meetups';
 import type { TeamId, TrainerIdentitySettings } from './settings';
+import type { CatchPost } from './catch-posts';
 import { typeName } from './theme';
 
 /**
@@ -209,6 +211,138 @@ export function meetupCardSvg(
     body.push(svgText(64, dividerY + 140 + index * 30, 22, '#9BBAB0', line));
   });
   return cardFrame('#78F0C2', language === 'ja' ? 'ミートアップ' : 'MEETUP', `${meetup.title} · Trainer Companion`, body);
+}
+
+export interface CatchCardData {
+  name: string;
+  dex: number;
+  cp: number;
+  levelText: string;
+  ivAtk: number;
+  ivDef: number;
+  ivSta: number;
+  shiny: boolean;
+  shadow: boolean;
+  purified: boolean;
+  lucky: boolean;
+  fastMove: string;
+  chargedMove: string;
+  trainerName: string;
+  language: 'en' | 'ja';
+}
+
+/** Format a level from its doubled integer (levelX2) without float noise. */
+export function formatLevel(levelX2: number): string {
+  const whole = Math.floor(levelX2 / 2);
+  return levelX2 % 2 === 0 ? `L${whole}` : `L${whole}.5`;
+}
+
+function catchFlagLabels(data: CatchCardData): string[] {
+  const ja = data.language === 'ja';
+  return [
+    data.shiny ? (ja ? '色違い' : 'Shiny') : '',
+    data.shadow ? (ja ? 'シャドウ' : 'Shadow') : '',
+    data.purified ? (ja ? 'リトレーン' : 'Purified') : '',
+    data.lucky ? (ja ? 'キラ' : 'Lucky') : '',
+  ].filter(Boolean);
+}
+
+function pokemonDisplayName(form: Form, language: 'en' | 'ja'): string {
+  return language === 'ja' ? form.nameJa : form.nameEn;
+}
+
+function moveLabel(id: string | null, moves: Map<string, Move>): string {
+  if (!id) return '';
+  return moves.get(id)?.name ?? id;
+}
+
+export function catchCardDataFromOwned(input: {
+  mon: OwnedPokemon;
+  form: Form;
+  moves: Map<string, Move>;
+  trainerName: string;
+  language: 'en' | 'ja';
+}): CatchCardData {
+  const { mon, form } = input;
+  return {
+    name: mon.nickname || pokemonDisplayName(form, input.language),
+    dex: form.dex,
+    cp: mon.cp,
+    levelText: formatLevel(mon.levelX2),
+    ivAtk: mon.ivAtk,
+    ivDef: mon.ivDef,
+    ivSta: mon.ivSta,
+    shiny: mon.flags.shiny === true,
+    shadow: mon.flags.shadow === true,
+    purified: mon.flags.purified === true,
+    lucky: mon.flags.lucky === true,
+    fastMove: moveLabel(mon.fastMove, input.moves),
+    chargedMove: moveLabel(mon.chargedMove, input.moves),
+    trainerName: input.trainerName.trim() || (input.language === 'ja' ? 'ローカルトレーナー' : 'Local Trainer'),
+    language: input.language,
+  };
+}
+
+export function catchCardDataFromPost(
+  post: CatchPost,
+  form: Form,
+  moves: Map<string, Move>,
+  language: 'en' | 'ja',
+): CatchCardData {
+  return {
+    name: post.nickname || pokemonDisplayName(form, language),
+    dex: form.dex,
+    cp: post.cp,
+    levelText: formatLevel(post.levelX2),
+    ivAtk: post.ivAtk,
+    ivDef: post.ivDef,
+    ivSta: post.ivSta,
+    shiny: post.shiny,
+    shadow: post.shadow,
+    purified: post.purified,
+    lucky: post.lucky,
+    fastMove: moveLabel(post.fastMove, moves),
+    chargedMove: moveLabel(post.chargedMove, moves),
+    trainerName: post.trainerName || (language === 'ja' ? 'ローカルトレーナー' : 'Local Trainer'),
+    language,
+  };
+}
+
+export function catchCardSvg(data: CatchCardData): string {
+  const ja = data.language === 'ja';
+  const nameLines = wrapText(data.name, ja ? 11 : 17, 2);
+  const ivTotal = data.ivAtk + data.ivDef + data.ivSta;
+  const ivPercent = ((ivTotal / 45) * 100).toFixed(1);
+  const flags = catchFlagLabels(data);
+  const body: string[] = [];
+  nameLines.forEach((line, index) => {
+    body.push(svgText(64, 184 + index * 56, 52, '#F3FFF9', line, { weight: 800 }));
+  });
+  // The CP block sits on the right so a two-line name never collides with it.
+  body.push(svgText(1136, 218, 86, '#78F0C2', String(data.cp), { anchor: 'end', weight: 800 }));
+  body.push(svgText(1136, 256, 20, '#4B8F78', 'CP', { anchor: 'end', weight: 700, letterSpacing: 2 }));
+  body.push(`<line x1="64" y1="292" x2="1136" y2="292" stroke="#1E4A3B" stroke-width="1"/>`);
+  body.push(
+    svgText(
+      64,
+      344,
+      26,
+      '#F3FFF9',
+      `IV ${data.ivAtk}/${data.ivDef}/${data.ivSta} · ${ivPercent}% · ${data.levelText} · #${data.dex}`,
+      { weight: 700 },
+    ),
+  );
+  if (flags.length > 0) {
+    body.push(svgText(64, 390, 24, '#78F0C2', flags.join(' · '), { weight: 700 }));
+  }
+  if (data.fastMove) {
+    body.push(svgText(64, 442, 24, '#9BBAB0', `${ja ? 'ノーマル' : 'Fast'}: ${data.fastMove}`));
+  }
+  if (data.chargedMove) {
+    body.push(svgText(64, 482, 24, '#9BBAB0', `${ja ? 'スペシャル' : 'Charged'}: ${data.chargedMove}`));
+  }
+  body.push(svgText(64, 538, 22, '#4B8F78', `${ja ? 'トレーナー' : 'Trainer'}: ${data.trainerName}`));
+  return cardFrame('#78F0C2', ja ? '捕獲カード' : 'CATCH CARD', `${data.name} · Trainer Companion`, body);
 }
 
 function icsEscape(value: string): string {

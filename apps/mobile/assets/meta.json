@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "v1-9077d3a57d",
-  "builtAt": 1796168101483,
+  "version": "v1-80219e79d4",
+  "builtAt": 1797537502900,
   "oldestSourceAt": 1796168101483,
   "sampleRotation": true,
   "sources": [
@@ -10,19 +10,26 @@
       "label": "PvPoke gamemaster",
       "fetchedAt": 1796168101483,
       "recordCount": 1623,
-      "status": "ok"
+      "status": "stale"
     },
     {
       "id": "pokeminers",
       "label": "PokeMiners game masters",
       "fetchedAt": 1796168101483,
       "recordCount": 301,
-      "status": "ok"
+      "status": "stale"
     },
     {
       "id": "pokeapi",
-      "label": "PokeAPI species names",
+      "label": "PokeAPI Japanese species names",
       "fetchedAt": 1796168101483,
+      "recordCount": 1025,
+      "status": "stale"
+    },
+    {
+      "id": "pokeapi-species",
+      "label": "PokeAPI species gender ratios and evolution inputs",
+      "fetchedAt": 1797537502900,
       "recordCount": 1025,
       "status": "ok"
     }
@@ -35,6 +42,6 @@
     "cups": 5
   },
   "changelog": [],
-  "gzipBytes": 86150,
-  "rawBytes": 674607
+  "gzipBytes": 94085,
+  "rawBytes": 728285
 }

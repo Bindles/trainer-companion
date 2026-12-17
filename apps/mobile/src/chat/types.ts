@@ -1,4 +1,4 @@
-export type ChatRoomKind = 'raid' | 'trade' | 'battle' | 'shiny' | 'general';
+export type ChatRoomKind = 'raid' | 'trade' | 'battle' | 'shiny' | 'general' | 'dm';
 
 export type ChatAccent = 'moss' | 'violet' | 'gold' | 'ocean' | 'rose';
 
@@ -132,6 +132,7 @@ export const CHAT_ROOM_KINDS: Array<{
   { id: 'battle', en: 'Battle', ja: 'バトル', icon: '⚔' },
   { id: 'shiny', en: 'Shiny hunt', ja: '色違い探し', icon: '✦' },
   { id: 'general', en: 'General', ja: '一般', icon: '◎' },
+  { id: 'dm', en: 'Direct message', ja: 'ダイレクトメッセージ', icon: '✉' },
 ];
 
 export const QUICK_REACTIONS = ['🔥', '👏', '✨', '🤝', '⚡', '👀'];

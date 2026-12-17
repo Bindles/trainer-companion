@@ -1,8 +1,9 @@
 # Threat model
 
-Status: 17 December 2026. Scope: the current tree (the `v1.0.2` release:
-the v1.0.1 web work, the Pro box history/alert rules/party share pages, and the
-Supabase Storage/Functions shims), the static web deployment and Worker, the
+Status: 17 December 2026. Scope: the current tree (the `v1.1.0` release:
+the Roadmap 1.0 parity pass, evolution data and previews, purification preview,
+raid flares, local-first raid groups, DM rooms, catch cards/feed, favourite
+marks and the v1.0.2 Pro features), the static web deployment and Worker, the
 Supabase backup migration and the optional Realtime relay. This is a working
 model, not a certification or a legal opinion.
 
@@ -68,8 +69,11 @@ model, not a certification or a legal opinion.
 ## Review
 
 - Reviewed: 13 December 2026, against `v1.0.0` plus the committed C11-2 fix.
-- Re-review before v1.0.2 is published, before the first public store listing, and
-  after any change to auth, relay, backup payload or a new data egress.
+- Updated: 17 December 2026, against `v1.1.0`. The new local stores (flares,
+  groups, catch feed, favourite marks) add no network path; DM rooms reuse the
+  ordinary chat relay, so the public-relay disclosure applies to them.
+- Re-review before the next public store listing, and after any change to auth,
+  relay, backup payload or a new data egress.
 - The hosted RLS and relay checks in `FINISH.md` C8/C9 are still blocked. Until
   they pass, this model treats the hosted boundary as unverified.
 - Legal review of the privacy policy and terms is required before a public store

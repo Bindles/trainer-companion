@@ -9,11 +9,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { extractEvolutionFixture, parseGenderRates, type PmEvolutionTemplate } from '../src/evolution.js';
 
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures');
 const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json';
 const POKEMINERS = 'https://raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json';
 const JA_NAMES = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv';
+const GENDER_RATES = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species.csv';
 const RANKINGS = (cap: number) =>
   `https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-${cap}.json`;
 
@@ -122,6 +124,12 @@ export async function refreshFixtures(): Promise<void> {
   if (!csvResponse.ok) throw new Error(`JA names -> HTTP ${csvResponse.status}`);
   const ja = parseJapaneseNames(await csvResponse.text());
 
+  console.log('Fetching gender ratios…');
+  const speciesResponse = await fetch(GENDER_RATES);
+  if (!speciesResponse.ok) throw new Error(`Gender rates -> HTTP ${speciesResponse.status}`);
+  const genderRates = parseGenderRates(await speciesResponse.text());
+  const evolution = extractEvolutionFixture(pm as unknown as PmEvolutionTemplate[], pvpoke, genderRates);
+
   console.log('Fetching PvPoke rankings…');
   const rankings: Record<string, string[]> = {};
   for (const cap of [1500, 2500, 10000]) {
@@ -132,6 +140,7 @@ export async function refreshFixtures(): Promise<void> {
   writeFileSync(join(FIXTURES, 'pvpoke.gamemaster.json'), JSON.stringify(pvpoke));
   writeFileSync(join(FIXTURES, 'pokeminers.moves.json'), JSON.stringify(pokeminers));
   writeFileSync(join(FIXTURES, 'ja-names.json'), JSON.stringify(ja));
+  writeFileSync(join(FIXTURES, 'evolution.json'), JSON.stringify(evolution));
   writeFileSync(join(FIXTURES, 'rankings.json'), JSON.stringify(rankings));
   writeFileSync(
     join(FIXTURES, 'snapshot.json'),
@@ -141,9 +150,21 @@ export async function refreshFixtures(): Promise<void> {
         sources: [
           { id: 'pvpoke', label: 'PvPoke gamemaster', url: PVPOKE, fetchedAt },
           { id: 'pokeminers', label: 'PokeMiners game masters', url: POKEMINERS, fetchedAt },
-          { id: 'pokeapi', label: 'PokeAPI species names', url: JA_NAMES, fetchedAt },
+          { id: 'pokeapi', label: 'PokeAPI Japanese species names', url: JA_NAMES, fetchedAt },
+          {
+            id: 'pokeapi-species',
+            label: 'PokeAPI species gender ratios and evolution inputs',
+            url: GENDER_RATES,
+            fetchedAt,
+          },
         ],
-        counts: { pokemon: pvpoke.pokemon.length, moves: Object.keys(moves).length, jaNames: Object.keys(ja).length },
+        counts: {
+          pokemon: pvpoke.pokemon.length,
+          moves: Object.keys(moves).length,
+          jaNames: Object.keys(ja).length,
+          evolution: Object.keys(evolution.forms).length,
+          genderRates: Object.keys(genderRates).length,
+        },
       },
       null,
       2,
@@ -151,7 +172,7 @@ export async function refreshFixtures(): Promise<void> {
   );
 
   console.log(
-    `Wrote fixtures: ${pvpoke.pokemon.length} forms, ${Object.keys(moves).length} PvE moves, ${Object.keys(ja).length} Japanese names.`,
+    `Wrote fixtures: ${pvpoke.pokemon.length} forms, ${Object.keys(moves).length} PvE moves, ${Object.keys(ja).length} Japanese names, ${Object.keys(evolution.forms).length} evolution rows.`,
   );
 }
 

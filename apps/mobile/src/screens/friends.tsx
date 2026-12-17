@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useApp } from '../store';
 import { useChat } from '../chat/ChatProvider';
@@ -6,6 +6,7 @@ import { useNav } from '../navigation';
 import type { FriendEntry, TeamId } from '../settings';
 import { formatTrainerCode, makeFriendEntry, TEAM_INFO, teamInfo, trainerCardText, withFriendEntry } from '../friends';
 import { ChatAvatar } from './chat/parts';
+import { CatchFeed } from '../components/catch-feed';
 import {
   Button,
   Callout,
@@ -31,7 +32,7 @@ function normalizeCode(value: string): string {
 
 export function FriendsScreen() {
   const { settings, setSetting, tr, language, showNotice } = useApp();
-  const { messages, rooms, selectRoom } = useChat();
+  const { messages, rooms, selectRoom, createRoom } = useChat();
   const { back, openTab, selectTab } = useNav();
   const friends = settings.social.friends;
   const profile = settings.profile;
@@ -46,6 +47,8 @@ export function FriendsScreen() {
   const [draftName, setDraftName] = useState('');
   const [draftTeam, setDraftTeam] = useState<TeamId>('none');
   const [draftNote, setDraftNote] = useState('');
+  const [busyFriendId, setBusyFriendId] = useState<string | null>(null);
+  const dmBusy = useRef(false);
 
   const favoriteCount = friends.filter((friend) => friend.favorite).length;
   const teamCount = new Set(friends.filter((friend) => friend.team !== 'none').map((friend) => friend.team)).size;
@@ -185,6 +188,52 @@ export function FriendsScreen() {
     }
     selectRoom(roomId);
     selectTab('chat');
+  };
+
+  const messageFriend = async (friend: FriendEntry) => {
+    if (dmBusy.current) return;
+    dmBusy.current = true;
+    setBusyFriendId(friend.id);
+    try {
+      const formattedCode = formatTrainerCode(friend.trainerCode);
+      let room = friend.lastRoomId
+        ? rooms.find((entry) => entry.id === friend.lastRoomId && entry.kind === 'dm')
+        : undefined;
+      if (!room) {
+        // The topic carries the trainer code, so two friends with the same
+        // display name never land in one DM room.
+        room = rooms.find((entry) => {
+          if (entry.kind !== 'dm') return false;
+          const topic = entry.topic ?? '';
+          return topic.includes(formattedCode) || topic.includes(friend.trainerCode);
+        });
+      }
+      if (!room) {
+        const prefix = language === 'ja' ? 'DM・' : 'DM · ';
+        const created = await createRoom({
+          name: `${prefix}${friend.name}`,
+          topic: tr(
+            `Direct room with ${friend.name} (${formattedCode}). Public rooms are not private.`,
+            `${friend.name}（${formattedCode}）との直接ルーム。公開ルームは非公開ではありません。`,
+          ),
+          kind: 'dm',
+          accent: settings.chat.accent,
+        });
+        if (!created) {
+          showNotice(tr('Could not open a direct room.', '直接ルームを開けませんでした。'), 'danger');
+          return;
+        }
+        room = created;
+      }
+      if (friend.lastRoomId !== room.id) {
+        saveFriends(friends.map((entry) => (entry.id === friend.id ? { ...entry, lastRoomId: room!.id } : entry)));
+      }
+      selectRoom(room.id);
+      openTab('chat', { name: 'chat', key: `chat:${room.id}`, roomCode: room.inviteCode });
+    } finally {
+      dmBusy.current = false;
+      setBusyFriendId(null);
+    }
   };
 
   return (
@@ -336,6 +385,12 @@ export function FriendsScreen() {
                     <Text variant="mono" color={colors.accent}>{formatTrainerCode(friend.trainerCode)}</Text>
                   </Pressable>
                   <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                    <Chip
+                      label={busyFriendId === friend.id ? tr('Opening…', '作成中…') : tr('Message', 'メッセージ')}
+                      onPress={() => void messageFriend(friend)}
+                      disabled={busyFriendId === friend.id}
+                      color={colors.accent}
+                    />
                     <Chip label={tr('Edit', '編集')} onPress={() => startEdit(friend)} />
                     {friend.lastRoomId ? (
                       <Chip label={tr('Open room', 'ルームを開く')} onPress={() => openRoom(friend.lastRoomId)} />
@@ -423,6 +478,7 @@ export function FriendsScreen() {
           '名前・コード・メモは、自分でカードをコピーしない限りこのブラウザまたはアプリ内に残ります。クラウドバックアップには含まれません。',
         )}
       </Callout>
+      <CatchFeed />
     </Screen>
   );
 }

@@ -1,14 +1,25 @@
-# Data map — Trainer Companion v1.0.2
+# Data map — Trainer Companion v1.1.0
 
-Status: **verified against the code on 13 December 2026** (commit `87f339a`
-plus the wave-1 Quick Find recents and recovery-copy wipe). Re-checked for
-`v1.0.1` on 14 December 2026: the version bump and the notification settings
-button do not change the data flows below. Re-checked on 15 December 2026 for
-Pro box history (local-only, last 100 changes), Pro alert rules and static party
-share pages. Re-checked on 16 December 2026 for the v1.0.2 release:
-the version bump, EN/JA copy test, Supabase Storage/Functions shims and the
-web-only drops (URL polyfill, regenerator-runtime shim) do not change the data
-flows below. This map covers the shipping
+Status: **verified against the code through 17 December 2026**. The base
+verification was on 13 December 2026 (commit `87f339a` plus the wave-1 Quick
+Find recents and recovery-copy wipe). Later checks covered the `v1.0.1` and
+`v1.0.2` releases (version bumps, notification settings button, Pro box history
+and alert rules, static party share pages, EN/JA copy test, Supabase
+Storage/Functions shims and the web-only URL polyfill and regenerator-runtime
+shim) and the **v1.1.0** release. For v1.1.0 that covers raid flares (settings
+`flare`, local-only, cleared on restore and wipe), raid groups (settings
+`groups`, local-only, excluded from cloud backups and kept on a cloud restore),
+catch posts (settings `catchPosts`, local-only, excluded from cloud backups and
+kept on a cloud restore), favourite marks (settings `favouriteMarks`, portable
+with cloud backup and local JSON export), `dm` rooms (ordinary chat rooms),
+purification preview, Dex max CP and Catch Check HP/level fields. It also covers
+the evolution catalogue data: buddy distance and GO evolution branches and quest
+templates from the committed PokeMiners fixture, and gender ratios from the
+PokeAPI species CSV. Those fields ship inside the bundled catalogue, store no
+trainer data and add no network or storage path; snapshot metadata lists
+`pokeapi-species` as a separate source and counts the evolution rows. No new
+network path was added, and the v1.1.0 version bump, release notes and blog post
+do not change the data flows below. This map covers the shipping
 app, the web build and the optional Supabase project. It is a factual
 engineering map, not a legal document. `PRIVACY.md` turns it into user-facing language;
 `docs/STORE_READINESS.md` maps it to store labels.
@@ -29,10 +40,14 @@ where they can exist.
 | Saved parties | Party name, boss, lobby config, six slots, DPS/TDO estimates, dust | SQLite `party` | IndexedDB `part:parties` | No | — | Until deleted; no automatic cap found | Delete a party, or **Delete everything** | Yes | Yes |
 | Scan history | OCR result, CP/IV confidence, status, raw OCR text, screen profile id, platform, time | SQLite `scan` | IndexedDB `part:scans` | No | — | Last **500** scans | **Delete everything** (no per-scan delete found) | Yes | No |
 | Chat | Rooms, messages, reactions, raid/trade/poll cards, read markers, pins, mutes | SQLite `chat_room`, `chat_message` | IndexedDB `part:chat`, `part:chat-order`, one record per message | Only while a relay is configured; live frames | Supabase Realtime project (community relay or bring-your-own) | Last **1,200** messages; rooms until deleted | **Delete everything**; the welcome room is recreated | Yes | No |
-| Trainer circle | Names, 12-digit trainer codes, team, notes, favourites, last room | Settings (`social.friends`) | IndexedDB `settings` | No (a trainer card is shared only when the user taps Share) | — | **100** entries | Remove a friend, or **Delete everything** | Yes (inside `settings`) | No |
+| Trainer circle | Names, 12-digit trainer codes, team, notes, favourites, last room | Settings (`social.friends`) | IndexedDB `settings` | No (a trainer card or Copy code leaves only when the user taps; a group invite can include member names when copied) | — | **100** entries | Remove a friend, or **Delete everything** | Yes (inside `settings`) | No |
 | Meetups | Title, place, local date/time, capacity, notes, RSVP, reminder, room/poll link | Settings (`meetups`) | IndexedDB `settings` | Room title/topic and RSVP poll travel over the relay when a room is opened | Supabase Realtime project | **30** plans; until deleted | Delete a plan, or **Delete everything** | Yes (inside `settings`) | No |
+| Raid flare | Boss id/name/form, room code, lit time and fixed 15-minute expiry | Settings (`flare`) | IndexedDB `settings` | The flare chat room title, code and messages travel over the relay when a relay is set up | Supabase Realtime project | Until replaced or cleared; expiry capped at 15 minutes | Put out, replace with a new flare, cloud restore clears it, or **Delete everything** | Yes (inside `settings`) | No; stripped and cleared on restore |
+| Raid groups | Group name, home base, optional note, up to 20 circle member codes, linked room id/code, timestamps | Settings (`groups`) | IndexedDB `settings` | Room title, topic and messages travel over the relay when a group room is opened; Copy invite puts the group name, home base, host, note, member names and room code on the clipboard | Supabase Realtime project; OS clipboard on Copy invite | **12** groups; until deleted | Delete a group, cloud restore keeps local groups, or **Delete everything** | Yes (inside `settings`) | No; stripped and kept local on restore |
+| Catch posts | Snapshot of a Box Pokémon (species/form, CP, IVs, level, flags, moves, trainer name, time) for the local feed | Settings (`catchPosts`) | IndexedDB `settings` | No; only a share card the trainer explicitly sends leaves the device | — | **30** posts; until removed | Remove from feed, cloud restore keeps local posts, or **Delete everything** | Yes (inside `settings`) | No; stripped and kept local on restore |
+| Favourite marks | Five-colour mark (red, blue, green, yellow, purple) per Box Pokémon id | Settings (`favouriteMarks`) | IndexedDB `settings` | Only in a manual cloud backup | Supabase `trainer_backups` | Up to **5,000** valid entries; no network | Clear the mark, cloud restore replaces with backup marks, or **Delete everything** | Yes (inside `settings`) | Yes, travels with the collection |
 | Hunts and event checklists | Hunt targets, found flags, manual checklist keys | Settings (`hunts`, `eventChecklistDone`) | IndexedDB `settings` | No | — | Bounded sanitised lists (hunts; checklist max **400** keys) | Change the list, or **Delete everything** | Yes (inside `settings`) | No |
-| Settings and own trainer profile | Language, units, weather, preset, notifications/quiet hours, dust budget, metrics opt-in, onboarding/disclaimer, Pro trial timestamp, Pro alert rules, own name/handle/trainer code/team/level/bio/favourite type/avatar accent, chat prefs, saved cup teams, auto-scan, OCR prefs, naming | SQLite `app_meta` (`settings`) | IndexedDB `settings` | Only the portable part when the user taps **Back up now** | Supabase `trainer_backups` | Until changed or deleted | Settings reset by **Delete everything** (language kept) | Yes | Yes, except friends, hunts, checklist keys, meetups, `boxHistory` (forced empty), `alertRules` (forced empty), `localId` (blanked) and `metricsOptIn` (forced false) |
+| Settings and own trainer profile | Language, units, weather, preset, notifications/quiet hours, dust budget, metrics opt-in, onboarding/disclaimer, Pro trial timestamp, Pro alert rules, active raid flare, raid groups, catch posts, favourite marks, own name/handle/trainer code/team/level/bio/favourite type/avatar accent, chat prefs, saved cup teams, auto-scan, OCR prefs, naming | SQLite `app_meta` (`settings`) | IndexedDB `settings` | Only the portable part when the user taps **Back up now** | Supabase `trainer_backups` | Until changed or deleted | Settings reset by **Delete everything** (language kept) | Yes | Yes, except friends, hunts, checklist keys, meetups, `groups`, `catchPosts`, `boxHistory` (forced empty), `alertRules` (forced empty), `flare` (forced null), `localId` (blanked) and `metricsOptIn` (forced false) |
 | Entitlement | Pro plan, expiry, source | SQLite `entitlement` | IndexedDB `part:entitlement` | No | — | Until changed; store billing is not implemented | **Delete everything** | Yes | No |
 | Quick Find recents | Last **5** successful search queries, 80 characters each | `kv` (native file store) | `localStorage` key `quick-find-recents-v1` | No | — | 5 entries | **Delete everything**; Clear in the modal | No | No |
 | OCR failure queue | Header crop, OCR tokens, confidence, error, profile id, species/CP (opt-in only) | `kv` key `ocr-failures.v1` | `localStorage` `ocr-failures.v1` | No | — | **20** records; crop capped at 160,000 chars | **Delete everything**; Data and storage → delete/export | No (separate export from Data and storage) | No |
@@ -50,7 +65,7 @@ where they can exist.
 | Path | Data | Trigger | Recipient | Stored there? | App retention | Notes |
 |---|---|---|---|---|---|---|
 | Supabase Auth | Email, name, avatar URL, provider, user id, access/refresh tokens | User signs in with Google, Apple or GitHub | Supabase project chosen by the build or the user | Yes, Supabase Auth | Session on device until sign-out; identity until deletion | Optional. Core loop works signed out. |
-| Cloud backup | Box, parties, portable settings (own profile, own trainer code, chat/pvp/notification prefs) in `base64(gzip(JSON))` | User taps **Back up now** | Supabase `public.trainer_backups` | Yes; immutable rows | Last **5** rows per user (trigger); until deleted | Payload excludes scans, chat, trainer circle, meetups, hunts, checklist keys, box history, alert rules, OCR failures, metrics, entitlement and thumbnails. RLS limits rows to `auth.uid()`. |
+| Cloud backup | Box, parties, portable settings (own profile, own trainer code, chat/pvp/notification prefs, favourite marks) in `base64(gzip(JSON))` | User taps **Back up now** | Supabase `public.trainer_backups` | Yes; immutable rows | Last **5** rows per user (trigger); until deleted | Payload excludes scans, chat, trainer circle, meetups, raid groups, catch posts, hunts, checklist keys, box history, alert rules, flare, OCR failures, metrics, entitlement and thumbnails. RLS limits rows to `auth.uid()`. |
 | Relay frames | Room metadata, chat text, raid/trade/poll cards, Team Up listings, lobby join/ready, poll votes, meetup title/topic, recent-message handshake (latest **30**) | A relay is configured and the user opens/sends in a room or board | Supabase Realtime broadcast channel `trainer-companion-chat-v1` | The app keeps no server archive; Supabase may keep service logs under its policy | Local chat cap 1,200; no server history promised | Public channel, **not end-to-end encrypted**. Anyone with the URL and public key can read live frames. The operator can choose the project. |
 | Host logs | Standard request data: IP address, user agent, path, query, timestamp, status | Any page/asset/API request | Static host, CDN and Worker | Provider-dependent | Provider policy, not the app | Paths can contain room/share codes (`/party/…`, `/join/…`) and OAuth callback parameters. The repo does not control or audit these logs. |
 | OCR profile refresh | Plain HTTPS GET; IP/user agent at the host | Configured `EXPO_PUBLIC_OCR_PROFILES_URL` refresh | Profile host | Maybe standard logs | Until cache overwrite | No screenshot or collection data is sent. |
@@ -61,7 +76,8 @@ where they can exist.
 **Delete everything** (More → Settings → Data and storage → Delete everything)
 clears the active repository, relay endpoint and quota, OCR failures, usage
 counts, moderation records and Quick Find recents. It resets settings to their
-defaults (including Pro box history and alert rules), keeps the chosen language, keeps the
+defaults (including Pro box history, alert rules, any active flare, raid groups,
+catch posts and favourite marks), keeps the chosen language, keeps the
 catalogue, recreates the welcome room and keeps the signed-in account.
 
 It does **not**:
@@ -102,6 +118,9 @@ It does **not**:
 - Chat messages: 1,200 (native delete and web trim).
 - Trainer circle: 100.
 - Meetups: 30.
+- Raid groups: 12, with at most 20 circle member codes each.
+- Catch posts: 30, one per Box Pokémon.
+- Favourite marks: five colours, at most 5,000 valid entries.
 - Event-checklist keys: 400.
 - Reports: 20; blocked codes: 100; blocked handles: 100.
 - OCR failures: 20; crop 160,000 chars.
@@ -141,7 +160,8 @@ It does **not**:
 `AuthProvider.tsx`), `src/chat/` (`relay-store.ts`, `relay-quota.ts`,
 `relay-config.ts`), `src/ocr/failures.ts`, `src/ocr/profiles.ts`,
 `src/metrics.ts`, `src/moderation.ts`, `src/local-wipe.ts`,
-`src/search/quickFindRecents.ts`, `src/platform/share-file.native.ts`,
+`src/groups.ts`, `src/catch-posts.ts`, `src/favourite-marks.ts`,
+`src/share-card.ts`, `src/search/quickFindRecents.ts`, `src/platform/share-file.native.ts`,
 `infra/supabase/migrations/0001_trainer_backups.sql`,
 `infra/supabase/README.md`, `scripts/smoke-production.ts` and the v1.0.1
 `README.md`.

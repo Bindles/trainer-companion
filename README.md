@@ -73,14 +73,18 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.0.2` is the latest shipped tag. The live web
-build is the **v1.0.2 deploy of 17 December 2026**: `index-BNIfWOMz.js`, with
-Pro box history, alert rules and party share pages, the public `/blog` page,
-smaller bundles and wider accessibility checks. It reports
-**1.0.2 · December 2026** in Settings → About, so the site and the tag agree.
-`v1.0.1` stays at `18ad8e1` (`index-CWL_cPe7.js`) and `v1.0.0` stays at
-`9fe14a9` (`index-Dk7wTeS5.js`). The preview and production deploys each passed
-the 24-check production smoke; hashes, live startup and rollback are in
+`main` tracks this workspace and `v1.1.0` is the latest shipped tag. The live web
+build is the **v1.1.0 deploy of 17 December 2026**: `index-BAe6rBN1.js`, with
+evolution data and previews, the purification preview, Catch Check HP/level,
+Campfire-style raid flares, local-first raid groups, DM rooms, catch cards and
+a local catch feed, favourite colour marks and Compare 2, and the Pro box
+history, alert rules and party share pages from v1.0.2. It reports
+**1.1.0 · December 2026** in Settings → About, so the site and the tag agree.
+`v1.0.2` stays at `7b1ce74` (`index-BNIfWOMz.js`), `v1.0.1` at `18ad8e1`
+(`index-CWL_cPe7.js`) and `v1.0.0` at `9fe14a9` (`index-Dk7wTeS5.js`). The
+preview and production deploys passed the 24-check production smoke (production
+after a cached old shell refreshed); live startup passed 7 of 8 checks because the host compresses the catalogue JSON
+instead of serving its `.br` twin. Hashes, live startup and rollback are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 [`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
@@ -89,17 +93,18 @@ devices on different networks, 200 real OCR screens, or signing and store
 accounts. The app labels sample rotation data as sample data. No card is marked
 done without evidence.
 
-See [`ROADMAP.md`](ROADMAP.md) for the plan from v1.0 to v2.0 and
-[`PLAN-100.md`](PLAN-100.md) for the complete-product work that needs an account,
-a device or signing access.
+See [`ROADMAP.md`](ROADMAP.md) for **Roadmap 1.0**, the full Poke Genie and
+Campfire feature-parity boards, and the plan from v1.0 to v2.0;
+[`PLAN-100.md`](PLAN-100.md) owns the complete-product work that needs an
+account, a device or signing access.
 
 ## Blog
 
 The web app has a public [`/blog`](https://trainer-companion-wjxl2c.freebuff.site/blog)
 page. It renders the Markdown posts in [`blog/`](blog/) from this repository, so
 a post is written once and GitHub and the app show the same file. The page needs
-no account and is not covered by the first-run tour. It is live in the v1.0.2
-deploy at that URL.
+no account and is not covered by the first-run tour. It is live in the v1.1.0
+deploy at that URL, including the v1.1.0 release post.
 
 ## Contents
 
@@ -144,7 +149,7 @@ the party your friend opens is the party you built.
 
 ```sh
 npm install
-npm test                 # builds the bundle, then 669 tests
+npm test                 # builds the bundle, then 734 tests
 npm run typecheck
 npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
@@ -175,7 +180,8 @@ before opening Today never shows an unchecked step.
 
 The **Field Kit** (`/tools`) keeps the between-battle jobs in one place without
 adding tabs: Catch Check (CP → possible IVs for wild, raid and shadow
-encounters), Hunt Board (shiny, hundo, lucky, XXL and XXS targets), Event
+encounters, with optional HP and level fields that narrow the list like a
+manual IV calculator), Hunt Board (shiny, hundo, lucky, XXL and XXS targets), Event
 Checklists, Trade Shelf (a local LF/FT offer from wants and spares) and Search
 Builder (a filter string for Pokémon GO's own search box). Each tool has a
 reloadable `/tools/...` URL, appears in Quick Find, and shares the same local
@@ -200,10 +206,14 @@ around the lobby, without an account or a contact upload.
 **Trainer Network** (`/friends`) is the local raid circle. It shows a shareable
 trainer card and 12-digit friend code from the profile, a searchable circle with
 team filters and favourites, inline edit/remove, and one-tap suggestions from
-trainers you have recently raided with. Names, codes and notes stay under
-`settings.social.friends` on the device (100 max) and are explicitly excluded
-from cloud backups; the card is the only way they leave. The entry points are
-**More → Profile → Community**, the Raid Hub circle panel, and Quick Find.
+trainers you have recently raided with. A **Message** action opens a DM room
+for that trainer (reusing the saved DM room) with the public-relay warning
+still visible. A local **Catch feed** lists up to 30 catches added from the Box,
+with Share card and Remove; the feed stays on the device and is excluded from
+cloud backups. Names, codes and notes stay under `settings.social.friends` on
+the device (100 max) and are explicitly excluded from cloud backups; Copy card,
+Copy code and group invites are the explicit ways they leave. The entry points are **More → Profile → Community**,
+the Raid Hub circle panel, and Quick Find.
 
 **Meetups** (`/meetups`) is a local planner for community play. A plan has a
 title, place, strict local date/time (rolled dates and malformed times are
@@ -217,6 +227,12 @@ separate, the board is capped at 30 sanitized plans, and the next plan appears
 on Today and in More → Profile → Community. Plans and RSVPs remain on the
 device; sharing an invite or opening a room is the explicit way to send them.
 
+Below the board, **Raid groups** keeps up to 12 local-first groups with a name,
+home base, optional note and up to 20 members picked from the trainer circle.
+**Open room** links a normal chat room on demand and **Copy invite** copies the
+invite with its room code. Groups stay on the device, are excluded from cloud
+backups, and do not provide public group discovery.
+
 ### Moving, sharing and safety
 
 **Move to a new phone** (`/move`) is the signed-out migration path. It writes
@@ -226,13 +242,16 @@ one confirmed replace. The file never uploads anywhere. A signed-in trainer can
 use the manual cloud backup instead; automatic sync is still phase 2.
 
 **Share cards and calendar files** are generated on the device: a 1200×630
-trainer card or meetup card as SVG, and an `.ics` file for a meetup. The invite
-text, card and calendar file carry everything a recipient needs without a relay
-or an account. On web they download. On a phone the SVG or `.ics` is written to
-the app cache and opened in the OS share sheet. On iOS the share item declares
-`public.svg-image` for an SVG and `com.apple.ical.ics` for an `.ics` file; the
-system uses that type to offer Files and, for the invite, Calendar. If file
-sharing is unavailable, the app says that it shared text instead.
+trainer, meetup or catch card as SVG, and an `.ics` file for a meetup. The
+invite text, card and calendar file carry everything a recipient needs without
+a relay or an account. A catch card is built from a Box Pokémon and can also be
+added to the local catch feed on Trainer Network. On web the files download.
+On a phone the SVG or `.ics` is written to the app cache and opened in the OS
+share sheet. On iOS the share item declares `public.svg-image` for an SVG and
+`com.apple.ical.ics` for an `.ics` file; the system uses that type to offer
+Files and, for the invite, Calendar. If file sharing is unavailable, a meetup
+falls back to text and the app says so; a catch card reports that sharing is
+unavailable on the device.
 
 **Report and block** live in Chat and the Team Up board. A block hides that
 sender's messages and listings on this device only; it cannot remove a room code
@@ -484,6 +503,13 @@ the endpoint and key can read live frames, including the recent-message
   handshake. The UI shows that warning on Chat, Meetups and the Team Up board
   whenever a relay is configured, including while it is connecting or offline.
 
+**Raid flares** are a Campfire-style 15-minute signal in Raid Hub. One flare at
+a time can be lit on the selected boss; it shows a 1-second countdown, opens a
+flare chat room with a Copy code button, and can be put out early. The flare lives in
+local settings, is excluded from cloud backups and clears on a cloud restore or
+**Delete everything**. It is local-first: another device joins only through the
+optional relay, and there is no map or nearby search.
+
 Room codes are real join keys, not only local lookup shortcuts. A code derives a
 deterministic room ID, so another device can open the same room without a server
 allocating IDs. A `code-hello` / `code-sync` handshake asks an online peer for
@@ -579,6 +605,18 @@ the same bundled catalogue, offline and deterministically:
 - **Power-up budget** — on any box Pokémon, pick level 40, 45 or 50 and see the
   dust, candy and XL from the current level, the CP reached and the number of
   power-ups, with shadow multipliers included.
+- **Purification preview** — on a Shadow Pokémon, see the purified IVs (+2 each,
+  capped at 15), the level it rises to (trainer level, capped at L25), the new
+  CP, Return replacing Frustration and the 10% lower power-up cost. The game
+  shows the exact purify cost; the catalogue has no per-species cost table.
+- **Dex max CP and evolution** — each Dex entry shows max CP at L40 and L50,
+  the L20/L25 raid catch CP ranges, the evolution family tree with L40 CP and
+  candy/condition labels, and the species buddy distance and gender ratio. On
+  an owned Pokémon, an evolution preview shows the CP each branch would reach
+  at the same level and IVs, plus the candy and condition. Quest templates
+  cover Buddy hearts, treats, Incense, type catches/defeats, raid and Max
+  Battle wins and Excellent Throws; unknown quest types show a generic
+  **Special condition** label.
 
 Counter rankings, CP ranges and coverage come from the same damage and CP maths
 as the party builder and IV Lab, so a number can only be argued with in one
@@ -598,19 +636,25 @@ Static export: `npm --workspace @pt/admin run build`.
 The committed bundle combines real upstream data with a curated sample rotation:
 
 - **PvPoke gamemaster** — released forms, legal moves, PvP rankings.
-- **PokeMiners game masters** — exact CPMs, PvE move stats, upgrade costs.
-- **PokeAPI** — Japanese species names.
+- **PokeMiners game masters** — exact CPMs, PvE move stats, upgrade costs,
+  buddy distances and GO evolution branches with candy, items, lures and
+  special conditions.
+- **PokeAPI** — Japanese species names and species gender ratios.
 - **PvPoke rankings** — cup meta top 20.
 - **Bosses, events and cups** — curated sample dates in this build. They are not
   a live game feed, and the app labels them as a sample rotation on Today, Raids,
   Battle, event detail and Data.
 
 Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
-659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
-gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
+711 KB raw / 90.7 KiB gzipped / 65.4 KiB brotli** (enforced budgets: 100 KiB
+gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling). The evolution
+fixture covers 1,066 forms (497 branches across 468 forms) with buddy distance,
+gender ratio and GO evolution steps, including quest requirements parsed from
+PokeMiners quest templates.
 
-`npm run perf:budget` gates these numbers in CI: 436 KiB total app JS (430.7
-KiB now, largest chunk 181.3 KiB; the lazy OCR runtime under `dist/ocr` and the
+`npm run perf:budget` gates these numbers in CI: 448 KiB total app JS (446.6
+KiB now, largest chunk 183.2 KiB; the cap rose from 444 with the v1.1.0 blog
+post in the lazy rest chunk; the lazy OCR runtime under `dist/ocr` and the
 optional auth chunk are separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
 before the first screen, a 500 ms p95 budget for a 30-screenshot scan batch and
@@ -625,8 +669,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup loads no screen chunk for another tab — 181.5 KiB of
-the 430.7 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 183.2 KiB of
+the 446.6 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (event detail, raids, chat, settings, account, data, scans,
@@ -660,14 +704,18 @@ faster. The live cold transfer was 196.8 KiB of startup JS and 295.5 KiB total,
 against 191.8 / 256.3 KiB locally; that figure included the host's session
 request and headers, and the app entry was the same hashed file. The first pass measured
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
-reported. The live site now serves the `v1.0.1` deploy
-(`index-CWL_cPe7.js`), so the deployed numbers above belong to
-the earlier v1.0.0 build. The v1.0.2 release build measured 336 ms cold
+reported. The v1.0.2 release build measured 336 ms cold
 paint / 2,317 ms app-ready and 40 / 275 ms on a repeat, locally on the same
 profile on 16 December, with 181.5 KiB startup JS and 246.8 KiB total.
 Three live runs of the v1.0.1 build in the same profile measured
 cold app-ready medians of **2,739–3,654 ms** and repeat **323–539 ms**, with no
-app JS. Details and the live catalogue finding are in
+app JS. The v1.1.0 release build measured 368 ms cold paint / 2,519 ms
+app-ready and 44 / 332 ms on a repeat, locally on 17 December, with 183.4 KiB
+startup JS and 253.6 KiB total. Three live runs of the v1.1.0 build measured
+cold app-ready medians of **2,623–2,668 ms** and repeat **302–367 ms**, with no
+app JS; the live catalogue body was 92.4–92.6 KiB on the wire because the host
+compresses the JSON instead of serving the 65.4 KiB `.br` twin, so each live
+run passed 7 of 8 checks. Details and the live catalogue finding are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 The PLAN-100 wave 1 tree was measured in the same profile on 13 December: cold
@@ -724,10 +772,10 @@ it precaches `index.html`, the catalogue JSON and the 14 app scripts (16 files) 
 everything except the OCR runtime, the optional auth chunk and the `.br` host
 variant — and answers navigations and those assets from cache. The auth chunk is
 cached on first use instead, so a stored session can still restore offline. On the
-same throttled profile the v1.0.2 release build reaches app-ready in
-2.317 s and transfers 181.5 KiB of app JS plus the 60.8 KiB brotli catalogue on
-the wire (60.6 KiB file); a repeat visit paints in 40 ms and reaches app-ready
-in 275 ms with 0 KiB of app JS from the network. The worker registers only in the production web build, after `load`,
+same throttled profile the v1.1.0 release build reaches app-ready in
+2.519 s and transfers 183.4 KiB of app JS plus the 65.7 KiB brotli catalogue on
+the wire (65.4 KiB file); a repeat visit paints in 44 ms and reaches app-ready
+in 332 ms with 0 KiB of app JS from the network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
 
@@ -761,11 +809,19 @@ shipped app.
 
 `npm run perf:native` gates the native bundle in CI. For both Android and iOS
 it exports the release twice — once as Hermes bytecode and once as minified JS
-with `--no-bytecode` — and fails if any artifact exceeds its 4.16 MB / 3.06 MB
-budget. The v1.0.2 candidate exports measure Android HBC **4,143,933 B** and JS
-**3,044,859 B**, iOS HBC **4,132,126 B** and JS **3,036,664 B**. The Android HBC
-has **16.1 KB** left; the JS files have at least 15.1 KB. Treat a new native
-dependency as a cap decision, not a routine change. The gate was raised from
+with `--no-bytecode` — and fails if any artifact exceeds its 4.26 MB / 3.16 MB
+budget. The v1.1.0 release (17 December 2026) measures Android
+**4,249,681 B** HBC / **3,148,774 B** JS and iOS **4,236,132 B** /
+**3,140,575 B**. The gate stays at **4.26/3.16 MB** (raised from 4.22/3.10)
+with the measured artifacts plus ~10 KB jitter. The tree with evolution data
+and previews before the version bump measured Android **4,249,104 B** HBC /
+**3,148,025 B** JS and iOS **4,235,779 B** / **3,139,826 B**. The v1.1 local parity
+pass measured Android 4,206,267 B HBC / 3,089,862 B JS and iOS 4,193,524 B /
+3,081,663 B against 4.22/3.10. The v1.0.2 candidate exports measured
+Android HBC **4,143,933 B** and JS **3,044,859 B**, iOS HBC **4,132,126 B** and
+JS **3,036,664 B**; the tree after v1.0.2 measured Android **4,161,523 B** HBC /
+**3,058,683 B** JS and iOS **4,148,608 B** / **3,050,488 B** against 4.18/3.07.
+Treat a new native dependency as a cap decision, not a routine change. The gate was raised from
 3.82/2.76 for the two social screens, then to 4.09/2.97, later to 4.22/3.06 for
 the community relay, to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find
 recents, no-result paths and the accessible UI fixes), and to 4.29/3.10 for box
@@ -825,6 +881,40 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
+- **v1.1.0 release (17 December 2026):** tagged `v1.1.0` and deployed to the
+  live site (`index-BAe6rBN1.js`, service worker `41f1c24c1474`); preview and
+  production passed the 24-check smoke (production after a cached old shell
+  refreshed) and `/blog` returned 200 with the v1.1.0 post. It ships the Roadmap 1.0 parity pass: local-first raid groups on
+  Meetups, DM rooms from Trainer Network, per-catch SVG cards and a local catch
+  feed, five-colour favourite marks, a Box Marked facet and a two-Pokémon
+  compare view. The catalogue carries buddy distance, gender ratio and GO
+  evolution branches from PokeMiners and PokeAPI; Dex entries show the evolution
+  family tree with L40 CP and requirement labels, and owned Pokémon show an
+  evolution CP preview at the same level and IVs. Quest templates add Buddy
+  hearts, treats, Incense, type catches/defeats, raid and Max Battle wins and
+  Excellent Throws. Zygarde Cells and all 16 item/lure codes have EN/JA labels;
+  unknown item codes fail fixture extraction and bundle validation. Zygarde,
+  Minior and Oricorio aliases keep their primary Dex forms connected, and
+  alternate forms inherit buddy/gender traits. The release gate passed:
+  typecheck exit 0; **734 tests / 103 files**; coverage **74.61% statements /
+  63.56% branches / 69.08% functions / 77.96% lines** against the 74/62/67/77
+  floor; catalogue **90.7 / 100 KiB gzip** and **65.4 / 70 KiB brotli**; web
+  budgets **9/9** at **446.6 / 448 KiB** gzip (largest chunk 183.2 KiB; cap
+  raised from 444 to 448 for the 1.1.0 blog post in the lazy rest chunk);
+  native **4/4** at Android **4,249,681 B** HBC / **3,148,774 B** JS and iOS
+  **4,236,132 B** / **3,140,575 B** against the **4.26/3.16 MB** caps (measured
+  artifacts plus ~10 KB jitter); startup **9/9** (cold 368 ms first paint /
+  2,519 ms app-ready, repeat 44 / 332 ms, 183.4 KiB startup JS and 253.6 KiB
+  total). Browser gates: fresh E2E **13/13**, routes **37/37**, offline **8/8**,
+  two-tab **10/10**, browser OCR **3/3**, Supabase shims **2/2**, free-tier
+  audit **13/13**, client secret scan clean (242 files), admin static build
+  exit 0, and accessibility pass in EN/JA at 320/420 px including the Dex
+  evolution tree and v1.1 parity states (2,444 44 px warnings, no WCAG AA
+  failure). Live startup passed 7 of 8 checks (host serves compressed catalogue
+  JSON at 92.4–92.6 KiB, not the 65.4 KiB `.br` twin); cold app-ready was
+  2,623–2,668 ms and repeat 302–367 ms. Screenshots were not refreshed and the
+  UI was not visually reviewed. Deploy hashes and live numbers are in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 - **v1.0.2 release (17 December 2026):** tagged `v1.0.2` at `7b1ce74` and
   deployed to the live site (`index-BNIfWOMz.js`, service worker
   `55045806f14e`); preview and production each passed the 24-check smoke and
@@ -969,11 +1059,14 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   the expected `wss://` Realtime URL and bound a broadcast channel. The bundle
   check confirmed the real Storage and Functions SDKs were not included, and
   no network call ran.
-- Native bundle gate: `npm run perf:native` exported Android **4,143,933-byte**
-  HBC / **3,044,859-byte** JS and iOS **4,132,126-byte** HBC /
-  **3,036,664-byte** JS on the v1.0.2 candidate. The gate is 4.16/3.06 MB,
-  lowered from 4.29/3.10 after the Supabase shims. A synthetic increase in
-  either artifact failed as expected.
+- Native bundle gate: `npm run perf:native` exported Android **4,249,681-byte**
+  HBC / **3,148,774-byte** JS and iOS **4,236,132-byte** HBC /
+  **3,140,575-byte** JS on the v1.1.0 release, inside 4.26/3.16 MB with about
+  10 KB of jitter room. The v1.0.2 candidate was 4,143,933 / 3,044,859 B
+  (Android) and 4,132,126 / 3,036,664 B (iOS) at 4.16/3.06 MB; the code raised
+  the gate to 4.18/3.07 MB, the v1.1 local parity pass to 4.22/3.10 MB, and
+  evolution data and preview UI to 4.26/3.16 MB. A synthetic increase in either
+  artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
   Japanese names, dex numbers, exact-over-prefix ordering, multi-word forms,
   species de-duplication, raid/event results, limits and no-match — and 7
@@ -1131,8 +1224,9 @@ exists.
   the v1.0.0 tag it was 452 ms first paint, 191.8 KiB startup JS, 256.3 KiB
   including the catalogue and 2,580 ms app-ready. The v1.0.2 release is 336 ms,
   181.5 KiB, 246.8 KiB and 2,317 ms, with a 40 ms / 275 ms repeat and no app JS
-  from the network. Native device behavior (Metro bundle, deep links, push) is
-  still unverified.
+  from the network. The v1.1.0 release is 368 ms, 183.4 KiB, 253.6 KiB and
+  2,519 ms, with a 44 ms / 332 ms repeat and no app JS from the network. Native
+  device behavior (Metro bundle, deep links, push) is still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not
   every control was clicked. The Quick Find modal, Start here card and new
   header search actions were checked in the web build only, not on a device. The native app bundles through Metro

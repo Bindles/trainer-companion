@@ -1,6 +1,6 @@
 # Architecture
 
-Status: 17 December 2026, against the `v1.0.2` release on `main`. Scope:
+Status: 17 December 2026, against the `v1.1.0` release on `main`. Scope:
 the shipping app, the web build, the catalogue pipeline and the
 optional network paths. This is an engineering map, not a product description.
 Start with [`README.md`](../README.md) for the product, [`DATA_MAP.md`](DATA_MAP.md)
@@ -42,8 +42,8 @@ Three rules hold the design together:
 | Path | Responsibility |
 |---|---|
 | `apps/mobile` | Expo/React Native app and the Vite web build of the same screens. Owns navigation, screens, repository consumers and the service worker. |
-| `packages/engine` | Pure TypeScript: CP/IVs, CPM, damage, PvP ranks, party search, counters, triage, naming, power-up costs, share codes, Today, entitlements. No clock, network or storage. |
-| `packages/data` | Upstream fixtures, normalisation, boss/event/cup fixtures, strict cross-reference validation, versioned bundle writing and copying. |
+| `packages/engine` | Pure TypeScript: CP/IVs, CPM, damage, PvP ranks, party search, counters, triage, naming, power-up costs, evolution and purification, share codes, Today, entitlements. No clock, network or storage. |
+| `packages/data` | Upstream fixtures, normalisation, evolution extraction from PokeMiners quest templates and PokeAPI species rows, boss/event/cup fixtures, strict cross-reference validation, versioned bundle writing and copying. |
 | `packages/scanner` | Pure screenshot pipeline: profiles, token matching, bar quantisation, CP/IV solving, typed accept/reject result. |
 | `modules/vision-ocr` | Thin native edge: iOS Vision and Android ML Kit; Auto IV frame capture and bridge methods. |
 | `apps/admin` | Internal Next.js data-QA console over the same generated bundle. |
@@ -83,10 +83,11 @@ the screen itself, and the route/accessibility cases.
 
 `packages/data/scripts/build-bundle.ts` calls `buildAndWrite()`. The pipeline
 loads JSON fixtures (PvPoke gamemaster, PokeMiners moves, Japanese names,
-rankings and a source snapshot), normalises them, builds bosses, events and
-cups, and validates every cross-reference. A form that points at a missing move
-fails the build; the app must never receive a bundle that can produce a silent
-wrong answer.
+rankings, the evolution fixture and a source snapshot), normalises them, builds
+bosses, events and cups, and validates every cross-reference. A form that points
+at a missing move, an unknown evolution item or lure, or a missing evolution
+target fails the build; the app must never receive a bundle that can produce a
+silent wrong answer.
 
 `buildBundle` writes `schemaVersion: 1`, a content hash in `version`, source
 fetch times, counts and `oldestSourceAt`. Bosses, events and cups are curated

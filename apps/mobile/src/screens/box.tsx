@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Platform,
@@ -61,7 +61,12 @@ import {
   TypePill,
 } from '../components/ui';
 import { MiniIv, PokemonAvatar, PokemonRow, RankChip } from '../components/pokemon';
+import { PurificationCard } from '../components/purification-card';
+import { EvolutionPreviewCard } from '../components/evolution';
+import { CatchCardPanel } from '../components/catch-card-panel';
+import { CompareCard } from '../components/compare-card';
 import { BoxHistoryCard } from '../components/box-history';
+import { FAVOURITE_MARKS, favouriteMarkInfo, withFavouriteMark } from '../favourite-marks';
 import { SearchAction } from '../components/search-action';
 import { colors, radius, spacing, typeColors } from '../theme';
 import { confirmAction } from '../platform/confirm';
@@ -69,12 +74,14 @@ import { copyText } from '../platform/clipboard';
 import { levelLabel, triageSummary, verdictColor, verdictLabel } from '../format';
 import { huntsForDex } from '../hunts';
 
-type BoxFacet = 'all' | 'lucky' | 'shiny' | 'shadow' | 'pvp' | 'hundo' | 'tagged';
+type BoxFacet = 'all' | 'lucky' | 'shiny' | 'shadow' | 'pvp' | 'hundo' | 'tagged' | 'marked';
 type BoxSort = 'recent' | 'cp' | 'iv' | 'rank';
 
 export function BoxScreen() {
-  const { box, forms, tr, language, settings, setSetting, bestRankFor, ranksFor, renamePokemonMany, triageFor, transferPokemons, savePokemons, showNotice } = useApp();
+  const { box, forms, moves, tr, language, settings, setSetting, bestRankFor, ranksFor, renamePokemonMany, triageFor, transferPokemons, savePokemons, showNotice } = useApp();
   const { push, openScan, selectTab } = useNav();
+  const listRef = useRef<FlatList>(null);
+  const [comparePair, setComparePair] = useState<[OwnedPokemon, OwnedPokemon] | null>(null);
   const [query, setQuery] = useState('');
   const [facet, setFacet] = useState<BoxFacet>('all');
   const [sort, setSort] = useState<BoxSort>('recent');
@@ -107,6 +114,7 @@ export function BoxScreen() {
       if (facet === 'shiny' && !mon.flags.shiny) continue;
       if (facet === 'shadow' && !mon.flags.shadow) continue;
       if (facet === 'tagged' && mon.tags.length === 0) continue;
+      if (facet === 'marked' && !settings.favouriteMarks?.[mon.id]) continue;
       if (facet === 'hundo' && !(mon.ivAtk === 15 && mon.ivDef === 15 && mon.ivSta === 15)) continue;
       if (facet === 'pvp' && !(rank && rank.rank <= 100)) continue;
       filtered.push({ mon, form, rank });
@@ -123,7 +131,7 @@ export function BoxScreen() {
       return b.mon.createdAt - a.mon.createdAt;
     });
     return filtered;
-  }, [bestRankFor, box, deferredQuery, facet, forms, sort]);
+  }, [bestRankFor, box, deferredQuery, facet, forms, settings.favouriteMarks, sort]);
 
   const toggleSelected = (id: string) => {
     setSelected((prev) => {
@@ -225,6 +233,14 @@ export function BoxScreen() {
     showNotice(tr(`Transferred ${safe.length}.`, `${safe.length}匹を送りました。`), 'success');
   };
 
+  const startCompare = () => {
+    if (selectedMons.length !== 2) return;
+    setComparePair([selectedMons[0]!, selectedMons[1]!]);
+    setSelectMode(false);
+    setSelected(new Set());
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+
   const header = (
     <View style={{ gap: spacing.md, paddingTop: spacing.xs }}>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -234,6 +250,19 @@ export function BoxScreen() {
         <Button label={tr('Scans', '履歴')} onPress={() => push({ name: 'scans', key: `scans:${Date.now()}` })} variant="secondary" style={{ flex: 1 }} />
       </View>
       <BoxHistoryCard />
+      {comparePair ? (
+        <CompareCard
+          left={comparePair[0]}
+          right={comparePair[1]}
+          forms={forms}
+          moves={moves}
+          ranksFor={ranksFor}
+          marks={settings.favouriteMarks ?? {}}
+          language={language}
+          tr={tr}
+          onClose={() => setComparePair(null)}
+        />
+      ) : null}
       {renaming ? (
         <RenameCard
           format={formatDraft}
@@ -265,6 +294,7 @@ export function BoxScreen() {
           ['shiny', tr('Shiny', '色違い')],
           ['shadow', tr('Shadow', 'シャドウ')],
           ['tagged', tr('Tagged', 'タグ付き')],
+          ['marked', tr('Marked', 'マーク')],
         ] as Array<[BoxFacet, string]>).map(([value, label]) => (
           <Chip key={value} label={label} selected={facet === value} onPress={() => setFacet(value)} />
         ))}
@@ -347,6 +377,7 @@ export function BoxScreen() {
       }
     >
       <FlatList
+        ref={listRef}
         data={rows}
         keyExtractor={(row) => row.mon.id}
         ListHeaderComponent={header}
@@ -366,20 +397,25 @@ export function BoxScreen() {
             action={<Button label={tr('Clear search', '検索をクリア')} onPress={() => { setQuery(''); setFacet('all'); }} variant="secondary" />}
           />
         }
-        renderItem={({ item }) => (
-          <PokemonRow
-            mon={item.mon}
-            form={item.form}
-            rank={item.rank === undefined ? bestRankFor(item.mon) : item.rank}
-            lang={language}
-            selectMode={selectMode}
-            selected={selected.has(item.mon.id)}
-            onPress={() => {
-              if (selectMode) toggleSelected(item.mon.id);
-              else push({ name: 'pokemon', key: `pokemon:${item.mon.id}`, pokemonId: item.mon.id });
-            }}
-          />
-        )}
+        renderItem={({ item }) => {
+          const mark = favouriteMarkInfo(settings.favouriteMarks?.[item.mon.id]);
+          return (
+            <PokemonRow
+              mon={item.mon}
+              form={item.form}
+              rank={item.rank === undefined ? bestRankFor(item.mon) : item.rank}
+              lang={language}
+              markColor={mark?.color ?? null}
+              markLabel={mark ? (language === 'ja' ? mark.ja : mark.en) : null}
+              selectMode={selectMode}
+              selected={selected.has(item.mon.id)}
+              onPress={() => {
+                if (selectMode) toggleSelected(item.mon.id);
+                else push({ name: 'pokemon', key: `pokemon:${item.mon.id}`, pokemonId: item.mon.id });
+              }}
+            />
+          );
+        }}
       />
       {selectMode ? (
         <View style={styles.bulkBar}>
@@ -398,7 +434,13 @@ export function BoxScreen() {
             <Button label={tr('Tag', 'タグ')} onPress={applyBulkTag} disabled={!bulkTag.trim() || selected.size === 0} variant="secondary" />
             <Button label={tr('Transfer', '送る')} onPress={bulkTransfer} disabled={selected.size === 0} variant="danger" />
           </View>
-          <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Button
+              label={tr('Compare 2', '2匹を比較')}
+              onPress={startCompare}
+              disabled={selectedMons.length !== 2}
+              variant="secondary"
+            />
             <Pressable
               accessibilityRole="button"
               onPress={openRename}
@@ -590,7 +632,8 @@ function RenameCard({
 
 export function PokemonScreen() {
   const app = useApp();
-  const { box, forms, moves, tr, language, settings, savePokemon, renamePokemonMany, transferPokemon, triageFor, ranksFor, showNotice, speciesCountFor } = app;
+  const { box, forms, moves, tr, language, settings, setSetting, savePokemon, renamePokemonMany, transferPokemon, triageFor, ranksFor, showNotice, speciesCountFor } = app;
+  const evolutionForms = useMemo(() => app.bundle?.forms ?? [...forms.values()], [app.bundle, forms]);
   const { route, back, push, openIvLab } = useNav();
   const id = route.name === 'pokemon' ? route.pokemonId : '';
   const mon = box.find((m) => m.id === id);
@@ -623,6 +666,8 @@ export function PokemonScreen() {
   }
 
   const ivs = { atk: source.ivAtk, def: source.ivDef, sta: source.ivSta };
+  const marks = settings.favouriteMarks ?? {};
+  const mark = marks[mon.id] ?? null;
   const computedCp = cpAtLevel(form, ivs, source.levelX2);
   const ranks = ranksFor(source);
   const triage = triageFor(source) ?? evaluateTriage({ mon: source, form, ranks: { great: ranks.great, ultra: ranks.ultra, master: ranks.master }, speciesCount: speciesCountFor(source.formId) });
@@ -739,6 +784,23 @@ export function PokemonScreen() {
               {source.flags.bestBuddy ? <MiniFlag label={tr('Best Buddy', 'ベストバディ')} tone={colors.accent} /> : null}
               {source.flags.favourite ? <MiniFlag label={tr('Favourite', 'お気に入り')} tone={colors.danger} /> : null}
             </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, marginTop: 2 }}>
+              <Text variant="caption" color={colors.muted}>{tr('MARK', 'マーク')}</Text>
+              {FAVOURITE_MARKS.map((entry) => (
+                <Chip
+                  key={entry.id}
+                  label={language === 'ja' ? entry.ja : entry.en}
+                  selected={mark === entry.id}
+                  onPress={() =>
+                    setSetting(
+                      'favouriteMarks',
+                      withFavouriteMark(marks, mon.id, mark === entry.id ? null : entry.id),
+                    )
+                  }
+                  color={entry.color}
+                />
+              ))}
+            </View>
           </View>
         </View>
         <Divider />
@@ -748,6 +810,8 @@ export function PokemonScreen() {
           <IvBar label="STA" value={source.ivSta} color={typeColors.grass} />
         </View>
       </Card>
+
+      {!editing ? <CatchCardPanel mon={mon} form={form} /> : null}
 
       <Card style={{ borderColor: verdictColor(triage.verdict), borderWidth: 1.5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -852,6 +916,12 @@ export function PokemonScreen() {
           </Card>
 
           <PowerUpBudget key={source.id} form={form} source={source} ivs={ivs} />
+
+          {source.flags.shadow ? (
+            <PurificationCard form={form} source={source} ivs={ivs} trainerLevel={settings.profile.level} />
+          ) : null}
+
+          <EvolutionPreviewCard forms={evolutionForms} form={form} ivs={ivs} levelX2={source.levelX2} />
 
           <SectionTitle>{tr('PvP ranks', 'PvP順位')}</SectionTitle>
           <Card>

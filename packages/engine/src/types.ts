@@ -73,6 +73,50 @@ export const EMPTY_FLAGS: PokemonFlags = {
   mythical: false,
 };
 
+/** One Pokémon GO evolution branch from the bundled catalogue. */
+export interface EvolutionStep {
+  /** Target form id in the catalogue. */
+  to: string;
+  candy?: number;
+  /** GO item code for an item-based evolution. */
+  item?: string;
+  /** Item count when the game requires a stack, such as 20 apples. */
+  itemCount?: number;
+  /** GO lure item code for a lure-based evolution. */
+  lure?: string;
+  /** Distance to walk with the Buddy, in kilometres. */
+  buddyKm?: number;
+  buddy?: boolean;
+  day?: boolean;
+  night?: boolean;
+  fullMoon?: boolean;
+  gender?: 'male' | 'female';
+  upsideDown?: boolean;
+  /** True when a trade also evolves it without Candy. */
+  trade?: boolean;
+  /** Buddy hearts (affection points) needed with the Buddy. */
+  hearts?: number;
+  /** Buddy treats to feed the Buddy. */
+  treats?: number;
+  /** Incense items to use. */
+  incense?: number;
+  /** Number of Pokémon to catch, with optional target types. */
+  catchCount?: number;
+  catchTypes?: TypeName[];
+  /** Number of Pokémon to defeat in battle, with optional target types. */
+  defeatCount?: number;
+  defeatTypes?: TypeName[];
+  /** Raids or Max Battles to win, with optional target types. */
+  raidWins?: number;
+  raidTypes?: TypeName[];
+  /** True when the raid wins include Max Battles. */
+  maxBattles?: boolean;
+  /** Excellent Throws to make. */
+  excellentThrows?: number;
+  /** True when the game has a special method not listed above. */
+  special?: boolean;
+}
+
 /** A species/form as published in the catalogue bundle. */
 export interface Form {
   id: string;
@@ -93,6 +137,12 @@ export interface Form {
   chargedMoves: string[];
   /** PvPoke's default best spread per cap, useful for sanity checks. */
   defaultIvs?: Partial<Record<LeagueId, { level: number; atk: number; def: number; sta: number }>>;
+  /** Buddy walk distance in kilometres from the game master. */
+  buddyKm?: number;
+  /** PokeAPI female gender rate: -1 genderless, otherwise eighths (0–8 female). */
+  genderRate?: number;
+  /** GO evolution branches; absent on forms that cannot evolve. */
+  evolvesTo?: EvolutionStep[];
 }
 
 export interface Move {

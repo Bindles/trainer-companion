@@ -42,6 +42,7 @@ import {
   type ModerationState,
 } from '../moderation';
 import { countdown } from '../format';
+import { createFlare, flareClock, flareIsLive, flareRemainingSeconds } from '../flare';
 
 type HubMode = 'host' | 'join';
 
@@ -117,6 +118,8 @@ export function RaidHubScreen() {
   const [joinError, setJoinError] = useState('');
   const [busy, setBusy] = useState(false);
   const [hosted, setHosted] = useState<HostedLobby | null>(null);
+  const [flareBusy, setFlareBusy] = useState(false);
+  const [flareClockNow, setFlareClockNow] = useState<number | null>(null);
   const [publishBoard, setPublishBoard] = useState(false);
   const [boardRoom, setBoardRoom] = useState<ChatRoom | null>(null);
   const [moderation, setModeration] = useState<ModerationState>(emptyModeration);
@@ -153,6 +156,9 @@ export function RaidHubScreen() {
         .slice(0, 6),
     [rooms],
   );
+  const flare = settings.flare;
+  const flareNow = Math.max(now, flareClockNow ?? 0, flare?.litAt ?? 0);
+  const flareLive = flareIsLive(flare, flareNow);
 
   useEffect(() => {
     let active = true;
@@ -163,6 +169,13 @@ export function RaidHubScreen() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!flare || !flareLive) return;
+    setFlareClockNow(Date.now());
+    const id = setInterval(() => setFlareClockNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [flare?.id, flareLive]);
 
   const reportLobby = async (lobby: TeamUpLobby) => {
     const report = createReport({
@@ -227,6 +240,79 @@ export function RaidHubScreen() {
         'この端末でホストを非表示にしました。掲載はリレーに残ります。チャット → 安全 で管理できます。',
       ),
       'success',
+    );
+  };
+
+  const lightFlare = async () => {
+    if (!boss || !form) {
+      showNotice(tr('Pick a raid boss first.', '先にレイドボスを選択してください。'), 'warning');
+      return;
+    }
+    if (flareLive) {
+      showNotice(
+        tr(
+          'One flare is already lit. Put it out before you light another.',
+          '点灯中のフレアが1つあります。消してから次を点灯してください。',
+        ),
+        'warning',
+      );
+      return;
+    }
+    setFlareBusy(true);
+    try {
+      const bossName = language === 'ja' ? form.nameJa : form.nameEn;
+      const room = await createRoom({
+        name: `Flare · ${bossName}`,
+        topic: '15-minute raid flare chat',
+        kind: 'raid',
+        accent: 'gold',
+      });
+      if (!room) {
+        showNotice(tr('Could not open the flare chat.', 'フレアチャットを開けませんでした。'), 'danger');
+        return;
+      }
+      const litAt = Date.now();
+      setSetting(
+        'flare',
+        createFlare({
+          bossId: boss.id,
+          bossName,
+          formId: boss.formId,
+          roomCode: room.inviteCode,
+          now: litAt,
+        }),
+      );
+      setFlareClockNow(litAt);
+      showNotice(
+        tr(
+          'Flare lit for 15 minutes. Open the flare chat to share its room code.',
+          '15分間フレアを点灯しました。フレアチャットを開いてルームコードを共有してください。',
+        ),
+        'success',
+      );
+    } finally {
+      setFlareBusy(false);
+    }
+  };
+
+  const putOutFlare = () => {
+    setSetting('flare', null);
+    showNotice(tr('Flare put out.', 'フレアを消しました。'), 'success');
+  };
+
+  const openFlareChat = () => {
+    if (!flare) return;
+    openTab('chat', { name: 'chat', key: `chat:flare:${flare.roomCode}`, roomCode: flare.roomCode });
+  };
+
+  const copyFlareCode = async () => {
+    if (!flare) return;
+    const copied = await copyText(flare.roomCode);
+    showNotice(
+      copied
+        ? tr('Room code copied.', 'ルームコードをコピーしました。')
+        : tr('Could not copy the room code.', 'ルームコードをコピーできませんでした。'),
+      copied ? 'success' : 'warning',
     );
   };
 
@@ -549,6 +635,87 @@ export function RaidHubScreen() {
           )}
         </Callout>
       ) : null}
+
+      <Card style={{ borderColor: flareLive ? colors.accent : colors.border, borderWidth: flareLive ? 1.5 : 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Text variant="caption" color={flareLive ? colors.accent : colors.muted} style={{ flex: 1 }}>
+            {tr('RAID FLARE · 15 MINUTES', 'レイドフレア・15分')}
+          </Text>
+          {flareLive && flare ? (
+            <Text variant="mono" color={colors.accent}>{flareClock(flareRemainingSeconds(flare, flareNow))}</Text>
+          ) : null}
+        </View>
+        {flare ? (
+          <>
+            <Text variant="heading">{flare.bossName}</Text>
+            <Text variant="small" color={flareLive ? colors.muted : colors.faint}>
+              {flareLive
+                ? tr(`Lit. Room code ${flare.roomCode}.`, `点灯中。ルームコード ${flare.roomCode}。`)
+                : tr(
+                    `This flare ended. Room code ${flare.roomCode} still opens its chat.`,
+                    `このフレアは終了しました。ルームコード ${flare.roomCode} でチャットは開けます。`,
+                  )}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+              <Button
+                label={tr('Open flare chat', 'フレアチャットを開く')}
+                onPress={openFlareChat}
+                variant="secondary"
+                style={{ flex: 1 }}
+              />
+              <Button
+                label={tr('Copy code', 'コードをコピー')}
+                onPress={() => void copyFlareCode()}
+                variant="secondary"
+                style={{ flex: 1 }}
+              />
+            </View>
+            {flareLive ? (
+              <Button
+                label={tr('Put out flare', 'フレアを消す')}
+                onPress={putOutFlare}
+                variant="ghost"
+              />
+            ) : (
+              <Button
+                label={flareBusy ? tr('Lighting flare…', 'フレア点灯中…') : tr('Light a new flare', '新しいフレアを点灯')}
+                onPress={() => void lightFlare()}
+                loading={flareBusy}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <Text variant="small" color={colors.muted}>
+              {tr(
+                'Light a 15-minute flare on the selected boss. It opens a flare chat room; other trainers join with the room code.',
+                '選択中のボスに15分間のフレアを点灯します。フレアチャットルームが開き、他のトレーナーはルームコードで参加できます。',
+              )}
+            </Text>
+            <Button
+              label={
+                flareBusy
+                  ? tr('Lighting flare…', 'フレア点灯中…')
+                  : boss && form
+                    ? tr(
+                        `Light a flare · ${language === 'ja' ? form.nameJa : form.nameEn}`,
+                        `フレア点灯・${language === 'ja' ? form.nameJa : form.nameEn}`,
+                      )
+                    : tr('Light a flare', 'フレアを点灯')
+              }
+              onPress={() => void lightFlare()}
+              loading={flareBusy}
+              disabled={!boss || !form}
+            />
+          </>
+        )}
+        <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
+          {tr(
+            'One flare at a time. A flare is local unless the optional relay is set up; there is no map or nearby search.',
+            'フレアは同時に1つまで。任意のリレーを設定しない限り端末内のみで、地図や近くの検索はありません。',
+          )}
+        </Text>
+      </Card>
 
       {mode === 'host' ? (
         <>

@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import {
   attackAtLevel,
+  cpAtLevel,
+  evolutionTraits,
   moveCycle,
   type Form,
   type Move,
@@ -10,6 +12,8 @@ import {
 import { useApp } from '../store';
 import { useNav } from '../navigation';
 import { PokemonAvatar } from '../components/pokemon';
+import { EvolutionTreeCard } from '../components/evolution';
+import { evolutionTraitsText } from '../evolution-copy';
 import {
   Button,
   Callout,
@@ -97,6 +101,13 @@ export function DexEntryScreen() {
   }
   const hunts = huntsForDex(settings.hunts, dex);
   const shinyHunt = findHunt(settings.hunts, dex, 'shiny');
+  const maxCp40 = cpAtLevel(primary, { atk: 15, def: 15, sta: 15 }, 80);
+  const maxCp50 = cpAtLevel(primary, { atk: 15, def: 15, sta: 15 }, 100);
+  const catchMin20 = cpAtLevel(primary, { atk: 10, def: 10, sta: 10 }, 40);
+  const catchMax20 = cpAtLevel(primary, { atk: 15, def: 15, sta: 15 }, 40);
+  const catchMin25 = cpAtLevel(primary, { atk: 10, def: 10, sta: 10 }, 50);
+  const catchMax25 = cpAtLevel(primary, { atk: 15, def: 15, sta: 15 }, 50);
+  const traitsText = evolutionTraitsText(evolutionTraits(bundle.forms, primary), language);
 
   const addShinyHunt = () => {
     setSetting('hunts', cycleHunt(settings.hunts, dex, 'shiny'));
@@ -149,6 +160,29 @@ export function DexEntryScreen() {
             <Text variant="heading" color={colors.nightText}>{primary.base.sta}</Text>
           </View>
         </View>
+        <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <Metric
+            label={tr('MAX CP L40', '最大CP L40')}
+            value={String(maxCp40)}
+            labelColor={colors.neonSoft}
+            valueColor={colors.nightText}
+          />
+          <Metric
+            label={tr('MAX CP L50', '最大CP L50')}
+            value={String(maxCp50)}
+            labelColor={colors.neonSoft}
+            valueColor={colors.nightText}
+          />
+        </View>
+        <Text variant="caption" color={colors.nightMuted} style={{ textTransform: 'none' }}>
+          {tr(
+            `Raid catch CP at L20: ${catchMin20}–${catchMax20} (weather boost L25: ${catchMin25}–${catchMax25})`,
+            `レイド捕獲L20のCP: ${catchMin20}〜${catchMax20}（天候ブーストL25: ${catchMin25}〜${catchMax25}）`,
+          )}
+        </Text>
+        {traitsText ? (
+          <Text variant="small" color={colors.nightMuted}>{traitsText}</Text>
+        ) : null}
         <Text variant="small" color={colors.nightMuted}>
           {owned.length > 0
             ? tr(
@@ -158,6 +192,8 @@ export function DexEntryScreen() {
             : tr('Not caught yet. The stats and moves below are still complete.', '未捕獲です。下の種族値と技はすべて確認できます。')}
         </Text>
       </Card>
+
+      <EvolutionTreeCard forms={bundle.forms} formId={primary.id} />
 
       <Button
         label={

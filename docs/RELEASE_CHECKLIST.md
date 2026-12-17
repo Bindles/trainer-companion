@@ -1,6 +1,6 @@
 # Release checklist — Trainer Companion
 
-Status: **v1.0.2 released, 17 December 2026.** Use this for every web or native
+Status: **v1.1.0 released, 17 December 2026.** Use this for every web or native
 release. It is deliberately strict: a release is not a build that happens to
 pass; it is a recorded, reproducible artifact with a rollback.
 
@@ -36,11 +36,11 @@ Two environment notes:
 - [ ] `README.md` and `ROADMAP.md` measurements and the release state are true.
 - [ ] `FINISH.md` evidence is updated; no card moves to DONE without its gate.
 
-`v1.0.2` is the latest shipped tag at `7b1ce74` (17 December 2026) with version
-1.0.2, About notes and changelog; preview and production passed the 24-check
-smoke and `/blog` is live. `v1.0.1` stays at `18ad8e1` and includes the C11-2
-fix `87f339a`. Do not move `v1.0.0`, `v1.0.1` or `v1.0.2`. A later release needs
-its own bump and tag.
+`v1.1.0` is the latest shipped tag (17 December 2026) with version 1.1.0, About
+notes and changelog; preview and production passed the 24-check smoke and
+`/blog` serves the v1.1.0 post. `v1.0.2` stays at `7b1ce74`, `v1.0.1` at
+`18ad8e1` (with the C11-2 fix `87f339a`) and `v1.0.0` at `9fe14a9`. Do not move
+older tags. A later release needs its own bump and tag.
 
 ## 2. Gates
 
@@ -53,12 +53,12 @@ Run in this order. Stop on the first failure and fix the cause.
 | Free-tier audit | `bun scripts/free-tier-audit.ts` (CI: `npm run audit:free`) | 13/13 |
 | Admin build | `npm --workspace @pt/admin run build` | exit 0, static output |
 | Web build | `bun run site:build` (builds `dist` and `deploy/worker.js`) | exit 0 |
-| Web budgets | `bun scripts/check-budgets.ts` | 9/9; total ≤ 436 KiB gzip |
+| Web budgets | `bun scripts/check-budgets.ts` | 9/9; total ≤ 448 KiB gzip |
 | Startup | `bun scripts/measure-startup.ts` | 9/9; app-ready ≤ 5,000 ms |
-| Native bundle | `bun scripts/check-native-bundle.ts` (CI: `npm run perf:native`) | 4/4; HBC ≤ 4.16 MB, JS ≤ 3.06 MB |
+| Native bundle | `bun scripts/check-native-bundle.ts` (CI: `npm run perf:native`) | 4/4; HBC ≤ 4.26 MB, JS ≤ 3.16 MB |
 | Web E2E | `bun scripts/e2e-web.ts` | 13/13 |
 | Two-tab storage | `bun scripts/e2e-web-tabs.ts` | 10/10 |
-| Accessibility | `npm run e2e:a11y` (expanded Pro/free states) | 0 violations, or a recorded exception |
+| Accessibility | `npm run e2e:a11y` (Pro/free and v1.1 states, including the Dex evolution tree) | 0 violations, or a recorded exception |
 | Route reload | `npm run e2e:routes` (wave-1 gate) | every route loads and reloads |
 | Browser OCR | `npm run e2e:ocr` | built OCR chunk and Scan screen import pass |
 | Supabase shims | `npm run smoke:supabase-shims` | web ESM and native CJS auth + relay paths pass |

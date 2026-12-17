@@ -3,6 +3,88 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
+## v1.1.0 — 17 December 2026
+
+The first feature release after v1.0.2. It ships the Roadmap 1.0 parity pass:
+evolution data and previews, a purification preview, Catch Check with HP and
+level, Campfire-style raid flares, local-first raid groups, DM rooms, catch
+cards with a local catch feed, favourite colour marks and a Compare 2 view. It
+adds no account, server or network path. The native build number and version
+code stay at 1 because no store upload happened.
+
+- Added a purification preview to Shadow Pokémon pages: purified IVs (+2 each,
+  capped at 15), level to trainer level (up to L25), new CP, Return replacing
+  Frustration and the 10% lower power-up cost. The game shows the exact purify
+  cost; the catalogue has no per-species cost table.
+- Added max CP at L40/L50 and L20/L25 raid catch CP ranges to Dex entries.
+- Added evolution data to the catalogue: PokeMiners buddy distance and GO
+  evolution branches (candy, items, lures, day/night, buddy distance, trade and
+  other conditions) plus PokeAPI species gender ratios. Quest templates add
+  Buddy hearts, treats, Incense, type catches/defeats, raid and Max Battle wins
+  and Excellent Throws; Zygarde Cells and all item/lure codes have EN/JA labels;
+  unknown item codes fail fixture extraction and bundle validation. Zygarde
+  10%, Minior and Oricorio aliases connect their primary Dex forms, and
+  alternate forms inherit traits. Dex entries show the evolution family tree
+  with L40 CP and requirement labels; Pokémon pages show an evolution CP
+  preview at the same level and IVs, including Shadow targets. Unknown quest
+  types keep a generic **Special condition** label. The bundled fixture covers
+  1,066 forms with 497 branches across 468 forms; the catalogue measures 90.7 /
+  100 KiB gzip and 65.4 / 70 KiB brotli.
+- Catch Check now accepts an optional HP (1–2000) and level (1–50, half steps).
+  A known level replaces the encounter range and the chosen mode sets the IV
+  floor, so a CP can be narrowed to exact spreads like a manual IV calculator.
+- Added Campfire-style 15-minute raid flares to Raid Hub: one active flare per
+  device, a 1-second countdown, a flare chat room with a Copy code button, and
+  Put out. Flares are local settings, excluded from cloud backups, cleared on a
+  cloud restore and by **Delete everything**.
+- Added local-first raid groups to Meetups: up to 12 groups with a name, home
+  base, optional note, up to 20 circle members, a chat room opened on demand
+  and a Copy invite with the room code. Groups stay on the device, leave cloud
+  backups out, and keep their local copies across a cloud restore.
+- Added `dm` chat rooms and a **Message** action on Trainer Network. It reuses
+  the saved DM room for a trainer or creates one and saves the link; the public
+  relay warning still applies and there is no separate DM inbox.
+- Added per-catch SVG share cards from the Pokémon page and a local catch feed
+  (up to 30 posts) on Trainer Network with Share card and Remove. The feed is
+  excluded from cloud backups; only a card the trainer shares leaves the
+  device.
+- Added five favourite colour marks (red, blue, green, yellow, purple) on the
+  Pokémon page, a mark dot on Box rows and a **Marked** Box facet. Marks travel
+  with cloud backups. Selecting two Pokémon in Box enables **Compare 2**, a
+  side-by-side view of CP, level, IVs, moves and PvP ranks.
+- Rewrote `ROADMAP.md` as **Roadmap 1.0** with full Poke Genie and Campfire
+  feature-parity tables, the v1.1 parity pass and the owner-blocked asks.
+- Updated `ROADMAP.md` parity rows and the v1.1 list for the shipped local-first
+  groups, DM rooms, catch cards/feed and favourite marks/compare.
+- Verification (release gate, 17 December 2026): typecheck exit 0; **734 tests /
+  103 files**; coverage **74.61% statements / 63.56% branches / 69.08%
+  functions / 77.96% lines** against the 74/62/67/77 floor; catalogue **90.7 /
+  100 KiB gzip** and **65.4 / 70 KiB brotli**; web budgets **9/9** at **446.6 /
+  448 KiB** gzip (largest chunk 183.2 KiB; cap raised from 444 to 448 for the
+  1.1.0 blog post in the lazy rest chunk); native **4/4** at Android
+  **4,249,681 B** HBC / **3,148,774 B** JS and iOS **4,236,132 B** /
+  **3,140,575 B** against the **4.26/3.16 MB** caps (measured artifacts plus
+  ~10 KB jitter); startup **9/9** (cold 368 ms first paint / 2,519 ms
+  app-ready, repeat 44 / 332 ms, 183.4 KiB startup JS and 253.6 KiB total;
+  1,972.8 / 2,000 KiB precache). Browser gates: fresh E2E **13/13**, routes
+  **37/37**, offline **8/8**, two-tab **10/10**, browser OCR **3/3**, Supabase
+  shims **2/2**, free-tier audit **13/13**, client secret scan clean (242
+  files), admin static build exit 0, and accessibility in EN/JA at 320/420 px
+  including the Dex evolution tree and v1.1 parity states (2,444 44 px
+  warnings, no WCAG AA failure). Screenshots were not refreshed and the UI was
+  not visually reviewed.
+- Release: tagged `v1.1.0` and deployed to
+  https://trainer-companion-wjxl2c.freebuff.site on 17 December 2026 at 22:09
+  UTC (entry `index-BAe6rBN1.js`, service worker `41f1c24c1474`). Preview and
+  production passed the 24-check smoke (production after a cached old shell
+  refreshed); `/blog` returned 200 and serves
+  the v1.1.0 post. Live startup runs passed 7 of 8 checks because the host
+  compresses the catalogue JSON on the wire (92.4–92.6 KiB) instead of serving
+  the 65.4 KiB `.br` twin; the local build passes 9/9. Live cold app-ready was
+  2,623–2,668 ms and repeat 302–367 ms, with no app JS on repeat. Hashes, live
+  numbers and rollback are in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
+
 ## v1.0.2 — 17 December 2026
 
 The second patched release, tagged at `7b1ce74` and deployed on 17 December

@@ -1,9 +1,11 @@
-# Trainer Companion — roadmap to a finished product
+# Trainer Companion — Roadmap 1.0
 
-Status: living plan, started 4 December 2026. This is the plan the work is
-measured against. Every horizon has a goal, a small set of deliverables and exit
-criteria that can be checked. Anything that does not move an exit criterion is
-out of scope.
+Version 1.0 · 17 December 2026. Living plan, started 4 December 2026. This is
+the plan the work is measured against. Roadmap 1.0 adds the feature-parity
+board: every Poke Genie feature and the Campfire social features, with the
+built, planned and blocked ones named. Every horizon has a goal, a small set of
+deliverables and exit criteria that can be checked. Anything that does not move
+an exit criterion is out of scope.
 
 ## The destination
 
@@ -37,12 +39,120 @@ happens if I tap, and what is it based on?*
 8. **Every feature ships with its unhappy paths:** loading, empty, error,
    offline, permission denied, and a way back.
 
+## Feature parity — Roadmap 1.0
+
+The app is measured against two companion products trainers already use:
+**Poke Genie** for collection and battle tools, and **Niantic Campfire** for
+social play. These tables cover the feature lists trainers see in both products
+and say plainly where Trainer Companion stands. “Built in v1.1.0” means the
+feature is in the v1.1.0 release and its checks pass. Nothing
+here is faked: a feature that needs a live game feed, a hosted service, a map
+or a native extension stays planned or blocked until it is real.
+
+### Poke Genie parity
+
+| Poke Genie feature | Status | Where / gap |
+|---|---|---|
+| Appraisal scan / screen-reading IV checker | **Built (web verified); native device gate pending** | Auto IV on the Android, iOS and web builds; the native OCR device gate (FINISH C10) still needs a real-device check. Photo import; low confidence opens review and never auto-saves. `/scan` |
+| Screenshot import and batch scans | **Built** | Photo import, 30-screenshot batch, Scan history. Box → Scans |
+| Manual IV check from CP, HP and level | **Built in v1.1.0** | Catch Check accepts optional HP (1–2000) and level (1–50, half steps); a known level replaces the encounter range and the chosen mode sets the IV floor. `/tools/catch` |
+| IV before catch (CP → possible IVs, hundo check) | **Built** | Catch Check, perfect CP and raid catch CP ranges. `/tools/catch` |
+| PvP IV calculator (Great, Ultra, Master; 4,096 spreads) | **Built** | IV Lab ranks every legal spread; exact lookup of rank, percentile, level, CP and build dust; Mega and Shadow forms are selectable. Battle → IV Lab |
+| PvP rank in the collection | **Built** | Box PvP facet and rank sort; a rank chip on owned Pokémon. Box, Pokémon |
+| Battle simulator / raid team builder | **Built** | Six-slot party from the local box; DPS/TDO/TTW, win verdict, party power, mega, weather, dodge, friendship, remote penalty and survival modes; saved parties and share codes. Boss, Battle |
+| PvP battle simulator / PvP team builder | **Not built** | IV Lab ranks PvP spreads and the party builder plans raid parties; there is no turn-by-turn PvP simulator or PvP team builder. Planned for a later release. |
+| Moveset ranking | **Built** | Best neutral movesets in Dex and Pokémon detail; the same cycle model picks the best legal pair for counters and parties. It is a cycle projection, not a turn-by-turn simulator. |
+| Pokédex (stats, types, moves, forms) | **Built** | 1,623 forms, base stats, types, legal moves, best movesets, owned count, generation filter and dex gaps. `/dex` |
+| Notable CP / max CP | **Built in v1.1.0** | Dex shows max CP at L40 and L50 plus L20/L25 raid catch CP ranges; boss screens and Catch Check show catch CP. |
+| Type effectiveness tool | **Built** | Type Lab covers attack and dual-type defence with the published multipliers. `/types` |
+| Name generator | **Built** | Presets and tokens, auto-name on scan, single and batch rename, and the 12-character game limit. Box, Pokémon |
+| Poke Genie keyboard (IV checking inside Pokémon GO) | **Not built** | Needs an iOS/Android keyboard extension; planned for a later release on native. The web build cannot ship one. |
+| Scan organizer | **Built** | Scan history keeps the last 500 reads with All/Saved/Review filters. Box → Scans |
+| Collection management | **Built** | Box search, facets (lucky, shiny, shadow, PvP, hundo, tagged, marked), sorts (recent, CP, IV, PvP rank), tags, notes, favourite flag, bulk tag and transfer, Pro box history and undo. |
+| Favourite colours and side-by-side compare | **Built in v1.1.0** | Five colour marks (red, blue, green, yellow, purple) toggled on the Pokémon page, shown as a dot on Box rows and filtered by the Marked facet. Marks live in settings and travel with cloud backups. Select two Pokémon in Box and tap Compare 2 for a side-by-side view of CP, level, IVs, moves and PvP ranks. Box, Pokémon. |
+| Power-up cost simulator | **Built** | Per-Pokémon budget to L40, L45 and L50 with shadow/purified multipliers; Pro power-up optimiser ranks upgrades. Pokémon, Pro |
+| Purification simulator | **Built in v1.1.0** | Shadow Pokémon show IV +2 (capped 15), level raised to trainer level (up to L25), new CP, Return replacing Frustration and the 10% cheaper power-ups. The game shows the exact purify cost; the catalogue has no per-species cost table. |
+| Evolution CP preview and evolution tree | **Built in v1.1.0** | The catalogue carries buddy distance, gender ratio and GO evolution branches (candy, items, lures, day/night, buddy distance, trade and other conditions) from PokeMiners and PokeAPI. Dex entries show the evolution family tree with L40 CP; owned Pokémon show an evolution CP preview at the same level and IVs. Quest templates add Buddy hearts, treats, Incense, catches/defeats, raids/Max Battles and Excellent Throws; unknown quest types show a generic **Special condition** label. Dex, Pokémon |
+| Gym battle simulator / defender ranking | **Not built** | Raid and PvP simulation are built; gym defence needs gym/NPC data and is planned for a later release. |
+| Remote Raid Coordinator (global queue) | **Partial — needs a service** | Raid Hub hosts and joins rooms by code or link; the Team Up board lists open lobbies over the optional relay. There is no global matchmaking queue, host approval or queue position, and no hosted relay is configured here. |
+| Share and export | **Built** | Local JSON/CSV export, Move to a new phone, party share codes and read-only share pages, trainer, meetup and catch SVG cards and `.ics`. A catch card downloads on web or opens the share sheet on a phone. |
+
+### Campfire parity
+
+| Campfire feature | Status | Where / gap |
+|---|---|---|
+| Map of nearby raids, eggs, Max Battles, routes and posts | **Blocked — needs data** | Needs a live game feed and a map/location provider. Trainer Companion has no game-server access and no location permission, so it does not draw a fake map. |
+| Nearby activity list | **Partial** | Today, Raids, Meetups and Team Up boards list local and shared activity; there is no location radius or “nearby” feed. |
+| Team Up raid matchmaking | **Partial — needs a service** | Host and join raid rooms with a code or invite link; opt-in Team Up board lists open lobbies. No queue, reservation, host approval or position; the public relay is optional and not configured here. |
+| Flares (15-minute signal and flare chat) | **Built in v1.1.0** | Raid Hub lights one 15-minute flare on the selected boss with a 1-second countdown, opens a flare chat room with a Copy code button; Put out ends it. Local-first; other devices join only when the relay is set up. No map or nearby radius. |
+| Meetups (create, RSVP, reminders, invites) | **Built** | Local planner with strict date/time, capacity, duration, edit in place, Going/Maybe/Can’t RSVP, 30-minute local reminder, plain-text invite, `.ics`, RSVP poll room and Today card. |
+| Safety: report and block | **Built** | Chat → Safety keeps local reports and blocks; blocked hosts are hidden from the Team Up board and rooms. Reports stay on the device and can be copied for the support email. |
+| Groups and communities | **Built in v1.1.0 (local-first)** | Meetups keeps up to 12 groups with a name, home base, optional note, up to 20 circle members, an on-demand linked chat room and Copy invite with the room code. Groups stay on the device and are excluded from cloud backups. There is no public group discovery or relay listing. |
+| Direct and group messages | **Partial** | Local-first chat rooms with codes, relay, raid/trade/poll cards, replies, reactions, pins, typing, presence, read markers, edit and delete. A `dm` room kind and a Message action on Trainer Network open or reuse a room for one trainer. There is no separate DM inbox, and the optional relay is public, not end-to-end encrypted. |
+| Friends list | **Built** | Trainer Network keeps up to 100 trainer codes locally with team/search/favourite filters and recent raid suggestions; excluded from cloud backups. |
+| Profile and identity | **Built (local)** | Own trainer card, name, handle, 12-digit code, team, level, bio and favourite type; optional account sign-in for identity and manual backup. Linking a Niantic or Scopely ID is not applicable and not built. |
+| Posts and catch cards | **Built in v1.1.0 (local)** | Trainer, meetup and per-catch SVG share cards exist. Trainer Network has a local catch feed of up to 30 Box snapshots with Share card and Remove. The feed stays on the device, is excluded from cloud backups, and sharing a card is always an explicit tap; there is no public posts network. |
+| Community events and event checklists | **Built (sample data)** | Today events, Event Checklists and event reminders work on the bundled sample rotation; live events need a licensed feed. |
+| Notifications | **Partial** | Daily reset reminder, per-meetup reminders and per-event reminders on native; no live rotation or egg alerts because there is no live feed. |
+| Temporary location sharing (one hour) | **Not built by design** | No location permission, no map and no location upload; the app stays local-first. |
+| Routes | **Not built** | A Pokémon GO game feature that needs live route data; out of scope unless licensed data arrives. |
+
+### What “most of Campfire” means here
+
+Trainer Companion covers the social jobs a raid group does before and around
+the lobby: friends, a room code, raid cards, Team Up listings, meetups with
+reminders, RSVP polls, flares and flare chat, and event checklists. The parts
+that are not built need something this project does not have: a live game and
+map feed (map, nearby raids, routes, live notifications), a hosted service
+(global queue, groups discovery, relay moderation) or a deliberate privacy
+choice (location sharing). v1.1.0 ships the repo-owned gaps: local-first
+Groups, DM rooms, per-catch share cards with a local catch feed, and favourite
+colour marks with side-by-side compare.
+
+### v1.1 — parity pass (released 17 December 2026)
+
+**Shipped in v1.1.0:** catch cards and the local catch feed
+(`apps/mobile/src/catch-posts.ts`, `share-card.ts`, Trainer Network); local-first
+Groups on Meetups; DM rooms with the Message action on Trainer Network;
+five colour favourite marks with the Box compare view; purification preview,
+Dex max CP and L20/L25 catch CP; Catch Check HP/level; and evolution data in
+the catalogue with the Dex evolution tree, CP preview, buddy distance and
+gender ratio (PokeMiners game master and PokeAPI species CSV). Tests cover
+their models, screen wiring, settings/cloud-backup rules and budget guard.
+Release gate on 17 December 2026: typecheck, **734 tests / 103 files** with
+coverage **74.61 / 63.56 / 69.08 / 77.96%**, catalogue **90.7 / 100 KiB gzip**
+and **65.4 / 70 KiB brotli**, web **9/9 at 446.6 / 448 KiB**, native **4/4** at
+Android 4,249,681 / 3,148,774 B and iOS 4,236,132 / 3,140,575 B, startup
+**9/9** (cold 368 / 2,519 ms, repeat 44 / 332 ms), routes **37/37**, offline
+**8/8**, fresh E2E **13/13**, two-tab **10/10**, browser OCR **3/3**, Supabase
+shims **2/2**, free-tier **13/13**, secret scan clean, and accessibility in
+EN/JA at 320/420 px including the Dex evolution tree (2,444 44 px warnings, no
+WCAG AA failure). Tagged `v1.1.0` and deployed on 17 December 2026 (entry
+`index-BAe6rBN1.js`); preview and production passed the 24-check smoke
+(production after a cached old shell refreshed).
+Screenshots were not refreshed and the UI was not visually reviewed.
+
+**Still open:**
+
+1. **Native Poke Genie keyboard** — a keyboard extension that gives a compact
+   IV/PvP lookup and copies a name without leaving the game; iOS and Android
+   only, with a privacy note (no network).
+2. **Gym defender ranking** — only with honest gym/NPC data, otherwise remove
+   the row from the Poke Genie claim.
+3. **Release gates** — fresh screenshots, visual review, and the owner-blocked
+   device, hosted and deploy gates below.
+
+Owner-blocked items stay in the Stage 2 table below: hosted Supabase project,
+two devices, live data licence, map provider, signing and store accounts.
+
 ## Finish line
 
 Status: 17 December 2026. The v1.0 product is built: 37 routes, the free core loop, optional accounts,
-chat, meetups, raids and a public blog. v1.0.2 is tagged and deployed; it adds
-the Pro box history, alert rules and party share pages. What remains is release truth, owner decisions and v2.0 rows that need a
-service, a device or a store. This section is the short path;
+chat, meetups, raids and a public blog. v1.1.0 is tagged and deployed; it adds
+the Roadmap 1.0 parity pass, evolution data and previews, the purification
+preview, raid flares and local-first groups. What remains is release truth,
+owner decisions and v2.0 rows that need a service, a device or a store. This
+section is the short path;
 [`FINISH.md`](FINISH.md) owns the 13 release cards and
 [`PLAN-100.md`](PLAN-100.md) owns the task list.
 
@@ -137,12 +247,12 @@ moves a blocked card.
 | Area | State |
 |---|---|
 | App | Expo / React Native 0.88, 6 tabs, 32 routes + 4 modals, Vite web harness |
-| Data | 1,623 forms, 301 moves, 33 bosses, 6 events, 5 cups; 659 KB raw / 83 KB gzip |
-| Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
-| Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
+| Data | 1,623 forms (1,066 with evolution rows, 497 branches), 301 moves, 33 bosses, 6 events, 5 cups; 711 KB raw / 90.7 KiB gzip / 65.4 KiB brotli |
+| Core loop | Auto IV (web verified), box, dex with max CP, catch CP, evolution tree and buddy/gender data, IV Lab (4,096 spreads), PvP ranks, Catch Check with optional HP/level, purification preview, evolution CP preview, triage, party builder, Today, raids |
+| Social | Local-first chat, room codes, DM rooms, raid lobbies, 15-minute raid flares and flare chat, trades, polls, Trainer Network, catch feed, Meetups with local-first raid groups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 669 tests / 91 files, coverage 75.16 / 63.74 / 69.16 / 78.32 (floor 74 / 62 / 67 / 77), typecheck, web 430.7 KiB gzip (436 cap), native 4.16/3.06 MB cap |
-| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.2 live on web (`index-BNIfWOMz.js`), tags pushed for v1.0.0, v1.0.1 and v1.0.2 |
+| Quality | 734 tests / 103 files, coverage 74.61 / 63.56 / 69.08 / 77.96 (floor 74 / 62 / 67 / 77), typecheck, web 446.6 KiB gzip (448 cap), native 4.26/3.16 MB cap |
+| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.1.0 live on web (`index-BAe6rBN1.js`), tags pushed for v1.0.0, v1.0.1, v1.0.2 and v1.1.0 |
 
 ### Shipped in the 1.0 social build (8 December 2026)
 
@@ -206,6 +316,66 @@ moves a blocked card.
   visit painted in 48 ms (52 ms before) with no app JS from the network. Cold
   first paint stayed at 364 ms because the static shell already paints before
   React.
+
+### Released v1.1.0 (17 December 2026, web)
+
+- **Poke Genie parity tools** — a Shadow Pokémon page now previews purification
+  (IV +2 capped at 15, level to trainer level up to L25, new CP, Return replaces
+  Frustration, 10% cheaper power-ups). Dex entries show max CP at L40 and L50
+  plus L20/L25 raid catch CP ranges. Catch Check accepts an optional HP and
+  level so a trainer can narrow a CP to exact spreads (level 1–50, half steps).
+- **Campfire-style flares** — Raid Hub lights one 15-minute flare on the
+  selected boss, shows a 1-second countdown, opens a flare chat room with a Copy
+  code button; Put out ends it. Stored in local settings, excluded from cloud backups, cleared
+  by a cloud restore or **Delete everything**. It is local-first and reaches
+  other devices only through the optional relay; there is no map or radius.
+- **v1.1 local parity pass** — Meetups adds local-first raid groups (up to 12
+  groups, 20 circle members each, linked room and invite). Trainer Network adds
+  a Message action that opens or reuses a `dm` room and a local catch feed of
+  up to 30 posts. The Pokémon page shares a catch as an SVG card and adds or
+  updates it in the feed. Box adds five favourite colour marks, a Marked facet,
+  and a Compare 2 card for two selected Pokémon. Groups and catch posts are
+  excluded from cloud backups; favourite marks travel with the collection and
+  local JSON exports. Docs, parity tables, changelog and budget guard are
+  updated together.
+- **Evolution data** — PokeMiners game master adds `buddyKm`, GO evolution
+  branches and conditions; PokeAPI species CSV adds gender rates. The bundle
+  covers 1,066 forms with buddy/gender/evolution data and 497 branches across
+  468 forms. Evolution quest templates add Buddy hearts, treats, Incense, type
+  catches/defeats, raid and Max Battle wins and Excellent Throws. Zygarde
+  Cells and every item/lure code have EN/JA labels; unknown item codes fail
+  fixture extraction and bundle validation. Zygarde 10%, Minior and Oricorio
+  aliases connect their primary Dex forms, and alternate forms inherit traits.
+  Dex entries show the evolution family tree with L40 CP and requirement
+  labels; Pokémon detail shows an evolution CP preview at the same level and
+  IVs, including Shadow targets. Unknown quest types keep the generic **Special
+  condition** label; all shipped branches currently map to explicit steps.
+- **Roadmap 1.0** — this file now carries the full Poke Genie and Campfire
+  parity boards, the v1.1 parity pass and the owner-blocked asks.
+- **Release gate and deploy** — typecheck exit 0; **734 tests / 103 files**;
+  coverage **74.61% statements / 63.56% branches / 69.08% functions / 77.96%
+  lines** against the 74/62/67/77 floor; catalogue **90.7 / 100 KiB** gzip and
+  **65.4 / 70 KiB** brotli; web budgets **9/9** at **446.6 / 448 KiB** gzip
+  (largest chunk 183.2 KiB; cap raised from 444 for the 1.1.0 blog post);
+  native **4/4** at Android **4,249,681 B** HBC / **3,148,774 B** JS and iOS
+  **4,236,132 B** / **3,140,575 B** against **4.26/3.16 MB** caps (measured
+  artifacts plus ~10 KB jitter; raised from 4.22/3.10 for evolution data);
+  startup **9/9** (cold 368 ms first paint / 2,519 ms app-ready, repeat 44 /
+  332 ms, 183.4 KiB startup JS and 253.6 KiB total). Browser gates: fresh E2E
+  **13/13**, routes **37/37**, offline **8/8**, two-tab **10/10**, browser OCR
+  **3/3**, Supabase shims **2/2**, free-tier **13/13**, secret scan clean (242
+  files), and accessibility in EN/JA at 320/420 px including the Dex evolution
+  tree and v1.1 parity states (2,444 44 px warnings, no WCAG AA failure).
+  Screenshots were not refreshed and the UI was not visually reviewed.
+- **Release state** — `v1.1.0` is deployed to
+  https://trainer-companion-wjxl2c.freebuff.site on 17 December 2026 (entry
+  `index-BAe6rBN1.js`, service worker `41f1c24c1474`). Preview and production
+  passed the 24-check smoke (production after a cached old shell refreshed),
+  `/blog` returned 200 and serves the v1.1.0
+  post, and live startup passed 7 of 8 checks (host catalogue 92.4–92.6 KiB on
+  the wire; cold app-ready 2,623–2,668 ms, repeat 302–367 ms). Hashes, live
+  numbers and rollback are in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 ### Released v1.0.2 (17 December 2026, web)
 

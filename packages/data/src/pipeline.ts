@@ -16,6 +16,7 @@ export function loadFixtures(): SourceFixtures {
     pvpoke: read('pvpoke.gamemaster.json') as SourceFixtures['pvpoke'],
     pve: read('pokeminers.moves.json') as SourceFixtures['pve'],
     jaNames: read('ja-names.json') as SourceFixtures['jaNames'],
+    evolution: read('evolution.json') as SourceFixtures['evolution'],
     rankings: read('rankings.json') as SourceFixtures['rankings'],
     snapshot: read('snapshot.json') as SourceFixtures['snapshot'],
   };

@@ -15,10 +15,18 @@ The browser harness seeds a demo box into `localStorage`. The native app starts
 empty and asks for a scan; it stores the collection in `user.db` and the
 catalogue in `catalog.db`.
 
-The latest release tag is `v1.0.2` on the public repository
+The latest release tag is `v1.1.0` on the public repository
 [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). It is
-the live web build (`index-BNIfWOMz.js`, 17 December 2026). `BETA.md` lists what
+the live web build (`index-BAe6rBN1.js`, 17 December 2026). `BETA.md` lists what
 a signed native build still needs.
+
+The v1.1.0 parity pass adds local-first raid groups (`src/groups.ts`,
+`components/raid-groups.tsx`), DM rooms and a local catch feed
+(`src/catch-posts.ts`, components), favourite colour marks and Compare 2
+(`src/favourite-marks.ts`, `components/compare-card.tsx`), raid flares
+(`src/flare.ts`), the purification preview (`components/purification-card.tsx`)
+and evolution data, tree and preview (`packages/engine/src/evolution.ts`,
+`src/components/evolution.tsx`, `src/evolution-copy.ts`).
 
 ## Quick Find and first run
 
@@ -107,8 +115,9 @@ caches it on first use instead.
 Cloud backup lives in `src/cloud/`. `Back up now` in **Account & sync**
 uploads one manual `base64(gzip(JSON))` snapshot of the box, parties and portable
 settings; restore replaces the box, parties and portable settings after confirmation. Scans, chat,
-the raid circle, meetup plans, Pro status and OCR failures stay local and are
-not in the payload. The SQL/RLS migration and setup steps
+the raid circle, meetup plans, raid flares, raid groups, catch posts, Pro
+status, box history, alert rules and OCR failures stay local and are not in
+the payload. The SQL/RLS migration and setup steps
 are in [`infra/supabase`](../../infra/supabase/README.md); without that project
 the card points at the free local export.
 
@@ -173,16 +182,17 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 ```
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
-and `--no-bytecode` minified JS) and enforces the 4.16 MB / 3.06 MB native
-budgets: the v1.0.2 release exports are Android 4,143,933 B HBC / 3,044,859 B
-JS and iOS 4,132,126 B / 3,036,664 B. The Android HBC has 16.1 KB left and the
-JS files have at least 15.1 KB. The gate was raised from 3.82/2.76 for the two
-social screens, then to 4.09/2.97, later to 4.22/3.06 for the community relay,
-to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find recents, no-result
-paths and the accessible UI fixes), and to 4.29/3.10 for box history, alert
-rules and party share pages, then lowered to 4.16/3.06 after the Supabase
-shims. The history is in the root README and ROADMAP. It is part of the main CI
-verify job and needs no Android SDK or Xcode.
+and `--no-bytecode` minified JS) and enforces the 4.26 MB / 3.16 MB native
+budgets: the v1.1.0 release exports are Android 4,249,681 B HBC / 3,148,774 B
+JS and iOS 4,236,132 B / 3,140,575 B. Each artifact has about 10 KB left. The
+gate was raised from 3.82/2.76 for the two social screens, then to 4.09/2.97,
+later to 4.22/3.06 for the community relay, to 4.24/3.06 for the PLAN-100 wave
+1 features (Quick Find recents, no-result paths and the accessible UI fixes),
+to 4.29/3.10 for box history, alert rules and party share pages, lowered to
+4.16/3.06 after the Supabase shims, raised to 4.18/3.07 after v1.0.2, to
+4.22/3.10 for the v1.1 local parity pass, and to 4.26/3.16 for the evolution
+data and previews. The history is in the root README and ROADMAP. It is part of
+the main CI verify job and needs no Android SDK or Xcode.
 
 A Metro release bundle is a single file, so `import()` in it defers evaluation but
 splits nothing; the screen split lives in `registry.web.tsx` and native imports

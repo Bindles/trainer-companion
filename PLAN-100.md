@@ -25,6 +25,17 @@ A product is complete when all four are true:
 
 - **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
   below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
+- `v1.1.0` is tagged and deployed (17 December 2026, entry `index-BAe6rBN1.js`,
+  service worker `41f1c24c1474`); preview and production passed the 24-check
+  smoke (production after a cached old shell refreshed), `/blog` serves the
+  v1.1.0 post, and the release gate passed: typecheck
+  0; **734 tests / 103 files**; coverage 74.61 / 63.56 / 69.08 / 77.96; web
+  **9/9 at 446.6 / 448 KiB**; native **4/4** at Android 4,249,681 / 3,148,774 B
+  and iOS 4,236,132 / 3,140,575 B; startup **9/9** (cold 368 / 2,519 ms,
+  repeat 44 / 332 ms); offline 8/8; routes 37/37; E2E 13/13; two-tab 10/10;
+  OCR 3/3; shims 2/2; free-tier 13/13; secret scan clean; accessibility pass
+  with 2,444 44 px warnings and no WCAG AA failure. Live runs passed 7 of 8
+  startup checks (host catalogue 92.4–92.6 KiB on the wire).
 - `v1.0.2` is tagged at `7b1ce74` and deployed (17 December 2026, entry
   `index-BNIfWOMz.js`, service worker `55045806f14e`); preview and production
   passed the 24-check smoke, and About shows 1.0.2 at 420 px and 360 px in
@@ -58,7 +69,7 @@ A product is complete when all four are true:
   against 4.16/3.06 MB caps. Box history, custom alert rules and static party
   share pages are real locally; H7 stays NEEDS YOU until every Pro row is real or
   removed.
-- The public repository, `main`, and the `v1.0.0`, `v1.0.1` and `v1.0.2` tags are pushed.
+- The public repository, `main`, and the `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` tags are pushed.
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
 - The C11-2 fix is in the shipped `v1.0.1` tag.
@@ -182,7 +193,7 @@ Status: **DONE**, **DOING** (this delivery), **DO** (repo-owned, later),
 | G4 | Store privacy labels match `docs/DATA_MAP.md` | labels approved | DOING |
 | G5 | Staged rollout and halt criteria | rollout note | NEEDS YOU |
 | G6 | SBOM attached to the release | artifact link | DOING |
-| G7 | SemVer, changelog and version bump per release | tag + About match | DO |
+| G7 | SemVer, changelog and version bump per release | tag + About match | DONE |
 | G8 | Rollback runbook | exercised in E3 | DOING |
 | G9 | Post-release monitoring checklist | 24 h and 7 d checks | DOING |
 
@@ -347,11 +358,32 @@ Result: typecheck 0; 593 tests / 82 files; coverage gate pass; web 9/9 at
   the live startup passes 7/8 checks because the host does not serve the
   catalogue `.br` twin, and the local build passes 9/9.
 
+## Wave 4 — v1.1.0 parity release (17 December 2026)
+
+- **Parity features** — local-first raid groups on Meetups, DM rooms and a local
+  catch feed with per-catch SVG cards on Trainer Network, five favourite colour
+  marks with a Box Marked facet and Compare 2, Campfire-style 15-minute raid
+  flares, purification preview, Dex max CP and raid catch CP ranges, Catch Check
+  HP/level fields.
+- **Evolution data** — PokeMiners quest templates and PokeAPI species rows add
+  buddy distance, gender ratio and 497 evolution branches across 468 forms
+  (1,066 forms with data). Dex entries show the family tree; owned Pokémon show
+  the CP preview. Unknown item codes fail fixture extraction and bundle
+  validation.
+- **Budgets** — web cap 444 → 448 KiB gzip for the v1.1.0 blog post in the lazy
+  rest chunk (446.6 measured); native caps 4.22/3.10 → 4.26/3.16 MB for
+  evolution data and previews (4,249,681 / 3,148,774 B Android and 4,236,132 /
+  3,140,575 B iOS measured).
+- **Release** — version 1.1.0 in the app, report and packages; About notes,
+  changelog, README, ROADMAP, blog post and docs updated; web deploy
+  `index-BAe6rBN1.js` passed 24/24 preview and production smoke. Screenshots
+  were not refreshed and the UI was not visually reviewed.
+
 ## Order after wave 1
 
 1. Run the full gate on the wave-1 tree; fix regressions.
-2. Done: `v1.0.2` is tagged at `7b1ce74` and deployed (G7). Do not move
-   `v1.0.0`, `v1.0.1` or `v1.0.2`.
+2. Done: `v1.1.0` is tagged and deployed (G7); `v1.0.2` stays at `7b1ce74`. Do
+   not move `v1.0.0`, `v1.0.1`, `v1.0.2` or `v1.1.0`.
 3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
    gates (A6, A7) and signing (A8).
 4. Done in wave 2: D1, D5, D6, F3, I1. D4 now has a static gate; per-release

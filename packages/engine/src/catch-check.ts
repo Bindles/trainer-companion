@@ -4,7 +4,7 @@ import {
   RAID_CATCH_LEVEL_X2,
   catchCpRange,
 } from './counters.js';
-import { cpAtLevel, solveFromCp } from './iv.js';
+import { cpAtLevel, solveFromCp, staminaAtLevel } from './iv.js';
 import type { Form, Ivs } from './types.js';
 
 /**
@@ -24,6 +24,10 @@ export interface CatchCheckOptions {
   weatherBoosted?: boolean;
   /** Raid catches use the normal 10/10/10 floor; shadow raids pass 6. */
   ivFloor?: number;
+  /** A known level (half-level units 2–100) replaces the encounter range. */
+  levelX2?: number;
+  /** A known HP value narrows the spread list. */
+  hp?: number;
 }
 
 export interface CatchCheckSolution {
@@ -77,8 +81,14 @@ export function checkCatch(
   const mode = options.mode === 'raid' ? 'raid' : 'wild';
   const weatherBoosted = options.weatherBoosted === true;
   const floor = mode === 'raid' ? clampFloor(options.ivFloor) : 0;
-  const minLevelX2 = mode === 'raid' ? RAID_CATCH_LEVEL_X2 : 2;
-  const maxLevelX2 =
+  const knownLevelX2 =
+    Number.isInteger(options.levelX2) && options.levelX2! >= 2 && options.levelX2! <= 100
+      ? options.levelX2!
+      : null;
+  const knownHp =
+    Number.isInteger(options.hp) && options.hp! >= 1 && options.hp! <= 2000 ? options.hp! : null;
+  const encounterMin = mode === 'raid' ? RAID_CATCH_LEVEL_X2 : 2;
+  const encounterMax =
     mode === 'raid'
       ? weatherBoosted
         ? RAID_CATCH_BOOSTED_LEVEL_X2
@@ -86,6 +96,8 @@ export function checkCatch(
       : weatherBoosted
         ? WILD_BOOSTED_MAX_LEVEL_X2
         : WILD_MAX_LEVEL_X2;
+  const minLevelX2 = knownLevelX2 ?? encounterMin;
+  const maxLevelX2 = knownLevelX2 ?? encounterMax;
   const empty: CatchCheckResult = {
     cp: Number.isFinite(cp) ? cp : 0,
     mode,
@@ -106,6 +118,7 @@ export function checkCatch(
     if (solution.levelX2 < minLevelX2 || solution.levelX2 > maxLevelX2) continue;
     const { atk, def, sta } = solution.ivs;
     if (atk < floor || def < floor || sta < floor) continue;
+    if (knownHp !== null && Math.max(10, staminaAtLevel(form, solution.ivs, solution.levelX2)) !== knownHp) continue;
     solutions.push({
       ivs: solution.ivs,
       levelX2: solution.levelX2,

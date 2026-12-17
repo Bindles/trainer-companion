@@ -42,7 +42,8 @@ it to support@trainercompanion.app.
 - **Cloud backup:** if you signed in, **Account & sync → Back up now** stores one
   manual snapshot. **Restore** replaces the box, parties and portable settings
   after confirmation. It does not restore scans, chat, the raid circle, meetup
-  plans or Pro status.
+  plans, raid flares, raid groups, catch posts, box history, alert rules or Pro
+  status.
 - **Delete everything:** **More → Settings → Delete everything** clears the
   local repository, relay endpoint, OCR failures, usage counts, blocks and
   reports, then resets settings and keeps only the chosen language. This cannot

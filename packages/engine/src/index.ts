@@ -7,6 +7,8 @@ export * from './counters.js';
 export * from './lru.js';
 export * from './pvp.js';
 export * from './powerup.js';
+export * from './purify.js';
+export * from './evolution.js';
 export * from './breakpoints.js';
 export * from './moveset.js';
 export * from './naming.js';
