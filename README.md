@@ -1236,7 +1236,8 @@ exists.
   host actions and the usage-count toggle were not clicked. The trainer and
   meetup SVGs were rendered to PNG and inspected; a native share sheet, a real
   calendar import, a native daily-reset notification banner and a two-device
-  relay test were not observed. The smoke workflow has not run in GitHub.
+  relay test were not observed. The 6-hour production smoke workflow runs on
+  GitHub; its scheduled runs are green since 15 December 2026.
 - **Chat live delivery and cross-device codes were exercised in one browser, including
   a synthetic `BroadcastChannel` peer.** That verified host `code-sync` application,
   placeholder precedence, known-room delivery and rejection of unknown-room relay

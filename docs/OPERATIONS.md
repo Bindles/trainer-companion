@@ -56,8 +56,8 @@ failures as a P1 incident.
   gate, budgets/startup, E2E and two-tab storage. A red run blocks a release.
 - **Native workflow** — Android compile/unit tests and iOS simulator build on
   relevant changes.
-- **Data refresh** — daily ingest artifact; inspect `meta.json` for source age
-  and `sampleRotation`.
+- **Data refresh** — daily ingest artifact; check the latest workflow run, then
+  inspect `meta.json` for source age and `sampleRotation`.
 - **Supabase dashboard** — Auth users, database size, Realtime connections,
   API errors, RLS denies. No custom alerting exists.
 - **Support channel** — public GitHub Issues and [`../SUPPORT.md`](../SUPPORT.md)
@@ -211,11 +211,13 @@ backup first and get owner approval. There is no down migration in the repo.
 
 ### Data-refresh failure
 
-1. Open the failed `data-refresh` run; read the ingest error.
-2. The workflow uploads an artifact and never deploys; the last good bundle
-   remains live. Do not hand-edit `packages/data/out`.
-3. Re-run `npm run ingest`, then `npm test`; compare `meta.json` source ages and
-   `sampleRotation`.
+1. Open the failed `data-refresh` run and read the failing step. `npm run ingest`
+   can succeed while `npm test` fails on a date-coupled test; check the test
+   name and log first.
+2. The workflow uploads an artifact only on success and never deploys; the last
+   good bundle remains live. Do not hand-edit `packages/data/out`.
+3. Reproduce with `npm run ingest`, then `npm test`; compare `meta.json` source
+   ages and `sampleRotation`.
 4. If source data is stale, keep the sample/stale labels and pause live claims.
    Publish only after review; rollback to the previous bundle if a new one is
    wrong.
