@@ -11,9 +11,9 @@ Worker, the Supabase migration and the relay setup.
 | 1.x (latest shipped tag) | Yes |
 | Older tags, unshipped commits, branches | No |
 
-The latest shipped release is `v1.1.0` (17 December 2026), which includes the
-C11-2 fix from `v1.0.1` and the v1.0.2 Pro features. Fixes land on the latest
-1.x line.
+The latest shipped release is `v1.1.1` (17 December 2026), which includes the
+C11-2 fix from `v1.0.1`, the v1.0.2 Pro features and the v1.1 parity pass.
+Fixes land on the latest 1.x line.
 
 ## Report a vulnerability
 
@@ -83,7 +83,8 @@ immediately and rotate the key.
 - CI typecheck, the full offline suite, the free-tier audit, budgets, browser
   E2E and native bundle checks.
 - Wave 1 of `PLAN-100.md` adds `npm audit`, CodeQL, dependency review,
-  Dependabot, a client-bundle secret scan and an SBOM artifact.
+  Dependabot, dependency review, a client-bundle secret scan, a security-workflow
+  SBOM artifact and a CycloneDX SBOM attached to each published release.
 - No account is required for the core loop; the relay is opt-in and local-only
   stays the default when no endpoint is configured.
 

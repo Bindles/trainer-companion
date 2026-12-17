@@ -16,7 +16,7 @@ import { useCloudBackups } from './use-cloud-backups';
  * app runs without Supabase values and without a session, and the card is only
  * live when both a client and a signed-in user exist. RLS, not this component,
  * is the tenancy boundary. Manual backup is deliberately not plan-gated;
- * automatic sync remains a separate Pro phase-2 item.
+ * automatic sync is not built and is not sold.
  */
 export function CloudBackupCard() {
   const { tr } = useApp();

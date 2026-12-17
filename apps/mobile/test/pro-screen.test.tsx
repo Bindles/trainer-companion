@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LIVE_PRO_FEATURES, PRO_FEATURE_INFO } from '@pt/engine';
+import { PRO_FEATURE_INFO } from '@pt/engine';
 import { ProScreen } from '../src/screens/more';
 
 const appState = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
@@ -77,7 +77,7 @@ function statusFor(label: string): string {
   expect(matches, `label ${label}`).toHaveLength(1);
   const statuses = [...(matches[0].parentElement?.children ?? [])]
     .map((child) => child.textContent?.trim() ?? '')
-    .filter((text) => text === '· live' || text === '· phase 2' || text === '· 実装済み' || text === '· フェーズ2');
+    .filter((text) => text === '· live' || text === '· 実装済み');
   return statuses.join(' ');
 }
 
@@ -93,35 +93,30 @@ afterEach(() => {
 });
 
 describe('ProScreen feature status', () => {
-  it('marks the five local rows live and keeps the four service rows as phase 2', async () => {
+  it('marks all five Pro rows live and leaves no phase-2 promises', async () => {
     await renderPro('en');
-    const live = LIVE_PRO_FEATURES as readonly string[];
-
-    expect(container?.textContent).toContain(
-      'Rows marked live work in this build. Rows marked phase 2 are planned for a later phase.',
-    );
+    expect(PRO_FEATURE_INFO).toHaveLength(5);
+    expect(container?.textContent).toContain('Every row works in this build. No row is a promise.');
     for (const feature of PRO_FEATURE_INFO) {
-      expect(statusFor(feature.labelEn), feature.id).toBe(live.includes(feature.id) ? '· live' : '· phase 2');
+      expect(statusFor(feature.labelEn), feature.id).toBe('· live');
     }
     expect(statusFor('Box history and undo')).toBe('· live');
     expect(statusFor('Power-up optimiser')).toBe('· live');
     expect(statusFor('Cup team builder')).toBe('· live');
     expect(statusFor('Custom alert rules')).toBe('· live');
     expect(statusFor('Party share pages')).toBe('· live');
-    expect(statusFor('Automatic cloud sync')).toBe('· phase 2');
-    expect(statusFor('Friends and trade matching')).toBe('· phase 2');
-    expect(statusFor('Home-screen widget and Live Activity')).toBe('· phase 2');
+    expect(container?.textContent).not.toContain('phase 2');
+    expect(container?.textContent).not.toContain('Automatic cloud sync');
+    expect(container?.textContent).not.toContain('Friends and trade matching');
+    expect(container?.textContent).not.toContain('Home-screen widget and Live Activity');
   });
 
-  it('uses the Japanese live and phase 2 labels', async () => {
+  it('uses the Japanese live labels and removes phase-2 copy', async () => {
     await renderPro('ja');
-    const live = LIVE_PRO_FEATURES as readonly string[];
-
-    expect(container?.textContent).toContain(
-      '「実装済み」と表示された行はこのビルドで利用できます。「フェーズ2」と表示された行は今後のフェーズで予定しています。',
-    );
+    expect(container?.textContent).toContain('すべての行はこのビルドで利用できます。予定だけの行はありません。');
     for (const feature of PRO_FEATURE_INFO) {
-      expect(statusFor(feature.labelJa), feature.id).toBe(live.includes(feature.id) ? '· 実装済み' : '· フェーズ2');
+      expect(statusFor(feature.labelJa), feature.id).toBe('· 実装済み');
     }
+    expect(container?.textContent).not.toContain('フェーズ2');
   });
 });

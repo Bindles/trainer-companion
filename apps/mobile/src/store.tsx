@@ -279,6 +279,11 @@ function AppProviderInner({ bundle, children }: { bundle: Catalogue; children: R
 
   const load = useCallback(async () => {
     try {
+      // Retry re-enters load after a failure. Keep the shell on the loading
+      // screen until the repository has loaded and the snapshot is applied,
+      // otherwise appReady can fire while the fallback migration is still in
+      // flight.
+      setLoading(true);
       setError(null);
       globalThis.performance?.mark?.('tc:repository-start');
       const repository = await createRepository(bundle, {

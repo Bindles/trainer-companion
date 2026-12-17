@@ -6,8 +6,8 @@ The app is deliberately small and local-first:
   Today, raids, cups, or export.
 - **Supabase is optional** for Google/Apple/GitHub sign-in and manual cloud
   backup. The free core loop never waits for it; without public Supabase values
-  the account surfaces explain the fallback. Automatic sync remains a Pro
-  phase-2 item.
+  the account surfaces explain the fallback. Automatic sync is not built, not
+  sold and not promised.
 - **Bundle delivery** is a versioned JSON file plus `meta.json`, designed for a
   CDN/R2 bucket. A stale bundle pauses live countdown and beatable claims; the
   curated sample rotation is labelled as sample rather than presented as a live

@@ -11,7 +11,8 @@ operating notes.
 | [Performance](PERFORMANCE.md) | Why the 7× / 4× startup target is not reachable in this shell, and what the Quick Find cache actually saved. |
 | [Threat model](THREAT_MODEL.md) | What the app protects, where trust boundaries sit, and what is still residual risk. |
 | [Data map](DATA_MAP.md) | What stays on the device, what can leave it, and which cloud paths are optional. |
-| [Operations](OPERATIONS.md) | Local health checks, deploy checks, rollback notes and the free-tier limits. |
+| [Status](STATUS.md) | The project status note: current release, service state, known limits and how to check. |
+| [Operations](OPERATIONS.md) | Local health checks, deploy checks, drill records, rollback notes and the free-tier limits. |
 | [Incident response](INCIDENT_RESPONSE.md) | Who does what when a release, relay or data source is wrong. |
 | [Release checklist](RELEASE_CHECKLIST.md) | The exact gate order, artifact record and deploy approval rule. |
 | [Store readiness](STORE_READINESS.md) | What is ready for a store listing and what still needs an owner decision. |

@@ -179,9 +179,9 @@ describe('EN/JA copy completeness', () => {
     }
   });
 
-  it('keeps the nine Pro feature rows in both languages', async () => {
+  it('keeps the five Pro feature rows in both languages', async () => {
     const { PRO_FEATURE_INFO } = await import('@pt/engine');
-    expect(PRO_FEATURE_INFO).toHaveLength(9);
+    expect(PRO_FEATURE_INFO).toHaveLength(5);
     for (const row of PRO_FEATURE_INFO) {
       for (const [field, value] of [
         ['labelEn', row.labelEn],

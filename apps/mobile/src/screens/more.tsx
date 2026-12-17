@@ -3,7 +3,6 @@ import { AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-
 import {
   PRO_FEATURE_INFO,
   PRODUCT_IDS,
-  isLiveProFeature,
   WEATHER_LABEL,
   presetDefinition,
   PRESETS,
@@ -595,7 +594,7 @@ export function SettingsScreen() {
       <Card>
         <Text variant="caption" color={colors.muted}>{tr('VERSION', 'バージョン')}</Text>
         <Text variant="heading">{APP_VERSION} · {BUILD_LABEL}</Text>
-        <Text variant="caption" color={colors.muted}>{tr('WHAT’S NEW IN 1.1', '1.1の新機能')}</Text>
+        <Text variant="caption" color={colors.muted}>{tr('WHAT’S NEW IN 1.1.1', '1.1.1の新機能')}</Text>
         {BUILD_NOTES.map((note) => (
           <Text key={note.en} variant="small" color={colors.ink}>• {language === 'ja' ? note.ja : note.en}</Text>
         ))}
@@ -920,7 +919,7 @@ export function DataScreen() {
           <Metric label={tr('Local data', 'ローカルデータ')} value={storageBytes === null ? '—' : `${(storageBytes / 1024).toFixed(0)} KB`} />
         </View>
         <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
-          {tr('This build ships one fixed catalogue. Remote bundle refresh is phase 2; no update endpoint is configured.', 'このビルドは固定カタログを同梱しています。遠隔更新はフェーズ2で、更新先は未設定です。')}
+          {tr('This build ships one fixed catalogue. Remote bundle refresh is not built; no update endpoint is configured.', 'このビルドは固定カタログを同梱しています。遠隔更新は未実装で、更新先は未設定です。')}
         </Text>
       </Card>
       {bundle.meta.sampleRotation ? (
@@ -1011,8 +1010,8 @@ export function DataScreen() {
         <Text variant="heading">{tr('Cloud backup and automatic sync', 'クラウドバックアップと自動同期')}</Text>
         <Text variant="small" color={colors.muted}>
           {tr(
-            'Manual snapshots of your box, parties and trainer settings are available with a signed-in account, restorable on a new phone. Automatic multi-device sync is a Pro phase-2 feature and is not enabled. Local export stays free and works offline.',
-            'サインインすると、ボックス・パーティ・トレーナー設定の手動スナップショットを保存し、新しい端末で復元できます。自動の複数端末同期はProのフェーズ2機能で未対応です。ローカル書き出しは無料でオフラインでも使えます。',
+            'Manual snapshots of your box, parties and trainer settings are available with a signed-in account, restorable on a new phone. Automatic multi-device sync is not built and not sold. Local export stays free and works offline.',
+            'サインインすると、ボックス・パーティ・トレーナー設定の手動スナップショットを保存し、新しい端末で復元できます。自動の複数端末同期は未実装で、販売もしていません。ローカル書き出しは無料でオフラインでも使えます。',
           )}
         </Text>
         <Button label={tr('Open account & sync', 'アカウントと同期を開く')} onPress={openAccount} />
@@ -1071,7 +1070,7 @@ export function ProScreen() {
 
       <SectionTitle>{tr('What Pro adds', 'Proで追加されるもの')}</SectionTitle>
       <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>
-        {tr('Rows marked live work in this build. Rows marked phase 2 are planned for a later phase.', '「実装済み」と表示された行はこのビルドで利用できます。「フェーズ2」と表示された行は今後のフェーズで予定しています。')}
+        {tr('Every row works in this build. No row is a promise.', 'すべての行はこのビルドで利用できます。予定だけの行はありません。')}
       </Text>
       {PRO_FEATURE_INFO.map((feature) => (
         <Card key={feature.id}>
@@ -1082,11 +1081,7 @@ export function ProScreen() {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <Text variant="small" style={{ fontWeight: '700' }}>{language === 'ja' ? feature.labelJa : feature.labelEn}</Text>
-                {isLiveProFeature(feature.id) ? (
-                  <Text variant="caption" color={colors.accent} style={{ textTransform: 'none' }}>· {tr('live', '実装済み')}</Text>
-                ) : (
-                  <Text variant="caption" color={colors.warn} style={{ textTransform: 'none' }}>· {tr('phase 2', 'フェーズ2')}</Text>
-                )}
+                <Text variant="caption" color={colors.accent} style={{ textTransform: 'none' }}>· {tr('live', '実装済み')}</Text>
               </View>
               <Text variant="caption" color={colors.muted} style={{ textTransform: 'none' }}>{language === 'ja' ? feature.descriptionJa : feature.descriptionEn}</Text>
             </View>

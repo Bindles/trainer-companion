@@ -73,19 +73,20 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.1.0` (at `d4d83c3`) is the latest shipped tag. The live web
-build is the **v1.1.0 deploy of 17 December 2026**: `index-BAe6rBN1.js`, with
-evolution data and previews, the purification preview, Catch Check HP/level,
-Campfire-style raid flares, local-first raid groups, DM rooms, catch cards and
-a local catch feed, favourite colour marks and Compare 2, and the Pro box
-history, alert rules and party share pages from v1.0.2. It reports
-**1.1.0 · December 2026** in Settings → About, so the site and the tag agree.
-`v1.0.2` stays at `7b1ce74` (`index-BNIfWOMz.js`), `v1.0.1` at `18ad8e1`
-(`index-CWL_cPe7.js`) and `v1.0.0` at `9fe14a9` (`index-Dk7wTeS5.js`). The
-preview and production deploys passed the 24-check production smoke (production
-after a cached old shell refreshed); live startup passed 7 of 8 checks because the host compresses the catalogue JSON
-instead of serving its `.br` twin. Hashes, live startup and rollback are in
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
+`main` tracks this workspace and `v1.1.1` is the latest shipped tag. The live web
+build is the **v1.1.1 deploy of 17 December 2026**: `index-Co9ZtVNy.js`, with
+five real Pro rows (four later-phase promises removed), the storage retry fix,
+the v1.1.0 parity pass and the v1.0.2 local Pro features. It reports
+**1.1.1 · December 2026** in Settings → About, so the site, the tag and the
+GitHub release agree. The GitHub release carries `sbom.cdx.json`. `v1.1.0`
+stays at `d4d83c3` (`index-BAe6rBN1.js`), `v1.0.2` at `7b1ce74`
+(`index-BNIfWOMz.js`), `v1.0.1` at `18ad8e1` (`index-CWL_cPe7.js`) and `v1.0.0`
+at `9fe14a9` (`index-Dk7wTeS5.js`). Preview and production passed the 24-check
+production smoke on the first run; live startup passed 7 of 8 checks because
+the host compresses the catalogue JSON instead of serving its `.br` twin.
+Hashes, live startup and rollback are in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). Service state is in
+[`docs/STATUS.md`](docs/STATUS.md) and support is [`SUPPORT.md`](SUPPORT.md).
 
 [`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
 something this workspace does not have: a hosted Supabase project, two real
@@ -93,17 +94,17 @@ devices on different networks, 200 real OCR screens, or signing and store
 accounts. The app labels sample rotation data as sample data. No card is marked
 done without evidence.
 
-See [`ROADMAP.md`](ROADMAP.md) for **Roadmap 1.0**, the full Poke Genie and
-Campfire feature-parity boards, and the plan from v1.0 to v2.0;
-[`PLAN-100.md`](PLAN-100.md) owns the complete-product work that needs an
-account, a device or signing access.
+See [`ROADMAP.md`](ROADMAP.md) for the finished-state roadmap, the full Poke
+Genie and Campfire feature-parity boards and the owner-blocked finish line;
+[`PLAN-100.md`](PLAN-100.md) owns the task list and records that every
+repo-owned task is closed.
 
 ## Blog
 
 The web app has a public [`/blog`](https://trainer-companion-wjxl2c.freebuff.site/blog)
 page. It renders the Markdown posts in [`blog/`](blog/) from this repository, so
 a post is written once and GitHub and the app show the same file. The page needs
-no account and is not covered by the first-run tour. It is live in the v1.1.0
+no account and is not covered by the first-run tour. It is live in the v1.1.1
 deploy at that URL, including the v1.1.0 release post.
 
 ## Contents
@@ -151,7 +152,7 @@ the party your friend opens is the party you built.
 npm install
 npm test                 # builds the bundle, then 734 tests
 npm run typecheck
-npm run audit:free       # nine Pro rows, no paywalled scanner or party builder
+npm run audit:free       # five Pro rows, no paywalled scanner or party builder
 bun run site:build       # build apps/mobile/dist and deploy/worker.js for Sites
 ```
 
@@ -239,7 +240,7 @@ backups, and do not provide public group discovery.
 the normal JSON export on the old phone, explains how to carry the file, then
 reads it on the new phone and shows a summary (Box, parties, scans, chat) before
 one confirmed replace. The file never uploads anywhere. A signed-in trainer can
-use the manual cloud backup instead; automatic sync is still phase 2.
+use the manual cloud backup instead; automatic sync is not built and not sold.
 
 **Share cards and calendar files** are generated on the device: a 1200×630
 trainer, meetup or catch card as SVG, and an `.ics` file for a meetup. The
@@ -439,13 +440,13 @@ stores. The snapshot is stored in Supabase as an immutable per-user row
 protected by row-level security; no anonymous key can read it, and a database
 trigger keeps only the five newest rows per user. The account panel offers
 **Delete all backups** and **Sign out on every device**. Manual backup is not
-plan-gated; automatic background sync is a separate Pro phase-2 item.
+plan-gated; automatic background sync is not built and not sold.
 
 Apply `infra/supabase/migrations/0001_trainer_backups.sql` to the same Supabase
 project used for sign-in, then follow `infra/supabase/README.md` for the
 two-account isolation check. Without Supabase values the card explains that
 cloud backup is unavailable and local JSON/CSV export stays free. Automatic
-background sync is not enabled, and self-serve account deletion still needs a
+background sync is not built or sold, and self-serve account deletion still needs a
 server-side admin key; the account panel routes deletion requests to support
 rather than pretending a client can delete the identity.
 
@@ -652,8 +653,8 @@ fixture covers 1,066 forms (497 branches across 468 forms) with buddy distance,
 gender ratio and GO evolution steps, including quest requirements parsed from
 PokeMiners quest templates.
 
-`npm run perf:budget` gates these numbers in CI: 448 KiB total app JS (446.6
-KiB now, largest chunk 183.2 KiB; the cap rose from 444 with the v1.1.0 blog
+`npm run perf:budget` gates these numbers in CI: 448 KiB total app JS (445.9
+KiB now, largest chunk 181.6 KiB; the cap rose from 444 with the v1.1.0 blog
 post in the lazy rest chunk; the lazy OCR runtime under `dist/ocr` and the
 optional auth chunk are separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
@@ -669,8 +670,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup loads no screen chunk for another tab — 183.2 KiB of
-the 446.6 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 181.6 KiB of
+the 445.9 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (event detail, raids, chat, settings, account, data, scans,
@@ -715,7 +716,12 @@ startup JS and 253.6 KiB total. Three live runs of the v1.1.0 build measured
 cold app-ready medians of **2,623–2,668 ms** and repeat **302–367 ms**, with no
 app JS; the live catalogue body was 92.4–92.6 KiB on the wire because the host
 compresses the JSON instead of serving the 65.4 KiB `.br` twin, so each live
-run passed 7 of 8 checks. Details and the live catalogue finding are in
+run passed 7 of 8 checks. The v1.1.1 release build measured 348 ms cold paint /
+2,731 ms app-ready and 40 / 299 ms on a repeat, locally on 17 December, with
+181.8 KiB startup JS and 251.9 KiB total. Three live runs of the v1.1.1 build
+measured cold app-ready medians of **2,622–2,681 ms** and repeat **303–316 ms**,
+with no app JS; live startup passed 7 of 8 checks (catalogue 92.3–92.5 KiB gzip
+on the wire). Details and the live catalogue finding are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 The PLAN-100 wave 1 tree was measured in the same profile on 13 December: cold
@@ -772,10 +778,10 @@ it precaches `index.html`, the catalogue JSON and the 14 app scripts (16 files) 
 everything except the OCR runtime, the optional auth chunk and the `.br` host
 variant — and answers navigations and those assets from cache. The auth chunk is
 cached on first use instead, so a stored session can still restore offline. On the
-same throttled profile the v1.1.0 release build reaches app-ready in
-2.519 s and transfers 183.4 KiB of app JS plus the 65.7 KiB brotli catalogue on
-the wire (65.4 KiB file); a repeat visit paints in 44 ms and reaches app-ready
-in 332 ms with 0 KiB of app JS from the network. The worker registers only in the production web build, after `load`,
+same throttled profile the v1.1.1 release build reaches app-ready in
+2.731 s and transfers 181.8 KiB of app JS plus the 65.7 KiB brotli catalogue on
+the wire (65.4 KiB file); a repeat visit paints in 40 ms and reaches app-ready
+in 299 ms with 0 KiB of app JS from the network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
 
@@ -810,10 +816,11 @@ shipped app.
 `npm run perf:native` gates the native bundle in CI. For both Android and iOS
 it exports the release twice — once as Hermes bytecode and once as minified JS
 with `--no-bytecode` — and fails if any artifact exceeds its 4.26 MB / 3.16 MB
-budget. The v1.1.0 release (17 December 2026) measures Android
-**4,249,681 B** HBC / **3,148,774 B** JS and iOS **4,236,132 B** /
-**3,140,575 B**. The gate stays at **4.26/3.16 MB** (raised from 4.22/3.10)
-with the measured artifacts plus ~10 KB jitter. The tree with evolution data
+budget. The v1.1.1 release (17 December 2026) measures Android
+**4,246,775 B** HBC / **3,143,237 B** JS and iOS **4,234,047 B** /
+**3,135,038 B**. The v1.1.0 release measured Android **4,249,681 B** HBC /
+**3,148,774 B** JS and iOS **4,236,132 B** / **3,140,575 B**. The gate stays at
+**4.26/3.16 MB** (raised from 4.22/3.10) with the measured artifacts plus ~10 KB jitter. The tree with evolution data
 and previews before the version bump measured Android **4,249,104 B** HBC /
 **3,148,025 B** JS and iOS **4,235,779 B** / **3,139,826 B**. The v1.1 local parity
 pass measured Android 4,206,267 B HBC / 3,089,862 B JS and iOS 4,193,524 B /
@@ -844,11 +851,11 @@ labelled as paused.
   plus a rank lookup for any 0–15 IV spread), keep/trash with reasons, the full
   party builder with every lobby config, Today, raid rotation, cups, local
   JSON/CSV export, party share codes.
-- **Pro, $3.99/mo or $24.99/yr:** automatic cloud sync (phase 2), box history,
-  power-up optimiser, party share pages, friend trade matching (phase 2),
-  custom alert rules, cup team builder, widgets/Live Activity, early access.
-  Exactly nine rows. Manual backup/restore is free with a signed-in account;
-  automatic background sync is not part of this build.
+- **Pro, $3.99/mo or $24.99/yr:** box history and undo, power-up optimiser,
+  party share pages, custom alert rules and cup team builder. Exactly five
+  working rows and no later-phase promises. Manual backup/restore is free with
+  a signed-in account; automatic background sync is not built and not sold.
+  Billing is not connected in this build; Pro unlocks locally for evaluation.
 
 Box history and undo is live in this tree as a local Pro feature. It keeps the
 last 100 box changes (edits, power-ups, renames and transfers) in local
@@ -881,6 +888,28 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
+- **v1.1.1 release (17 December 2026):** tagged `v1.1.1` and deployed to the
+  live site (`index-Co9ZtVNy.js`, service worker `3ac4d4015676`); preview and
+  production passed the 24-check smoke on the first run, `/api/health` returned
+  ok and `/blog` returned 200. The GitHub release carries `sbom.cdx.json`. It
+  fixes the storage Retry race (`load()` sets loading before reloading), trims
+  the Pro screen to five working rows and removes the four later-phase promises
+  from the engine, tests, copy and free-tier audit. Release gate: typecheck
+  exit 0; **734 tests / 103 files**; coverage **74.62% statements / 63.55%
+  branches / 69.11% functions / 77.95% lines**; catalogue **90.7 / 100 KiB gzip**
+  and **65.4 / 70 KiB brotli**; web budgets **9/9** at **445.9 / 448 KiB** gzip
+  (largest chunk 181.6 KiB); native **4/4** at Android **4,246,775 B** HBC /
+  **3,143,237 B** JS and iOS **4,234,047 B** / **3,135,038 B**; startup **9/9**
+  (cold 348 ms paint / 2,731 ms app-ready, repeat 40 / 299 ms, 181.8 KiB
+  startup JS, 251.9 KiB total); fresh E2E **13/13**, routes **37/37**, offline
+  **8/8**, two-tab **10/10**, OCR **3/3**, Supabase shims **2/2**, free-tier
+  **13/13**, secret scan clean (242 files), accessibility pass in EN/JA at
+  320/420 px (2,444 44 px warnings, no WCAG AA failure). Local backup/restore
+  and web-cache rollback drills passed on 17 December. Live startup passed 7 of
+  8 checks (catalogue 92.3–92.5 KiB gzip on the wire); cold app-ready was
+  2,622–2,681 ms and repeat 303–316 ms. Screenshots were not refreshed and the
+  UI was not visually reviewed. Hashes and live numbers are in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 - **v1.1.0 release (17 December 2026):** tagged `v1.1.0` at `d4d83c3` and deployed to the
   live site (`index-BAe6rBN1.js`, service worker `41f1c24c1474`); preview and
   production passed the 24-check smoke (production after a cached old shell
@@ -1122,7 +1151,7 @@ The Settings, Move and Chat safety screens were viewed in the web harness at
 switch off after a reload.
 - Bundle validation: every form/move/boss/event/cup reference resolves.
 - Mobile typecheck and Vite production build; admin typecheck and static export.
-- Free-tier audit: nine Pro rows, no paywall in scanning or the party builder,
+- Free-tier audit: five Pro rows, no paywall in scanning or the party builder,
   local export unconditional.
 
 ## What was not verified
@@ -1173,7 +1202,8 @@ switch off after a reload.
 - **Weather is manual.** The device-weather setting is present but no provider is
   configured; no live weather is claimed.
 - **The boss/event/cup rotation is sample data.** It is labelled in the app and
-  is not presented as a live feed. Real rotation ingestion is phase 2.
+  is not presented as a live feed. Remote bundle refresh and a live rotation feed
+  are not built; adding them needs a licensed source (PLAN-100 H1).
 - **Live OAuth was not exercised.** No hosted Supabase project, provider
   credentials or redirect URL configuration exists in this workspace. The
   account gate, the local preview dashboard, callback/profile unit tests and the
@@ -1216,8 +1246,8 @@ exists.
 - **No automatic cloud sync.** Manual account backup and restore are
   implemented in code and covered by codec/client tests plus the opt-in local
   Supabase suite. The hosted Supabase path has not run. Automatic background
-  sync and signed, expiring party pages still need the phase-2 service; the code
-  does not pretend they are connected. The shipped party share page is a static
+  sync and signed, expiring party pages are not built and not sold; adding them
+  needs a hosted service. The code does not pretend they are connected. The shipped party share page is a static
   link to the existing read-only `/party/<code>` web route; no device share sheet
   or physical-device link open was observed here.
 - The headless startup trace ran against the production build in Chromium. At
@@ -1225,8 +1255,10 @@ exists.
   including the catalogue and 2,580 ms app-ready. The v1.0.2 release is 336 ms,
   181.5 KiB, 246.8 KiB and 2,317 ms, with a 40 ms / 275 ms repeat and no app JS
   from the network. The v1.1.0 release is 368 ms, 183.4 KiB, 253.6 KiB and
-  2,519 ms, with a 44 ms / 332 ms repeat and no app JS from the network. Native
-  device behavior (Metro bundle, deep links, push) is still unverified.
+  2,519 ms, with a 44 ms / 332 ms repeat and no app JS from the network. The
+  v1.1.1 release is 348 ms, 181.8 KiB, 251.9 KiB and 2,731 ms, with a 40 ms /
+  299 ms repeat and no app JS from the network. Native device behavior (Metro
+  bundle, deep links, push) is still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not
   every control was clicked. The Quick Find modal, Start here card and new
   header search actions were checked in the web build only, not on a device. The native app bundles through Metro
@@ -1266,7 +1298,8 @@ exists.
 - [Security policy](SECURITY.md) — private reporting, scope and the public relay boundary.
 - [Contributing](CONTRIBUTING.md) — setup, gates, tests and review rules.
 - [Code of conduct](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1 and a private report path.
-- [Support](SUPPORT.md) — recovery, exports and what to include in a bug report.
+- [Status](docs/STATUS.md) — current release, service state, known limits and how to check.
+- [Support](SUPPORT.md) — recovery, exports, FAQ and what to include in a bug report.
 - [Privacy and data map](PRIVACY.md) — what stays on the device and what can leave it.
 - [Threat model](docs/THREAT_MODEL.md) — assets, trust boundaries and residual risks.
 - [Architecture](docs/ARCHITECTURE.md) — module map, data flow, trust boundaries and three ADRs.

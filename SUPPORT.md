@@ -2,7 +2,10 @@
 
 Trainer Companion is maintained by one person. Support is best effort and has no
 response-time guarantee. The core loop works signed out and offline; most
-problems can be fixed on the device.
+problems can be fixed on the device. The public support URL is
+[GitHub Issues](https://github.com/Bindles/trainer-companion/issues).
+
+Service state is recorded in [`docs/STATUS.md`](docs/STATUS.md).
 
 ## First checks
 
@@ -50,9 +53,50 @@ it to support@trainercompanion.app.
   be undone. Export first. It does not delete cloud backups or your sign-in
   identity; use **Delete all backups** and the account deletion path for those.
 
+## FAQ
+
+**Do I need an account?** No. Scanning, Box, Dex, Raids, Battle, Field Kit,
+Meetups, local chat and export work signed out. An account is optional for a
+trainer identity and manual cloud backup.
+
+**Does scanning upload my screenshots?** No. OCR runs on the device. The photo,
+bar crops and scan history stay in local storage unless you export them.
+
+**Why does Today say "sample" or "paused"?** The bundled rotation, bosses,
+events and cups are sample data, not a live game feed. When the bundle is older
+than six hours the app pauses live countdowns and "you can beat it" claims. The
+cached rotation stays visible with the label.
+
+**What does Pro include?** Five working local features: box history and undo,
+power-up optimiser, party share pages, custom alert rules and cup team builder.
+There are no later-phase promises on the Pro screen. Billing is not connected in
+this build; the Pro buttons unlock it locally for evaluation at no charge.
+Automatic multi-device sync is not built and not sold.
+
+**Why does Retry take a moment or keep the loading screen up?** That is
+expected. Retry keeps the loading screen up until the saved data finishes
+loading, so an early screen cannot hide an incomplete recovery. If storage is
+still unreadable, use **Export recovery file** before closing the tab.
+
+**Where is my data, and how do I delete it?** Box, parties, scans, settings,
+chat and plans stay in local storage on the device (or browser profile). Export a
+backup first, then use **Delete everything**. See [`PRIVACY.md`](PRIVACY.md) and
+[`docs/DATA_MAP.md`](docs/DATA_MAP.md).
+
+**Can anyone read a room I join?** With a relay configured, the relay is a
+public project channel, not end-to-end encrypted. Do not post private
+information. **Use local only** keeps chat on the device.
+
+**Where do I report a security problem?** Use the private advisory path in
+[`SECURITY.md`](SECURITY.md), not a public issue.
+
+**Is `support@trainercompanion.app` monitored?** That inbox is shown in the app,
+but it is not confirmed as monitored in this workspace. Use GitHub Issues for the
+fastest public path; do not include secrets, trainer codes or box exports there.
+
 ## Report a bug
 
-Open a GitHub issue with:
+Open a [GitHub issue](https://github.com/Bindles/trainer-companion/issues) with:
 
 - version and build hash, platform (web, Android, iOS) and OS version;
 - the screen or path, and the steps that led there;
@@ -69,6 +113,7 @@ trainer code.
 ## Security and privacy
 
 - A vulnerability goes to [`SECURITY.md`](SECURITY.md), never a public issue.
+- Current service state is in [`docs/STATUS.md`](docs/STATUS.md).
 - What stays on the device, what can leave it and how to delete it is in
   [`PRIVACY.md`](PRIVACY.md) and [`docs/DATA_MAP.md`](docs/DATA_MAP.md).
 - The optional relay is a public broadcast channel. Anyone with the project URL

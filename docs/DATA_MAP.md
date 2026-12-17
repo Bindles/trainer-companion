@@ -1,4 +1,4 @@
-# Data map — Trainer Companion v1.1.0
+# Data map — Trainer Companion v1.1.1
 
 Status: **verified against the code through 17 December 2026**. The base
 verification was on 13 December 2026 (commit `87f339a` plus the wave-1 Quick
@@ -19,7 +19,10 @@ PokeAPI species CSV. Those fields ship inside the bundled catalogue, store no
 trainer data and add no network or storage path; snapshot metadata lists
 `pokeapi-species` as a separate source and counts the evolution rows. No new
 network path was added, and the v1.1.0 version bump, release notes and blog post
-do not change the data flows below. This map covers the shipping
+do not change the data flows below. The **v1.1.1** check confirmed the same stores
+and egress: it fixes a storage retry race, removes four later-phase Pro labels
+from the engine/UI, fixes a release SBOM and changes no stored field or data
+flow. This map covers the shipping
 app, the web build and the optional Supabase project. It is a factual
 engineering map, not a legal document. `PRIVACY.md` turns it into user-facing language;
 `docs/STORE_READINESS.md` maps it to store labels.

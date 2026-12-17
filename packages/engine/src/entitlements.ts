@@ -1,33 +1,17 @@
 /**
- * Exactly nine Pro rows. Everything else in the app is free, including the
- * party builder. This list is the contract the M6 entitlement test enforces.
+ * Exactly five Pro rows. Everything else in the app is free, including the
+ * party builder. Every row works in this build; there are no phase-2 promises.
+ * This list is the contract the entitlement test enforces.
  */
 export const PRO_FEATURES = [
-  'cloud_backup_sync',
   'box_history',
   'powerup_optimiser',
   'hosted_party_pages',
-  'friends_trade_matching',
   'custom_alert_rules',
   'cup_team_builder',
-  'widgets_live_activity',
-  'early_access',
 ] as const;
 
 export type ProFeature = (typeof PRO_FEATURES)[number];
-
-/** Rows that work in this build. The Pro screen labels every other row phase 2. */
-export const LIVE_PRO_FEATURES = [
-  'box_history',
-  'hosted_party_pages',
-  'custom_alert_rules',
-  'powerup_optimiser',
-  'cup_team_builder',
-] as const satisfies readonly ProFeature[];
-
-export function isLiveProFeature(id: ProFeature): boolean {
-  return (LIVE_PRO_FEATURES as readonly ProFeature[]).includes(id);
-}
 
 export interface ProFeatureInfo {
   id: ProFeature;
@@ -38,13 +22,6 @@ export interface ProFeatureInfo {
 }
 
 export const PRO_FEATURE_INFO: readonly ProFeatureInfo[] = [
-  {
-    id: 'cloud_backup_sync',
-    labelEn: 'Automatic cloud sync',
-    labelJa: '自動クラウド同期',
-    descriptionEn: 'Hands-off sync across devices. Manual backup and restore are free with a signed-in account.',
-    descriptionJa: '端末間の自動同期。手動のバックアップと復元はサインインで無料です。',
-  },
   {
     id: 'box_history',
     labelEn: 'Box history and undo',
@@ -67,13 +44,6 @@ export const PRO_FEATURE_INFO: readonly ProFeatureInfo[] = [
     descriptionJa: 'アプリなしでブラウザから読める読み取り専用リンク。パーティコードのみを含みます。',
   },
   {
-    id: 'friends_trade_matching',
-    labelEn: 'Friends and trade matching',
-    labelJa: 'フレンドと交換マッチング',
-    descriptionEn: 'See what a friend is missing and what you can spare. Phase 2.',
-    descriptionJa: 'フレンドの不足と自分の余剰を照合。フェーズ2。',
-  },
-  {
     id: 'custom_alert_rules',
     labelEn: 'Custom alert rules',
     labelJa: 'カスタム監視ルール',
@@ -86,20 +56,6 @@ export const PRO_FEATURE_INFO: readonly ProFeatureInfo[] = [
     labelJa: 'カップチームビルダー',
     descriptionEn: 'Pick three and see coverage against the meta top 20.',
     descriptionJa: '3匹を選び、環境上位20匹への対応を確認。',
-  },
-  {
-    id: 'widgets_live_activity',
-    labelEn: 'Home-screen widget and Live Activity',
-    labelJa: 'ウィジェットとライブアクティビティ',
-    descriptionEn: 'The next raid and your party, on the home screen.',
-    descriptionJa: '次のレイドとパーティをホーム画面に。',
-  },
-  {
-    id: 'early_access',
-    labelEn: 'Early-access builds and roadmap votes',
-    labelJa: '早期アクセスとロードマップ投票',
-    descriptionEn: 'TestFlight builds first, and a vote that counts.',
-    descriptionJa: 'TestFlightを先行配信。ロードマップ投票に参加。',
   },
 ];
 

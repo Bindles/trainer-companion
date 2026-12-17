@@ -35,8 +35,9 @@ the exact owner asks, are in [`ROADMAP.md#finish-line`](ROADMAP.md#finish-line).
 | C13 | Signed build and rollback | you | **BLOCKED** |
 
 **Score: 8/13. Not finished: 5 cards need an account, a device or signing
-access.** C12 is done: the branch and tag are public and the CI verify job is
-green.
+access.** C12 is done: the branch, tags and releases are public and the CI
+verify job is green. Repo-owned finish is complete at `v1.1.1` (17 December
+2026); the five remaining cards are C8–C11 and C13.
 
 ## Now cards
 
@@ -74,7 +75,7 @@ unreadable-database recovery paths.
 
 **Evidence:** `bun run typecheck` exit 0. **669 tests in 91 files passed** on the
 v1.0.2 release gate (v1.0.1 was 572/78), including the 9 web-store tests,
-the static EN/JA copy test and the stale-hint regression. The v1.1.0 release gate passed **734 tests in 103 files** with typecheck exit 0 on 17 December 2026.
+the static EN/JA copy test and the stale-hint regression. The v1.1.0 release gate passed **734 tests in 103 files** with typecheck exit 0 on 17 December 2026. The v1.1.1 release gate passed **734 tests in 103 files** with typecheck exit 0 on 17 December 2026; coverage measured **74.62 / 63.55 / 69.11 / 77.95%** against the 74/62/67/77 floor.
 
 ### C4 · Web and performance gate — DONE
 
@@ -115,7 +116,18 @@ EN/JA at 320/420 px including the Dex evolution tree (2,444 44 px warnings, no
 WCAG AA failure). Deployed live startup passed 7 of 8 checks (host catalogue
 92.4–92.6 KiB on the wire).
 
-The web budget has 1.4 KiB of headroom. Do not add entry weight without
+On the v1.1.1 release (17 December 2026): web budgets **9/9** at **445.9 / 448
+KiB** gzip (largest chunk 181.6 KiB); startup **9/9** at 348 ms cold paint /
+2,731 ms app-ready and 40 / 299 ms repeat, with 181.8 KiB startup JS and 251.9
+KiB total; E2E **13/13**, routes **37/37**, offline **8/8**, two-tab **10/10**,
+OCR **3/3**, Supabase shims **2/2**, free-tier **13/13**, secret scan clean (242
+files), accessibility pass in EN/JA at 320/420 px (2,444 44 px warnings, no
+WCAG AA failure). The local backup/restore drill and the web-cache rollback
+drill (v1.1.0 → v1.1.1 → v1.1.0) passed on the same day; the catalogue hash was
+unchanged. The live deploy numbers are in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
+
+The web budget has 2.1 KiB of headroom. Do not add entry weight without
 trimming it.
 
 ### C5 · Native bundle gate — DONE
@@ -128,7 +140,9 @@ trimming it.
 SDKs. The Android HBC has 16.1 KB left and the JS files have at least 15.1 KB.
 On the v1.1.0 release (17 December 2026): Android HBC **4,249,681 B** and JS
 **3,148,774 B**; iOS HBC **4,236,132 B** and JS **3,140,575 B**; caps
-4.26 / 3.16 MB, about 10 KB left on each artifact.
+4.26 / 3.16 MB, about 10 KB left on each artifact. On the v1.1.1 release
+(17 December 2026): Android HBC **4,246,775 B** and JS **3,143,237 B**; iOS HBC
+**4,234,047 B** and JS **3,135,038 B**; caps stay 4.26 / 3.16 MB.
 `bun scripts/check-native-bundle.ts`: **4/4 PASS**.
 
 ### C6 · Docs match the measurements — DONE
@@ -138,7 +152,13 @@ budget, native caps and bytes, startup and save result. No old value is presente
 as the current one.
 
 **Evidence:** README, ROADMAP, PLAN-100, PRIVACY, docs/ and mobile docs updated
-for the v1.0.2 and v1.1.0 releases; old numbers remain only as labelled history.
+for the v1.0.2, v1.1.0 and v1.1.1 releases; old numbers remain only as labelled
+history. The v1.1.1 finish pass rewrote the roadmap to a finished state, added
+`docs/STATUS.md` and the SUPPORT FAQ, and updated the operations, release,
+incident and store records. CI, CodeQL, dependency review, production smoke and
+the SBOM release workflow are green on the public repository; the dependency
+graph now backs dependency review, and the `v1.1.1` release carries
+`sbom.cdx.json`.
 
 ### C7 · This board is linked and scored — DONE
 
@@ -162,18 +182,19 @@ evidence is attached. The **Start** (or **Runbook**) line under each card has
 the detailed steps. No card moves off blocked without evidence.
 
 **Build note:** `v1.0.0` is `9fe14a9`; the C11-2 fix `87f339a` comes after it.
-`v1.1.0` is at `d4d83c3`, the latest shipped tag (version 1.1.0, About notes,
-changelog, deploy record), and is deployed to the web. `v1.0.2` stays at `7b1ce74`,
-`v1.0.1` at `18ad8e1` and includes the C11-2 fix with the version bump. Use
-one build hash in C13, C11 and C10. Do not move the older tags; build the next
-native candidate from `v1.1.0`.
+`v1.1.1` is the latest shipped tag (version 1.1.1, About notes, changelog,
+deploy record, GitHub release with `sbom.cdx.json`) and is deployed to the web.
+`v1.1.0` stays at `d4d83c3`, `v1.0.2` at `7b1ce74`, `v1.0.1` at `18ad8e1` and
+`v1.0.0` at `9fe14a9`. Use one build hash in C13, C11 and C10. Do not move the
+older tags; build the next native candidate from `v1.1.1`.
 
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
-  `main` is pushed, `v1.0.0` points at `9fe14a9`, `v1.0.1` at `18ad8e1` and
-  `v1.0.2` at `7b1ce74` and `v1.1.0` at `d4d83c3`; the `ci / verify`,
-  security, CodeQL and native jobs were green on `7b1ce74`, and `v1.1.0` is
-  pushed on `main`. Start the remaining work at C8.
+  `main` is pushed, `v1.0.0` points at `9fe14a9`, `v1.0.1` at `18ad8e1`,
+  `v1.0.2` at `7b1ce74`, `v1.1.0` at `d4d83c3` and `v1.1.1` at the release
+  commit recorded in `docs/OPERATIONS.md`. The `ci / verify`, security, CodeQL,
+  dependency-review and release-SBOM workflows are green. Required check
+  `verify` is set on `main`. Start the remaining work at C8.
 
 #### 2. C8 · Hosted account and backup
 - **Provide:** one Supabase project; the project URL and publishable key;
@@ -317,7 +338,20 @@ serves the same commit; Version and What's new show the shipped version; and
 rollback of the web cache, native build and data bundle is exercised. Every
 failure is fixed or in the release notes.
 
-**Progress (17 Dec 2026, v1.1.0):** `v1.1.0` is tagged and is the live web build
+**Progress (17 Dec 2026, v1.1.1):** `v1.1.1` is tagged and deployed as the live
+web build (`index-Co9ZtVNy.js`, service worker `3ac4d4015676`). The release
+gate passed: typecheck, 734 tests / 103 files, coverage floor, web and native
+budgets, startup, offline, routes, E2E, OCR, Supabase shims, free-tier audit and
+accessibility. Preview and production passed the 24-check smoke. The local
+web-cache rollback drill moved `v1.1.0` → `v1.1.1` → `v1.1.0`
+(`scripts/drill-rollback.ts`) and the data bundle hash was unchanged; the local
+backup/restore drill passed. The `release-sbom` workflow attached
+`sbom.cdx.json` to the GitHub release. Settings → About in the built app shows
+**1.1.1 · December 2026**. The live About screen and Japanese live check were
+not rechecked in a browser. Signed Android and iOS builds, native rollback and
+the owner device passes remain open, so this card stays BLOCKED.
+
+**Earlier progress (17 Dec 2026, v1.1.0):** `v1.1.0` is tagged and was the live web build
 (`index-BAe6rBN1.js`, service worker `41f1c24c1474`). The release gate passed:
 typecheck, 734 tests / 103 files, web and native budgets, startup, offline,
 route, E2E, OCR, Supabase shims and accessibility gates. The preview and

@@ -1,8 +1,8 @@
 # Release checklist — Trainer Companion
 
-Status: **v1.1.0 released, 17 December 2026.** Use this for every web or native
+Status: **v1.1.1 released, 17 December 2026.** Use this for every web or native
 release. It is deliberately strict: a release is not a build that happens to
-pass; it is a recorded, reproducible artifact with a rollback.
+pass; it is a recorded, reproducible artifact with a rollback and an SBOM.
 
 Two environment notes:
 
@@ -36,11 +36,12 @@ Two environment notes:
 - [ ] `README.md` and `ROADMAP.md` measurements and the release state are true.
 - [ ] `FINISH.md` evidence is updated; no card moves to DONE without its gate.
 
-`v1.1.0` is at `d4d83c3` and is the latest shipped tag (17 December 2026) with
-version 1.1.0, About notes and changelog; preview and production passed the 24-check smoke and
-`/blog` serves the v1.1.0 post. `v1.0.2` stays at `7b1ce74`, `v1.0.1` at
-`18ad8e1` (with the C11-2 fix `87f339a`) and `v1.0.0` at `9fe14a9`. Do not move
-older tags. A later release needs its own bump and tag.
+`v1.1.1` is the latest shipped tag (17 December 2026) with version 1.1.1,
+About notes, changelog, GitHub release with `sbom.cdx.json`, and a live web
+deploy; preview and production passed the 24-check smoke. `v1.1.0` stays at
+`d4d83c3`, `v1.0.2` at `7b1ce74`, `v1.0.1` at `18ad8e1` (with the C11-2 fix
+`87f339a`) and `v1.0.0` at `9fe14a9`. Do not move older tags. A later release
+needs its own bump and tag.
 
 ## 2. Gates
 
@@ -62,7 +63,9 @@ Run in this order. Stop on the first failure and fix the cause.
 | Route reload | `npm run e2e:routes` (wave-1 gate) | every route loads and reloads |
 | Browser OCR | `npm run e2e:ocr` | built OCR chunk and Scan screen import pass |
 | Supabase shims | `npm run smoke:supabase-shims` | web ESM and native CJS auth + relay paths pass |
-| Security | CodeQL, dependency audit/review, secret scan and SBOM workflows | green |
+| Security | CodeQL, dependency audit/review, secret scan and security-workflow SBOM artifact | green |
+| Release SBOM | `release-sbom` workflow on the published GitHub release | `sbom.cdx.json` attached to the release |
+| Drills | `budget` scripts `drill-backup-restore.ts`, `drill-rollback.ts --previous <prev-dist>` | local restore and web cache swap pass (native with C13) |
 | Production smoke | `npm run smoke:prod` (after deploy) | 24/24 |
 
 If a browser is missing, install it once with
@@ -79,6 +82,7 @@ Record these in the release note or `FINISH.md`:
 - [ ] Catalogue: `bundle.v1-<hash>.json` and `.br`; `meta.json` build time and
       `sampleRotation`.
 - [ ] Worker hash: `apps/mobile/deploy/worker.js`.
+- [ ] SBOM: `sbom.cdx.json` attached to the GitHub release by `release-sbom`.
 - [ ] Android: HBC bytes and JS bytes.
 - [ ] iOS: HBC bytes and JS bytes.
 - [ ] SHA-256 of each artifact kept for rollback.
@@ -94,6 +98,8 @@ Record these in the release note or `FINISH.md`:
       redirect URLs as part of a routine release.
 - [ ] Run `npm run smoke:prod` (expect 24/24) and `npm run smoke:prod:json` if a
       machine record is needed.
+- [ ] Create or confirm the GitHub release for the tag; wait for the
+      `release-sbom` workflow and confirm `sbom.cdx.json` is attached.
 - [ ] Open the live site and check:
   - [ ] Settings → About shows the new version and the new What's new notes.
   - [ ] 420 px and 360 px, English and Japanese, no horizontal overflow.
@@ -147,10 +153,11 @@ Record these in the release note or `FINISH.md`:
 
 ## 7. After release
 
-- [ ] 24 h: last four smoke runs, support inbox, store vitals (if any), no new
-      P0/P1; startup and error reports checked.
-- [ ] 7 days: smoke trend, SLO/error budget, dependency/security alerts, data
-      freshness, backup/restore spot check.
+- [ ] 24 h (due 18 December 2026 for v1.1.1): last four smoke runs, support
+      channel, store vitals (if any), no new P0/P1; startup and error reports
+      checked.
+- [ ] 7 days (due 24 December 2026 for v1.1.1): smoke trend, SLO/error budget,
+      dependency/security alerts, data freshness, backup/restore spot check.
 - [ ] Update `FINISH.md` C13 / the release record with the 24 h and 7 d result.
 - [ ] If a failure is found, follow [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md)
       and roll back rather than "watching it".
@@ -167,6 +174,7 @@ Owner approval:
 Web entry hash:
 Catalogue hash / sampleRotation:
 Worker hash:
+SBOM asset:
 Android HBC / JS:
 iOS HBC / JS:
 Gates: typecheck __; tests __/__; budgets __/9; startup __/9; native __/4;
@@ -177,6 +185,30 @@ Rollback artifact kept:
 7 d result:
 Known limitations:
 ```
+
+### v1.1.1 evidence record (17 December 2026)
+
+- **Version / tag:** 1.1.1, tag `v1.1.1` (tag hash recorded on `main`).
+- **Web entry:** `index-Co9ZtVNy.js` (573,723 B; SHA-256 `02b7e731…`).
+- **Catalogue:** `bundle.v1-C3SjUUwF.json` (SHA-256 `e97a2e21…`; `.br`
+  `0e8ee52e…`), `sampleRotation: true`, unchanged from v1.1.0.
+- **Worker:** 54,308 B (SHA-256 `60edaf3c…`, unchanged).
+- **Service worker:** `3ac4d4015676` (16 precache files; SHA-256 `cbfad940…`).
+- **Native:** Android 4,246,775 B HBC / 3,143,237 B JS; iOS 4,234,047 B /
+  3,135,038 B (caps 4.26 / 3.16 MB).
+- **Gates:** typecheck 0; 734 tests / 103 files; coverage 74.62 / 63.55 /
+  69.11 / 77.95; web 9/9 at 445.9 / 448 KiB; startup 9/9; native 4/4; E2E
+  13/13; tabs 10/10; routes 37/37; offline 8/8; OCR 3/3; shims 2/2; free-tier
+  13/13; a11y pass (2,444 44 px warnings, no WCAG AA failure); secret scan
+  clean (242 files); local backup/restore and web rollback drills pass.
+- **Release:** GitHub release `v1.1.1` with `sbom.cdx.json`; security, CI,
+  CodeQL and dependency-review workflows green.
+- **Deploy:** preview 22:55:24 UTC and production 22:55:49 UTC on 17 December
+  2026; both smoke 24/24. Live startup passed 7/8 (host gzip catalogue
+  92.3–92.5 KiB); cold app-ready 2,622–2,681 ms, repeat 303–316 ms.
+- **Known limitations:** live About and Japanese live check not rechecked in a
+  browser; signed native builds, C8–C11, C13 and the monitored email inbox are
+  still open with the owner.
 
 ## 9. Do not ship if
 

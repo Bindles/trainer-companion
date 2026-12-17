@@ -1,11 +1,11 @@
 # Threat model
 
-Status: 17 December 2026. Scope: the current tree (the `v1.1.0` release:
+Status: 17 December 2026. Scope: the current tree (the `v1.1.1` release:
 the Roadmap 1.0 parity pass, evolution data and previews, purification preview,
 raid flares, local-first raid groups, DM rooms, catch cards/feed, favourite
-marks and the v1.0.2 Pro features), the static web deployment and Worker, the
-Supabase backup migration and the optional Realtime relay. This is a working
-model, not a certification or a legal opinion.
+marks, five real Pro rows and the v1.0.2 Pro features), the static web
+deployment and Worker, the Supabase backup migration and the optional Realtime
+relay. This is a working model, not a certification or a legal opinion.
 
 ## Assets
 
@@ -69,9 +69,12 @@ model, not a certification or a legal opinion.
 ## Review
 
 - Reviewed: 13 December 2026, against `v1.0.0` plus the committed C11-2 fix.
-- Updated: 17 December 2026, against `v1.1.0`. The new local stores (flares,
+- Updated: 17 December 2026, against `v1.1.1`. The local stores (flares,
   groups, catch feed, favourite marks) add no network path; DM rooms reuse the
-  ordinary chat relay, so the public-relay disclosure applies to them.
+  ordinary chat relay, so the public-relay disclosure applies to them. v1.1.1
+  removes later-phase Pro promises and fixes a retry loading race; it adds no
+  network path. Dependency graph, alerts and release SBOM strengthen the supply
+  chain; the hosted RLS and relay boundaries remain unverified until C8/C9.
 - Re-review before the next public store listing, and after any change to auth,
   relay, backup payload or a new data egress.
 - The hosted RLS and relay checks in `FINISH.md` C8/C9 are still blocked. Until

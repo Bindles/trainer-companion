@@ -3,6 +3,63 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
+## v1.1.1 — 17 December 2026
+
+A small finish release. It fixes the storage retry race that failed CI, removes
+the four Pro promises that never shipped, adds release SBOM automation and
+records the end of the repo-owned roadmap. It adds no account, server, network
+path or data change. The native build number and version code stay at 1 because
+no store upload happened.
+
+- Fixed the storage recovery retry race in `apps/mobile/src/store.tsx`: `load()`
+  now sets loading before reloading, so Retry keeps the loading screen up until
+  the repository and fallback migration finish. The E2E failure on "A readable
+  fallback does not mask an unreadable database" is gone; fresh-install E2E
+  passes 13/13.
+- Trimmed the Pro screen to the five features that work in this build: box
+  history and undo, power-up optimiser, party share pages, custom alert rules
+  and cup team builder. Automatic cloud sync, friend trade matching,
+  home-screen widgets/Live Activity and early access were removed from
+  `PRO_FEATURES`, `PRO_FEATURE_INFO`, the Pro screen, tests and the free-tier
+  audit. Data and storage copy now says automatic sync is not built and not
+  sold, and remote bundle refresh is not built. EN/JA copy matches.
+- Added `.github/workflows/release-sbom.yml`: each published GitHub release gets
+  `sbom.cdx.json` written with `npm run sbom` and uploaded with `gh release
+  upload`. Enabled GitHub dependency graph and alerts; the dependency-review
+  re-run on Dependabot PR #11 passed. Required check `verify` is set on `main`.
+- Added reproducible drill scripts: `scripts/drill-backup-restore.ts` (local
+  JSON export in profile A, fresh-profile B import) and
+  `scripts/drill-rollback.ts` (web cache/entry swap with a previous build). Both
+  passed on 17 December 2026; the native rollback stays with FINISH C13.
+- Added `docs/STATUS.md`, a FAQ and public support URL in `SUPPORT.md`, and
+  rewrote `ROADMAP.md` as a finished-state roadmap with clear DONE and
+  owner-blocked rows. `PLAN-100.md`, `FINISH.md`, operations, release, incident
+  and store records were updated. The unchanged code-owned tasks are closed;
+  only time-based E8/G9 checks and owner items remain.
+- Verification (release gate, 17 December 2026): typecheck exit 0; **734 tests /
+  103 files**; coverage **74.62% statements / 63.55% branches / 69.11%
+  functions / 77.95% lines** against the 74/62/67/77 floor; catalogue **90.7 /
+  100 KiB gzip** and **65.4 / 70 KiB brotli** (unchanged); web budgets **9/9**
+  at **445.9 / 448 KiB** gzip (largest chunk 181.6 KiB); native **4/4** at
+  Android **4,246,775 B** HBC / **3,143,237 B** JS and iOS **4,234,047 B** /
+  **3,135,038 B** against 4.26/3.16 MB; startup **9/9** (cold 348 ms paint /
+  2,731 ms app-ready, repeat 40 / 299 ms, 181.8 KiB startup JS, 251.9 KiB
+  wire); E2E **13/13**; routes **37/37**; tabs **10/10**; offline **8/8**; OCR
+  **3/3**; Supabase shims **2/2**; free-tier **13/13**; client secret scan clean
+  (242 files); accessibility pass in EN/JA at 320/420 px (2,444 44 px warnings,
+  no WCAG AA failure). Screenshots were not refreshed and the UI was not
+  visually reviewed.
+- Release: tagged `v1.1.1` and deployed to
+  https://trainer-companion-wjxl2c.freebuff.site on 17 December 2026 (preview
+  22:55:24 UTC, production 22:55:49 UTC; entry `index-Co9ZtVNy.js`, service
+  worker `3ac4d4015676`). Both passed the 24-check smoke on the first run;
+  `/api/health` returned ok and `/blog` returned 200. The GitHub release carries
+  `sbom.cdx.json`. Live startup passed 7 of 8 checks as before (host gzip
+  catalogue 92.3–92.5 KiB on the wire); three runs gave cold app-ready medians
+  of 2,622–2,681 ms and repeat 303–316 ms. Hashes, live numbers and rollback are
+  in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). No blog post was
+  added for this patch release.
+
 ## v1.1.0 — 17 December 2026
 
 The first feature release after v1.0.2. It ships the Roadmap 1.0 parity pass:

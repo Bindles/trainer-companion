@@ -15,10 +15,15 @@ The browser harness seeds a demo box into `localStorage`. The native app starts
 empty and asks for a scan; it stores the collection in `user.db` and the
 catalogue in `catalog.db`.
 
-The latest release tag is `v1.1.0` on the public repository
+The latest release tag is `v1.1.1` on the public repository
 [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). It is
-the live web build (`index-BAe6rBN1.js`, 17 December 2026). `BETA.md` lists what
-a signed native build still needs.
+the live web build (`index-Co9ZtVNy.js`, 17 December 2026). `v1.1.0` stays at
+`d4d83c3` (`index-BAe6rBN1.js`). `BETA.md` lists what a signed native build
+still needs.
+
+The v1.1.1 patch fixes the storage retry loading race and trims the Pro screen
+to the five working rows, removing four later-phase promises. The README's
+"What was verified" section has the release gate numbers and live results.
 
 The v1.1.0 parity pass adds local-first raid groups (`src/groups.ts`,
 `components/raid-groups.tsx`), DM rooms and a local catch feed
@@ -183,8 +188,9 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
 and `--no-bytecode` minified JS) and enforces the 4.26 MB / 3.16 MB native
-budgets: the v1.1.0 release exports are Android 4,249,681 B HBC / 3,148,774 B
-JS and iOS 4,236,132 B / 3,140,575 B. Each artifact has about 10 KB left. The
+budgets: the v1.1.1 release exports are Android 4,246,775 B HBC / 3,143,237 B
+JS and iOS 4,234,047 B / 3,135,038 B (v1.1.0 was 4,249,681 / 3,148,774 B and
+4,236,132 / 3,140,575 B). Each artifact has at least about 13 KB left. The
 gate was raised from 3.82/2.76 for the two social screens, then to 4.09/2.97,
 later to 4.22/3.06 for the community relay, to 4.24/3.06 for the PLAN-100 wave
 1 features (Quick Find recents, no-result paths and the accessible UI fixes),

@@ -1,9 +1,11 @@
 # Incident response — Trainer Companion
 
-Status: **draft, 13 December 2026.** This is a small, solo-maintainer plan for an
-offline-first app with one optional Supabase backend. It is not legal advice.
-Counsel must review the notification section before launch. Related:
-[`OPERATIONS.md`](OPERATIONS.md), [`../PRIVACY.md`](../PRIVACY.md),
+Status: **working plan ready for owner/counsel review, 17 December 2026.** This
+is a small, solo-maintainer plan for an offline-first app with one optional
+Supabase backend. It is not legal advice. Counsel must review the notification
+section before launch. The public status channel is [`STATUS.md`](STATUS.md).
+Related: [`OPERATIONS.md`](OPERATIONS.md), [`STATUS.md`](STATUS.md),
+[`../SUPPORT.md`](../SUPPORT.md), [`../PRIVACY.md`](../PRIVACY.md),
 [`../SECURITY.md`](../SECURITY.md), [`DATA_MAP.md`](DATA_MAP.md).
 
 ## Principles
@@ -122,9 +124,10 @@ and counsel names are required before a public launch.
 
 ## Notification
 
-- **Users:** a short status note in the app's release notes or the project's
-  support channel. Say what happened, what data, what you did, what users should
-  do, and when the next update comes. Do not include another user's data.
+- **Users:** a short status note in [`STATUS.md`](STATUS.md), the app's release
+  notes and the project's support channel. Say what happened, what data, what
+  you did, what users should do, and when the next update comes. Do not include
+  another user's data.
 - **Stores:** follow Apple/Google incident and data-safety rules; update the
   privacy labels if the data practice changed.
 - **Regulators:** counsel decides. GDPR may require a 72-hour notification where
@@ -170,10 +173,23 @@ Follow-ups:          <tasks with owners>
   every device.
 - Record each drill date and result in `FINISH.md` C13 or this file.
 
+**Drills run on 17 December 2026:**
+
+- Local JSON backup/restore (`scripts/drill-backup-restore.ts`): profile A
+  exported an edited 24-item Box and 4 seeded chat rooms; fresh profile B
+  imported and matched them.
+- Web-cache rollback (`scripts/drill-rollback.ts --previous /tmp/tc-v110-dist`):
+  v1.1.0 → v1.1.1 → v1.1.0 changed the entry and cache each way; the catalogue
+  hash was unchanged. Production was not rolled back.
+- The cloud backup drill, RLS two-account check and native rollback stay open
+  with C8, C13 and the owner device passes.
+
 ## Contacts
 
 - Security report: private advisory per [`../SECURITY.md`](../SECURITY.md).
-- Privacy/account: `support@trainercompanion.app` (confirm monitored).
+- Public support and status: [GitHub Issues](https://github.com/Bindles/trainer-companion/issues),
+  [`../SUPPORT.md`](../SUPPORT.md), [`STATUS.md`](STATUS.md).
+- Privacy/account: `support@trainercompanion.app` (not confirmed monitored yet).
 - Host: Freebuff Sites support.
 - Backend: Supabase support.
 - Legal: **TBD counsel**.

@@ -1,7 +1,7 @@
 # Privacy — Trainer Companion
 
 > **Draft for legal review.** This describes the current tree honestly: the
-> v1.1.0 release (code version 1.1.0), which is also the live web build since
+> v1.1.1 release (code version 1.1.1), which is also the live web build since
 > 17 December 2026. It is not legal
 > advice and it is not a published privacy policy yet. A qualified
 > lawyer must review it, the operator's Supabase and hosting terms, and the
@@ -229,15 +229,16 @@ publishing this policy.
 
 ## Changes and contact
 
-This draft is dated **17 December 2026** and covers the current tree (the v1.1.0
-release, live since 17 December 2026 and based on v1.0.2). v1.1.0 adds the
-evolution catalogue data and previews, the purification preview, Catch Check
-HP/level fields, raid flares, local-first raid groups, DM rooms, catch cards and
-a local catch feed, favourite colour marks and Compare 2. These stay on the
-device; favourite marks travel with a manual cloud backup, while flares, groups
-and catch posts are excluded. No new network path was added. Material changes
-must update the effective date, the in-app What's new notes and the store
-labels.
+This draft is dated **17 December 2026** and covers the current tree (the v1.1.1
+release, live since 17 December 2026 and based on v1.1.0 and v1.0.2). v1.1.0
+added the evolution catalogue data and previews, the purification preview, Catch
+Check HP/level fields, raid flares, local-first raid groups, DM rooms, catch
+cards and a local catch feed, favourite colour marks and Compare 2. These stay on
+the device; favourite marks travel with a manual cloud backup, while flares,
+groups and catch posts are excluded. v1.1.1 removes four later-phase Pro
+promises and fixes a storage retry race; it adds no data store and no network
+path. Material changes must update the effective date, the in-app What's new
+notes and the store labels.
 
 - Privacy and deletion requests: `support@trainercompanion.app` (confirm the
   inbox is monitored before publishing).

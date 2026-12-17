@@ -13,19 +13,21 @@ const check = (name: string, ok: boolean, detail: string) => {
 };
 
 const expected = [
-  'cloud_backup_sync',
   'box_history',
   'powerup_optimiser',
   'hosted_party_pages',
-  'friends_trade_matching',
   'custom_alert_rules',
   'cup_team_builder',
-  'widgets_live_activity',
-  'early_access',
 ];
 
-check('Exactly nine Pro rows', PRO_FEATURES.length === 9, `${PRO_FEATURES.length} rows`);
-check('Pro ids match the contract', expected.every((id) => (PRO_FEATURES as readonly string[]).includes(id)) && PRO_FEATURE_INFO.length === 9, expected.join(', '));
+check('Exactly five Pro rows', PRO_FEATURES.length === 5, `${PRO_FEATURES.length} rows`);
+check(
+  'Pro ids match the contract and every row works in this build',
+  PRO_FEATURES.length === 5 &&
+    expected.every((id) => (PRO_FEATURES as readonly string[]).includes(id)) &&
+    PRO_FEATURE_INFO.map((row) => row.id).join(',') === expected.join(','),
+  expected.join(', '),
+);
 
 const bundlePath = join(root, 'packages', 'data', 'out', 'bundle.v1.json');
 const bundle = JSON.parse(readFileSync(bundlePath, 'utf8')) as {
@@ -110,8 +112,11 @@ check('Party builder has no paywall', !/canUse\(|grantPro\(|Purchase/.test(party
 
 const proScreen = readFileSync(join(root, 'apps', 'mobile', 'src', 'screens', 'more.tsx'), 'utf8');
 check(
-  'Pro page lists exactly the nine features from the engine',
-  proScreen.includes('PRO_FEATURE_INFO.map') && proScreen.includes('feature.labelEn') && proScreen.includes('feature.labelJa'),
+  'Pro page lists exactly the five features from the engine and no phase-2 rows',
+  proScreen.includes('PRO_FEATURE_INFO.map') &&
+    proScreen.includes('feature.labelEn') &&
+    proScreen.includes('feature.labelJa') &&
+    !/phase 2|フェーズ2/i.test(proScreen.slice(proScreen.indexOf('export function ProScreen'))),
   'the Pro rows are rendered from PRO_FEATURE_INFO, not a second hand-written list',
 );
 check('Price is $3.99 / $24.99', proScreen.includes('$3.99') && proScreen.includes('$24.99'), 'store price copy present');

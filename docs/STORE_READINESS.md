@@ -1,9 +1,10 @@
 # Store readiness — Trainer Companion
 
-Status: **not submitted, 13 December 2026.** No Apple, Google, EAS or store
-account exists in this workspace. This is the checklist that turns the v1.0.0
-web build into a reviewable native listing. Every **NEEDS YOU** item needs the
-owner, an account or counsel; code alone cannot close it.
+Status: **not submitted; draft aligned to v1.1.1, 17 December 2026.** No Apple,
+Google, EAS or store account exists in this workspace. This is the checklist
+that turns the v1.1.1 web and native build into a reviewable listing. Every
+**NEEDS YOU** item needs the owner, an account or counsel; code alone cannot
+close it.
 
 Related: [`DATA_MAP.md`](DATA_MAP.md), [`../PRIVACY.md`](../PRIVACY.md),
 [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md),
@@ -17,10 +18,10 @@ Related: [`DATA_MAP.md`](DATA_MAP.md), [`../PRIVACY.md`](../PRIVACY.md),
 | Privacy policy and terms URLs | Apple/Google require a public privacy policy; terms are expected | **NEEDS YOU** (counsel) |
 | Licence for the app/repo | The repo has no `LICENSE`; distribution rights need a decision | **NEEDS YOU** |
 | Community relay in the shipped binary | Determines whether messages are "collected" and how the relay is disclosed | **NEEDS YOU** |
-| Pro / billing | There is no purchase flow; a Pro page that looks purchasable will fail review | **NEEDS YOU** |
+| Pro / billing | The Pro page lists five working local rows and says billing is not connected; store billing will fail review until H2 is done | **NEEDS YOU** |
 | Age rating and target audience | Public chat/UGC may raise the rating; children's policy applies | **NEEDS YOU** (counsel) |
 | Legal review of the fan disclaimer, trademarks and content rights | Unofficial fan tools have IP risk | **NEEDS YOU** |
-| Support inbox and URL | The app shows `support@trainercompanion.app`; it must exist and be monitored | **NEEDS YOU** |
+| Support inbox and URL | Public URL is [SUPPORT.md](https://github.com/Bindles/trainer-companion/blob/main/SUPPORT.md) and GitHub Issues; the email shown in the app must exist and be monitored, or be replaced | **NEEDS YOU** (email); public URL ready |
 
 ## App identity and version
 
@@ -28,11 +29,12 @@ Related: [`DATA_MAP.md`](DATA_MAP.md), [`../PRIVACY.md`](../PRIVACY.md),
 - Display name: **Trainer Companion**; scheme `trainercompanion`.
 - Orientation: portrait; iOS tablet support is **off**; Android phone form
   factor. Do not claim tablet support.
-- Version `1.1.0`, build number / version code `1` today (no store upload yet).
-  Raise both for every upload; never reuse them.
+- Version `1.1.1`, build number / version code `1` today (no store upload yet).
+  Raise both for every upload; never reuse them. On a native upload, raise the
+  build number/version code; the web release does not use them.
 - The About screen must match the tag (`apps/mobile/src/version.ts`).
-- A store build must come from a shipped tag. The latest shipped tag is `v1.1.0`;
-  build the next store candidate from that tag and do not build from `v1.0.2`
+- A store build must come from a shipped tag. The latest shipped tag is `v1.1.1`;
+  build the next store candidate from that tag and do not build from `v1.1.0`
   or earlier.
 
 ## Apple App Store
@@ -50,7 +52,7 @@ Related: [`DATA_MAP.md`](DATA_MAP.md), [`../PRIVACY.md`](../PRIVACY.md),
 | Screenshots | 6.9-inch and 6.5-inch iPhone, portrait; no official art | **NEEDS YOU** (assets) |
 | App icon | 1024×1024, no transparency, no official art | **NEEDS YOU** |
 | Description / keywords / What's New | Honest, no "official", no unsupported claims | **DO** (draft below) |
-| Support URL | A page or monitored email | **NEEDS YOU** |
+| Support URL | A public page or monitored email; GitHub Issues / SUPPORT.md is ready | **NEEDS YOU** (email inbox) |
 | Phased release | 7-day automatic; halt criteria below | **NEEDS YOU** |
 | Privacy manifest / SDK disclosures | Expo/Supabase/notifications/image picker; confirm required-reason APIs | **DO** (verify in the archive) |
 | Account deletion | In-app local erase + support identity request; URL in the listing | **DO** (support flow exists) |
@@ -84,6 +86,8 @@ transmits it to a project the publisher operates.
 | Data | Collected? | Linked to identity? | Purpose | Shared? | Tracking? | Notes |
 |---|---|---|---|---|---|---|
 | Account email, name, avatar, provider id | Only if the user signs in | Yes | App functionality (account, backup) | Supabase/host as processor | No | Optional; core signed out |
+| Box history and alert rules (Pro) | No | — | Local Pro features only | — | — | In local JSON exports; excluded from cloud backups; cleared by cloud restore / Delete everything |
+| Favourite colour marks, raid flares, raid groups, catch feed | No | — | Local features | — | — | Marks travel with a manual cloud backup; flares, groups and catch feed are excluded; catch feed shares only on an explicit tap |
 | Box, parties, portable settings in a cloud backup | Only if the user taps **Back up now** | Yes | App functionality (backup/restore) | Supabase | No | Up to 5 snapshots; user can delete |
 | Chat text, room/trainer codes, raid/trade/poll cards | Only if a relay is configured and the user sends | Yes (handle/code) | App functionality (cross-device rooms) | Supabase Realtime; public channel | No | Live frames; no app archive; not E2E |
 | Photos/screenshots | No | — | On-device OCR only | — | — | Photo picker permission; no upload |
@@ -116,8 +120,11 @@ Use this in App Store Connect / Play Console:
 > The optional cross-device relay is a public Supabase Realtime channel and is
 > **not** end-to-end encrypted; the app shows that warning. The rotation, bosses
 > and events in this build are labelled sample data, not a live feed. There are
-> no ads, no in-app purchases and no official artwork. Report/block are local;
-> support is `support@trainercompanion.app`.
+> no ads, no in-app purchases and no official artwork. The Pro screen lists five
+> working local features; automatic sync is not built and not sold. Report/block
+> are local; support is https://github.com/Bindles/trainer-companion/issues and
+> `SUPPORT.md` (the in-app `support@trainercompanion.app` address needs owner
+> confirmation).
 
 If the reviewer needs an account, provide a test account and a test relay
 project in the review notes; never put a service-role key there.
