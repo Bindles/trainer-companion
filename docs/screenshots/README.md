@@ -45,7 +45,7 @@ service worker does not precache the card: only crawlers fetch it.
 
 ```sh
 npm --workspace @pt/mobile run web:build
-npx playwright install chromium   # once per machine
+npx playwright install chromium   # once per machine (add --with-deps on Linux)
 bun scripts/capture-screenshots.ts
 bun scripts/make-social-preview.ts   # the share card uses two of these captures
 ```

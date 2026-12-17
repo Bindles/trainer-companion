@@ -10,11 +10,15 @@ Requirements:
 
 - Node.js **20 or newer** (CI uses Node 24).
 - npm with the committed `package-lock.json`.
-- Chromium for the browser checks (`npx playwright install chromium`).
-- Optional: Bun. In this workspace `tsx` is broken, so run TypeScript scripts
-  with `bun scripts/<name>.ts`. CI uses the npm scripts and `tsx` normally.
+- Chromium for the browser checks (`npx playwright install chromium`, or
+  `npx playwright install --with-deps chromium` on Linux).
+- Optional: Bun for `site:build`, the screenshot and social-card scripts and
+  relay setup. CI runs the main gates with the npm scripts and `tsx`. If a
+  local `tsx` install is broken, run TypeScript scripts with
+  `bun scripts/<name>.ts` or the matching npm script.
 - Optional: Xcode or the Android SDK only for a native build. The bundle gates
-  do not need either.
+  do not need either; the native export gate runs on Linux, and native iOS
+  compilation needs macOS.
 
 ```sh
 npm ci
@@ -30,6 +34,20 @@ For the optional account or relay work, copy `apps/mobile/.env.example` to
 `apps/mobile/.env` and use a Supabase project you own. Never commit that file.
 Use only the public publishable (or legacy anon) key. A service-role or
 `sb_secret_` key must never appear in the client.
+
+## Move to another machine
+
+The source and release history are in git on `main` and the tags. On a fresh
+Linux PC, install git, Node.js 24, npm and Bun, clone
+`https://github.com/Bindles/trainer-companion.git`, set `user.name` and
+`user.email`, run `npm ci`, then
+`npx playwright install --with-deps chromium`. Run `bun run site:build` once to
+check the deploy artifact; CI does not run that Bun step. Do not copy
+`node_modules`, build output, `coverage`, `packages/data/out`,
+`apps/mobile/deploy/worker.js` or `.env` from the old PC. Recreate `.env` from
+`apps/mobile/.env.example` if you need Supabase. Deploys follow the host's
+Sites flow in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#deploy-web); there is no
+deploy script in the repository.
 
 ## Gates
 

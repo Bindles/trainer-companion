@@ -6,8 +6,9 @@ pass; it is a recorded, reproducible artifact with a rollback.
 
 Two environment notes:
 
-- Run `npm ci` first. CI uses the `npm` scripts; the local Windows workspace can
-  also run scripts with `bun`, but the public CI result is authoritative.
+- Run `npm ci` first on a fresh clone. CI uses the `npm` scripts; local Linux
+  or Windows workspaces can also run TypeScript scripts with `bun`, but the
+  public CI result is authoritative.
 - The checkout is public. Do not deploy without the owner's explicit approval.
 
 ## 0. Scope and approval
@@ -65,7 +66,8 @@ Run in this order. Stop on the first failure and fix the cause.
 | Production smoke | `npm run smoke:prod` (after deploy) | 24/24 |
 
 If a browser is missing, install it once with
-`npx playwright install chromium`. A skipped startup check is not a pass.
+`npx playwright install chromium` (`npx playwright install --with-deps chromium`
+on Linux). A skipped startup check is not a pass.
 
 ## 3. Build and artifact record
 

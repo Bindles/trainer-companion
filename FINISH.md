@@ -158,9 +158,8 @@ Do not move `v1.0.0` or `v1.0.1`, and build the next native candidate from
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
   `main` is pushed, `v1.0.0` points at `9fe14a9`, `v1.0.1` at `18ad8e1` and
-  `v1.0.2` at `7b1ce74`; the `ci / verify`, security and CodeQL jobs are green
-  on `7b1ce74` (the native workflow was still running when this record was
-  written). Start the remaining work at C8.
+  `v1.0.2` at `7b1ce74`; the `ci / verify`, security, CodeQL and native jobs
+  are green on `7b1ce74`. Start the remaining work at C8.
 
 #### 2. C8 · Hosted account and backup
 - **Provide:** one Supabase project; the project URL and publishable key;
