@@ -263,12 +263,18 @@ data and previews. Web cap 448 KiB (446.6 measured); native cap 4.26 / 3.16 MB
 
 ## What remains
 
-No repo-owned code or documentation task remains. Only these are open:
+No repo-owned task on the board remains open. These are the known open items:
 
 1. **Time-based:** E8 (7-day production smoke, due 22 December 2026) and G9
    (v1.1.1 24 h / 7 d checks, due 18 / 24 December 2026).
 2. **Owner-blocked:** C8–C12, A1/A4–A8, B1/B7/B8, D7–D9, E6/E7, F1, G2–G5,
    I5, H1/H2/H8 and the unbuilt v2.0 rows (C9, E5, D10, F2, H3–H6).
+3. **Deferred to the next patch release:** align automatic-sync copy in
+   `apps/mobile/src/screens/account/cloud.tsx` and `move.tsx` with "not built
+   and not sold", derive the About heading from `APP_VERSION`, and add a copy
+   guard. These are not in the shipped `v1.1.1` build. The two moderate
+   `minimatch` alerts wait for an upstream Expo/fingerprint update; do not force
+   a major override.
 
 See `ROADMAP.md#finish-line` and `ROADMAP.md#what-only-you-can-provide` for the
 short order and the exact asks.

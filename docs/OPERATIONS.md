@@ -113,10 +113,11 @@ production at 22:55:49 UTC. Entry `index-Co9ZtVNy.js` (573,723 B; SHA-256
 the share card is deliberately not precached; SHA-256 `cbfad940…`). Preview and
 production each passed the 24-check smoke on the first run. `/api/health`
 returned `{"ok":true,"app":"trainer-companion","auth":"freebuff"}`,
-`/sw.js` served `3ac4d4015676` and `/blog` returned 200. The built app shows
-**1.1.1 · December 2026** in Settings → About; the live About screen was not
-rechecked in a browser. The live build was measured three times on 17 December
-in the 1.6 Mbps / 150 ms / 4× CPU profile with
+`/sw.js` served `3ac4d4015676` and `/blog` returned 200. A live browser check
+on 17 December 2026 confirmed Settings → About shows **1.1.1 · December 2026**,
+`WHAT’S NEW IN 1.1.1` in English and `1.1.1の新機能` in Japanese, with no
+console errors. The live build was measured three times on 17 December in the
+1.6 Mbps / 150 ms / 4× CPU profile with
 `bun scripts/measure-startup.ts https://trainer-companion-wjxl2c.freebuff.site`.
 Cold app-ready medians were **2,622 ms** (range 2,589–5,516), **2,668 ms**
 (range 2,623–2,681) and **2,681 ms** (range 2,653–2,720). Repeat medians were
@@ -319,5 +320,6 @@ The support inbox and the GitHub security advisory are the intake points.
   22 December 2026.
 - The data freshness SLO is not active until the live feed exists.
 - Host log retention and the Freebuff session policy are not reviewed here.
-- The v1.1.1 live About screen and Japanese live check were not rechecked in a
-  browser; the served entry matches the local build.
+- The live Settings → About screen was checked in English and Japanese in a
+  browser on 17 December 2026, with no console errors; the served entry matches
+  the local build.

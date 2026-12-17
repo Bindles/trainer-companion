@@ -211,9 +211,10 @@ Known limitations:
 - **Deploy:** preview 22:55:24 UTC and production 22:55:49 UTC on 17 December
   2026; both smoke 24/24. Live startup passed 7/8 (host gzip catalogue
   92.3–92.5 KiB); cold app-ready 2,622–2,681 ms, repeat 303–316 ms.
-- **Known limitations:** live About and Japanese live check not rechecked in a
-  browser; signed native builds, C8–C11, C13 and the monitored email inbox are
-  still open with the owner.
+- **Known limitations:** signed native builds, C8–C11, C13 and the monitored
+  email inbox are still open with the owner. Settings → About was checked in a
+  live browser in English and Japanese on 17 December 2026 with no console
+  errors.
 
 ## 9. Do not ship if
 

@@ -14,6 +14,9 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
   independent of the ingest timestamp; `data-refresh` dispatch run 50182061010
   passed and uploaded the artifact; CI `verify` run 50182055011 passed on
   `7772257`. The v1.1.1 tag stays at `9b2f9c5`.
+- **Live browser check (17 December 2026):** Settings → About shows
+  `1.1.1 · December 2026`, English `WHAT’S NEW IN 1.1.1` and Japanese
+  `1.1.1の新機能`; the console has no errors.
 - **Live app:** https://trainer-companion-wjxl2c.freebuff.site
 - **Web entry:** `index-Co9ZtVNy.js`
 - **Service worker:** `3ac4d4015676`
@@ -58,7 +61,9 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
    cache version `3ac4d4015676`.
 3. Run `npm run smoke:prod` for the 24-check production smoke (or read the
    latest `production smoke` run in GitHub Actions).
-4. Read [`OPERATIONS.md`](OPERATIONS.md) for deploy, rollback and drill records.
+4. Open **More → Settings → About** and confirm `1.1.1 · December 2026` and the
+   1.1.1 notes in English or Japanese.
+5. Read [`OPERATIONS.md`](OPERATIONS.md) for deploy, rollback and drill records.
 
 ## Incident updates
 

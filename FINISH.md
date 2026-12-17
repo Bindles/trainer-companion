@@ -357,10 +357,11 @@ accessibility. Preview and production passed the 24-check smoke. The local
 web-cache rollback drill moved `v1.1.0` → `v1.1.1` → `v1.1.0`
 (`scripts/drill-rollback.ts`) and the data bundle hash was unchanged; the local
 backup/restore drill passed. The `release-sbom` workflow attached
-`sbom.cdx.json` to the GitHub release. Settings → About in the built app shows
-**1.1.1 · December 2026**. The live About screen and Japanese live check were
-not rechecked in a browser. Signed Android and iOS builds, native rollback and
-the owner device passes remain open, so this card stays BLOCKED.
+`sbom.cdx.json` to the GitHub release. Settings → About shows
+**1.1.1 · December 2026** and `WHAT’S NEW IN 1.1.1`; a live browser check on
+17 December 2026 confirmed the English and Japanese (`1.1.1の新機能`) About text
+with no console errors. Signed Android and iOS builds, native rollback and the
+owner device passes remain open, so this card stays BLOCKED.
 
 **Earlier progress (17 Dec 2026, v1.1.0):** `v1.1.0` is tagged and was the live web build
 (`index-BAe6rBN1.js`, service worker `41f1c24c1474`). The release gate passed:
@@ -369,13 +370,14 @@ route, E2E, OCR, Supabase shims and accessibility gates. The preview and
 production deploys passed the 24-check smoke (production after a cached old
 shell refreshed); `/blog` returned 200 and serves the v1.1.0 post. Settings → About in the built app shows
 **1.1.0 · December 2026**; the live About screen was not rechecked in a
-browser. Hashes, deploy times and live 1.6 Mbps startup numbers are in
+browser at that release. Hashes, deploy times and live 1.6 Mbps startup
+numbers are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). Live startup passed 7 of
 8 checks because the host compresses the catalogue JSON without serving its
 `.br` twin; the local build passes 9/9. `v1.0.2` stays at `7b1ce74`, `v1.0.1`
-at `18ad8e1` and `v1.0.0` at `9fe14a9`. The web rollback drill, the Japanese
-live About check and the signed Android and iOS builds remain open, so this
-card stays BLOCKED.
+at `18ad8e1` and `v1.0.0` at `9fe14a9`. At v1.1.0 the web rollback drill, the
+Japanese live About check and the signed Android and iOS builds were still
+open, so the card stayed BLOCKED.
 
 **Earlier progress (17 Dec 2026, v1.0.2):** `v1.0.2` is tagged at `7b1ce74` and is the live web
 build (`index-BNIfWOMz.js`, service worker `55045806f14e`). The release gate
@@ -388,9 +390,9 @@ deploy times and live 1.6 Mbps startup numbers are in
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The live startup passed
 7 of 8 checks because the host still compresses the catalogue JSON without
 serving its `.br` twin; the local build passes 9/9. `v1.0.1` stays at
-`18ad8e1` and `v1.0.0` at `9fe14a9`. The web rollback drill, the Japanese live
-About check and the signed Android and iOS builds remain open, so this card
-stays BLOCKED.
+`18ad8e1` and `v1.0.0` at `9fe14a9`. At v1.0.2 the web rollback drill, the
+Japanese live About check and the signed Android and iOS builds were still
+open, so the card stayed BLOCKED.
 
 **Earlier evidence (13 Dec 2026):** the v1.0.0 web build passed the same 24
 checks and showed the seven 1.0 notes at 420 px, 360 px and in Japanese (entry

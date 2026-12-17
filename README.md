@@ -916,8 +916,10 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   320/420 px (2,444 44 px warnings, no WCAG AA failure). Local backup/restore
   and web-cache rollback drills passed on 17 December. Live startup passed 7 of
   8 checks (catalogue 92.3–92.5 KiB gzip on the wire); cold app-ready was
-  2,622–2,681 ms and repeat 303–316 ms. Screenshots were not refreshed and the
-  UI was not visually reviewed. Hashes and live numbers are in
+  2,622–2,681 ms and repeat 303–316 ms. Settings → About was checked in the
+  live browser in English and Japanese on 17 December 2026 with no console
+  errors; screenshots were not refreshed and the wider UI was not visually
+  reviewed. Hashes and live numbers are in
   [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 - **v1.1.0 release (17 December 2026):** tagged `v1.1.0` at `d4d83c3` and deployed to the
   live site (`index-BAe6rBN1.js`, service worker `41f1c24c1474`); preview and
