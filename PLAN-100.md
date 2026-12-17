@@ -25,9 +25,11 @@ A product is complete when all four are true:
 
 - **8/13** v1.0 cards on the FINISH board (C1–C7 and C12). The PLAN task IDs
   below are a separate list: C8–C11 and C13 need hosted keys, devices or signing.
-- `v1.0.1` is tagged at `18ad8e1` and deployed (14 December 2026, entry
-  `index-CWL_cPe7.js`); preview and production pass the 24-check smoke. About
-  shows 1.0.1, so the tag and the live site agree.
+- `v1.0.2` is tagged at `7b1ce74` and deployed (17 December 2026, entry
+  `index-BNIfWOMz.js`, service worker `55045806f14e`); preview and production
+  passed the 24-check smoke, and About shows 1.0.2 at 420 px and 360 px in
+  English. `v1.0.1` stays at `18ad8e1` (14 December 2026, entry
+  `index-CWL_cPe7.js`).
 - The wave-1 tree (live since 14 December 2026) passes: typecheck, **572 tests / 78 files**, web
   **438.2 / 440 KiB**, native **4/4** at 4.24/3.06 MB, startup **9/9**, web E2E
   **13/13**, two-tab **10/10**, accessibility, 36 route reloads and the client
@@ -36,8 +38,7 @@ A product is complete when all four are true:
   files**; coverage 75.6 / 63.9 / 68.9 / 78.4 against 74 / 62 / 67 / 77;
   web **9/9 at 445.0 / 446 KiB**; offline/error gate 8/8; route matrix 37/37;
   accessibility pass. D1, D5, D6, F3 and I1 are DONE.
-- The v1.0.2 release candidate (16 December 2026) is prepared in the tree and
-  has not been tagged or deployed. It passes: typecheck 0; **669 tests / 91
+- The v1.0.2 release (17 December 2026) passes: typecheck 0; **669 tests / 91
   files**; coverage 75.16 / 63.74 / 69.16 / 78.32 against 74 / 62 / 67 / 77; web
   **9/9 at 430.7 / 436 KiB**; free-tier audit 13/13; startup 9/9 (cold 336 ms
   paint / 2,317 ms ready; repeat 40 / 275 ms); offline/error gate 8/8; route
@@ -57,7 +58,7 @@ A product is complete when all four are true:
   against 4.16/3.06 MB caps. Box history, custom alert rules and static party
   share pages are real locally; H7 stays NEEDS YOU until every Pro row is real or
   removed.
-- The public repository, `main`, and the `v1.0.0` and `v1.0.1` tags are pushed.
+- The public repository, `main`, and the `v1.0.0`, `v1.0.1` and `v1.0.2` tags are pushed.
   No Supabase project,
   Android/iOS device, EAS project, store account or legal review exists here.
 - The C11-2 fix is in the shipped `v1.0.1` tag.
@@ -341,14 +342,16 @@ Result: typecheck 0; 593 tests / 82 files; coverage gate pass; web 9/9 at
   through the real Vite and Metro configs, loads them with `createClient` and
   checks the auth session/OAuth URL and relay channel setup paths without
   network; **2/2** pass.
-- **G7 release prep** — version, package lock, About notes and changelog move to
-  1.0.2. Tag and deploy remain open until the owner approves.
+- **G7 release** — version, package lock, About notes and changelog move to
+  1.0.2. `v1.0.2` was tagged at `7b1ce74` and deployed on 17 December 2026;
+  the live startup passes 7/8 checks because the host does not serve the
+  catalogue `.br` twin, and the local build passes 9/9.
 
 ## Order after wave 1
 
 1. Run the full gate on the wave-1 tree; fix regressions.
-2. Tag and deploy the `v1.0.2` release candidate when you approve (G7). CI
-   already runs on `main`; do not move `v1.0.0` or `v1.0.1`.
+2. Done: `v1.0.2` is tagged at `7b1ce74` and deployed (G7). Do not move
+   `v1.0.0`, `v1.0.1` or `v1.0.2`.
 3. Provide the Supabase project and two devices (A4, A5, C8). Then the device
    gates (A6, A7) and signing (A8).
 4. Done in wave 2: D1, D5, D6, F3, I1. D4 now has a static gate; per-release

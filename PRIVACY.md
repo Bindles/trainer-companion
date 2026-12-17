@@ -1,8 +1,8 @@
 # Privacy — Trainer Companion
 
 > **Draft for legal review.** This describes the current tree honestly: the
-> v1.0.2 release candidate (code version 1.0.2), while the live web build is
-> still v1.0.1 since 14 December 2026. It is not legal
+> v1.0.2 release (code version 1.0.2), which is also the live web build since
+> 17 December 2026. It is not legal
 > advice and it is not a published privacy policy yet. A qualified
 > lawyer must review it, the operator's Supabase and hosting terms, and the
 > store privacy labels before release. Effective date, controller name and
@@ -219,11 +219,12 @@ publishing this policy.
 
 ## Changes and contact
 
-This draft is dated **16 December 2026** and covers the current tree (the v1.0.2
-release candidate, based on the v1.0.1 build live since 14 December 2026). The
-v1.0.2 bundle trim removes unused Supabase SDKs and adds a web-only legacy
-runtime shim; it does not change the data flows below. Material changes must
-update the effective date, the in-app What's new notes and the store labels.
+This draft is dated **17 December 2026** and covers the current tree (the v1.0.2
+release, live since 17 December 2026 and based on the v1.0.1 build of 14
+December 2026). The v1.0.2 bundle trim removes unused Supabase SDKs and adds a
+web-only legacy runtime shim; it does not change the data flows below. Material
+changes must update the effective date, the in-app What's new notes and the
+store labels.
 
 - Privacy and deletion requests: `support@trainercompanion.app` (confirm the
   inbox is monitored before publishing).

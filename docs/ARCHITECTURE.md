@@ -1,6 +1,6 @@
 # Architecture
 
-Status: 16 December 2026, against the v1.0.2 release candidate on `main`. Scope:
+Status: 17 December 2026, against the `v1.0.2` release on `main`. Scope:
 the shipping app, the web build, the catalogue pipeline and the
 optional network paths. This is an engineering map, not a product description.
 Start with [`README.md`](../README.md) for the product, [`DATA_MAP.md`](DATA_MAP.md)

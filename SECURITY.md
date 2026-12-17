@@ -11,9 +11,8 @@ Worker, the Supabase migration and the relay setup.
 | 1.x (latest shipped tag) | Yes |
 | Older tags, unshipped commits, branches | No |
 
-The latest shipped release is `v1.0.1`, which includes the C11-2 fix. The
-`v1.0.2` release candidate is prepared on `main` and is not deployed yet. Fixes
-land on the latest 1.x line.
+The latest shipped release is `v1.0.2` (17 December 2026), which includes the
+C11-2 fix from `v1.0.1`. Fixes land on the latest 1.x line.
 
 ## Report a vulnerability
 

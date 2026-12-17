@@ -1,11 +1,11 @@
-# Data map — Trainer Companion v1.0.2 (release candidate)
+# Data map — Trainer Companion v1.0.2
 
 Status: **verified against the code on 13 December 2026** (commit `87f339a`
 plus the wave-1 Quick Find recents and recovery-copy wipe). Re-checked for
 `v1.0.1` on 14 December 2026: the version bump and the notification settings
 button do not change the data flows below. Re-checked on 15 December 2026 for
 Pro box history (local-only, last 100 changes), Pro alert rules and static party
-share pages. Re-checked on 16 December 2026 for the v1.0.2 release candidate:
+share pages. Re-checked on 16 December 2026 for the v1.0.2 release:
 the version bump, EN/JA copy test, Supabase Storage/Functions shims and the
 web-only drops (URL polyfill, regenerator-runtime shim) do not change the data
 flows below. This map covers the shipping

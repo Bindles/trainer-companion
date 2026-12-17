@@ -1,6 +1,6 @@
 # Threat model
 
-Status: 16 December 2026. Scope: the current tree (the v1.0.2 release candidate:
+Status: 17 December 2026. Scope: the current tree (the `v1.0.2` release:
 the v1.0.1 web work, the Pro box history/alert rules/party share pages, and the
 Supabase Storage/Functions shims), the static web deployment and Worker, the
 Supabase backup migration and the optional Realtime relay. This is a working

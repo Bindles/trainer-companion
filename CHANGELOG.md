@@ -5,7 +5,8 @@ passes; the live score is in [`FINISH.md`](FINISH.md).
 
 ## v1.0.2 — 17 December 2026
 
-The second patched release, prepared for tag and deploy on 17 December 2026.
+The second patched release, tagged at `7b1ce74` and deployed on 17 December
+2026 (entry `index-BNIfWOMz.js`).
 It ships the Pro features below, the public `/blog` page, the finish-line gates,
 smaller web and native bundles, and wider accessibility checks. Settings → About
 reports **1.0.2 · December 2026**. The native build number and version code stay

@@ -15,10 +15,10 @@ The browser harness seeds a demo box into `localStorage`. The native app starts
 empty and asks for a scan; it stores the collection in `user.db` and the
 catalogue in `catalog.db`.
 
-The latest release tag is `v1.0.1` on the public repository
+The latest release tag is `v1.0.2` on the public repository
 [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion). It is
-the live web build. A `v1.0.2` release candidate is prepared on `main` and is not
-tagged or deployed yet. `BETA.md` lists what a signed native build still needs.
+the live web build (`index-BNIfWOMz.js`, 17 December 2026). `BETA.md` lists what
+a signed native build still needs.
 
 ## Quick Find and first run
 
@@ -174,7 +174,7 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
 and `--no-bytecode` minified JS) and enforces the 4.16 MB / 3.06 MB native
-budgets: the v1.0.2 candidate exports are Android 4,143,933 B HBC / 3,044,859 B
+budgets: the v1.0.2 release exports are Android 4,143,933 B HBC / 3,044,859 B
 JS and iOS 4,132,126 B / 3,036,664 B. The Android HBC has 16.1 KB left and the
 JS files have at least 15.1 KB. The gate was raised from 3.82/2.76 for the two
 social screens, then to 4.09/2.97, later to 4.22/3.06 for the community relay,

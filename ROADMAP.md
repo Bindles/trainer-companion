@@ -39,10 +39,9 @@ happens if I tap, and what is it based on?*
 
 ## Finish line
 
-Status: 16 December 2026. The v1.0 product is built: 37 routes, the free core loop, optional accounts,
-chat, meetups, raids and a public blog. The v1.0.2 release candidate is ready
-for tag and deploy; it adds the Pro box history, alert rules and party share
-pages. What remains is release truth, owner decisions and v2.0 rows that need a
+Status: 17 December 2026. The v1.0 product is built: 37 routes, the free core loop, optional accounts,
+chat, meetups, raids and a public blog. v1.0.2 is tagged and deployed; it adds
+the Pro box history, alert rules and party share pages. What remains is release truth, owner decisions and v2.0 rows that need a
 service, a device or a store. This section is the short path;
 [`FINISH.md`](FINISH.md) owns the 13 release cards and
 [`PLAN-100.md`](PLAN-100.md) owns the task list.
@@ -129,9 +128,8 @@ visible. Static party share pages copy or share a link to the existing
 read-only `/party/<code>` web page; the link carries the party code and is not
 signed or expiring. Free trainers see the Pro offers on Box, Today and Raid Hub.
 
-What is left in the repo after stage 1 is small: tag and deploy the v1.0.2
-release candidate (G7) when the owner approves, repeat the EN/JA copy review per
-release, and finish the later internal checks in `PLAN-100.md`. None of them
+What is left in the repo after stage 1 is small: repeat the EN/JA copy review
+per release and finish the later internal checks in `PLAN-100.md`. None of them
 moves a blocked card.
 
 ## Where v1.0 stands
@@ -144,7 +142,7 @@ moves a blocked card.
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
 | Quality | 669 tests / 91 files, coverage 75.16 / 63.74 / 69.16 / 78.32 (floor 74 / 62 / 67 / 77), typecheck, web 430.7 KiB gzip (436 cap), native 4.16/3.06 MB cap |
-| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.1 live on web, v1.0.2 release candidate prepared, tags pushed for v1.0.0 and v1.0.1 |
+| Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.2 live on web (`index-BNIfWOMz.js`), tags pushed for v1.0.0, v1.0.1 and v1.0.2 |
 
 ### Shipped in the 1.0 social build (8 December 2026)
 
@@ -209,7 +207,7 @@ moves a blocked card.
   first paint stayed at 364 ms because the static shell already paints before
   React.
 
-### Prepared v1.0.2 (16 December 2026, not yet tagged or deployed)
+### Released v1.0.2 (17 December 2026, web)
 
 - **Pro features** — box history and undo, custom alert rules on Today, and
   static party share pages in Raid Hub. The Pro screen marks five of its nine
@@ -236,8 +234,13 @@ moves a blocked card.
   actions and Quick Find clear targets are 44 px; and the Scan modal On/Off
   chips have clear labels; static
   EN/JA copy test.
-- **Release state** — version 1.0.2 and release notes are in the tree. Tag,
-  push and deploy wait for owner approval.
+- **Release state** — `v1.0.2` is tagged at `7b1ce74` and deployed to
+  https://trainer-companion-wjxl2c.freebuff.site on 17 December 2026 (entry
+  `index-BNIfWOMz.js`, service worker `55045806f14e`). Preview and production
+  each passed the 24-check smoke, `/blog` returns 200, and About showed
+  **1.0.2 · December 2026** at 420 px and 360 px in English. Hashes, live
+  startup and rollback are in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 ### Released v1.0.1 (14 December 2026, web)
 

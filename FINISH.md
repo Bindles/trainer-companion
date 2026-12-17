@@ -73,7 +73,7 @@ unreadable-database recovery paths.
 **Done when:** typecheck exits 0 and the full suite has 0 failed tests.
 
 **Evidence:** `bun run typecheck` exit 0. **669 tests in 91 files passed** on the
-v1.0.2 release candidate (v1.0.1 was 572/78), including the 9 web-store tests,
+v1.0.2 release gate (v1.0.1 was 572/78), including the 9 web-store tests,
 the static EN/JA copy test and the stale-hint regression.
 
 ### C4 · Web and performance gate — DONE
@@ -125,7 +125,7 @@ budget, native caps and bytes, startup and save result. No old value is presente
 as the current one.
 
 **Evidence:** README, ROADMAP, PLAN-100, PRIVACY, docs/ and mobile docs updated
-for the v1.0.2 release candidate; old numbers remain only as labelled history.
+for the v1.0.2 release; old numbers remain only as labelled history.
 
 ### C7 · This board is linked and scored — DONE
 
@@ -149,16 +149,18 @@ evidence is attached. The **Start** (or **Runbook**) line under each card has
 the detailed steps. No card moves off blocked without evidence.
 
 **Build note:** `v1.0.0` is `9fe14a9`; the C11-2 fix `87f339a` comes after it.
-`v1.0.1` is the latest shipped tag and includes that fix with the version bump,
-so About matches the tag. A `v1.0.2` release candidate is prepared on `main`
-(version 1.0.2, About notes and changelog) but is not tagged or deployed; tag it
-first if C13 uses that build. Use one build hash in C13, C11 and C10. Do not move
-`v1.0.0` or `v1.0.1`.
+`v1.0.2` is the latest shipped tag at `7b1ce74` (version 1.0.2, About notes and
+changelog) and is deployed to the web. `v1.0.1` stays at `18ad8e1` and includes
+the C11-2 fix with the version bump. Use one build hash in C13, C11 and C10.
+Do not move `v1.0.0` or `v1.0.1`, and build the next native candidate from
+`v1.0.2`.
 
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
-  `main` is pushed, `v1.0.0` points at `9fe14a9`, the tree is clean, and the
-  `ci / verify` job is green. Start the remaining work at C8.
+  `main` is pushed, `v1.0.0` points at `9fe14a9`, `v1.0.1` at `18ad8e1` and
+  `v1.0.2` at `7b1ce74`; the `ci / verify`, security and CodeQL jobs are green
+  on `7b1ce74` (the native workflow was still running when this record was
+  written). Start the remaining work at C8.
 
 #### 2. C8 · Hosted account and backup
 - **Provide:** one Supabase project; the project URL and publishable key;
@@ -302,19 +304,20 @@ serves the same commit; Version and What's new show the shipped version; and
 rollback of the web cache, native build and data bundle is exercised. Every
 failure is fixed or in the release notes.
 
-**Progress (16 Dec 2026):** `v1.0.1` remains the latest shipped tag at
-`18ad8e1` and the live web build; About shows **1.0.1 · December 2026**, so the
-tag and the site agree. A `v1.0.2` release candidate is prepared on `main`:
-typecheck, 669 tests / 91 files, web and native budgets, startup, offline,
-route, E2E and accessibility gates pass. It is not tagged or deployed yet.
-The entry, catalogue, worker and service-worker versions and their hashes are
-in [`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The preview and
-production deploys each passed the 24-check smoke; at 390 px About showed the
-version and the new notification note with no console error. The live 1.6 Mbps
-startup is measured; the numbers are in
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). `v1.0.0` stays at
-`9fe14a9`. Signed Android and iOS builds, the two device smoke tables and the
-rollback are open, so this card stays BLOCKED.
+**Progress (17 Dec 2026):** `v1.0.2` is tagged at `7b1ce74` and is the live web
+build (`index-BNIfWOMz.js`, service worker `55045806f14e`). The release gate
+passed: typecheck, 669 tests / 91 files, web and native budgets, startup,
+offline, route, E2E, OCR, Supabase shims and accessibility gates. The preview
+and production deploys each passed the 24-check smoke; `/blog` returned 200
+and Settings → About showed **1.0.2 · December 2026** at 420 px and 360 px in
+English with no console error and no horizontal overflow. The download hashes,
+deploy times and live 1.6 Mbps startup numbers are in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy). The live startup passed
+7 of 8 checks because the host still compresses the catalogue JSON without
+serving its `.br` twin; the local build passes 9/9. `v1.0.1` stays at
+`18ad8e1` and `v1.0.0` at `9fe14a9`. The web rollback drill, the Japanese live
+About check and the signed Android and iOS builds remain open, so this card
+stays BLOCKED.
 
 **Earlier evidence (13 Dec 2026):** the v1.0.0 web build passed the same 24
 checks and showed the seven 1.0 notes at 420 px, 360 px and in Japanese (entry

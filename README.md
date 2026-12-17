@@ -73,18 +73,15 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.0.1` is the latest shipped tag. The live web
-build is the **v1.0.1 deploy of 14 December 2026**: `index-CWL_cPe7.js`, the
-wave 1 work, the link preview and the notification settings button. It reports
-**1.0.1 · December 2026** in Settings → About, so the site and the tag agree.
-`v1.0.0` stays at `9fe14a9` and describes the first candidate. The wave 1 work
-is a 36-route reload matrix, browser recovery, Quick Find, a11y checks, CI
-workflows and the performance record.
-
-A new **v1.0.2 release candidate** is prepared on `main` (16 December 2026) and
-has not been tagged or deployed yet. It adds Pro box history, alert rules and
-party share pages, the public `/blog` page, smaller bundles and wider
-accessibility checks.
+`main` tracks this workspace and `v1.0.2` is the latest shipped tag. The live web
+build is the **v1.0.2 deploy of 17 December 2026**: `index-BNIfWOMz.js`, with
+Pro box history, alert rules and party share pages, the public `/blog` page,
+smaller bundles and wider accessibility checks. It reports
+**1.0.2 · December 2026** in Settings → About, so the site and the tag agree.
+`v1.0.1` stays at `18ad8e1` (`index-CWL_cPe7.js`) and `v1.0.0` stays at
+`9fe14a9` (`index-Dk7wTeS5.js`). The preview and production deploys each passed
+the 24-check production smoke; hashes, live startup and rollback are in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#last-deploy).
 
 [`FINISH.md`](FINISH.md) uses 13 binary cards. Eight pass today. Five still need
 something this workspace does not have: a hosted Supabase project, two real
@@ -101,8 +98,8 @@ a device or signing access.
 The web app has a public [`/blog`](https://trainer-companion-wjxl2c.freebuff.site/blog)
 page. It renders the Markdown posts in [`blog/`](blog/) from this repository, so
 a post is written once and GitHub and the app show the same file. The page needs
-no account and is not covered by the first-run tour. It is in `main` now and
-ships with the next web deploy; until then that URL is not live.
+no account and is not covered by the first-run tour. It is live in the v1.0.2
+deploy at that URL.
 
 ## Contents
 
@@ -665,7 +662,7 @@ request and headers, and the app entry was the same hashed file. The first pass 
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
 reported. The live site now serves the `v1.0.1` deploy
 (`index-CWL_cPe7.js`), so the deployed numbers above belong to
-the earlier v1.0.0 build. The v1.0.2 release candidate measured 336 ms cold
+the earlier v1.0.0 build. The v1.0.2 release build measured 336 ms cold
 paint / 2,317 ms app-ready and 40 / 275 ms on a repeat, locally on the same
 profile on 16 December, with 181.5 KiB startup JS and 246.8 KiB total.
 Three live runs of the v1.0.1 build in the same profile measured
@@ -727,7 +724,7 @@ it precaches `index.html`, the catalogue JSON and the 14 app scripts (16 files) 
 everything except the OCR runtime, the optional auth chunk and the `.br` host
 variant — and answers navigations and those assets from cache. The auth chunk is
 cached on first use instead, so a stored session can still restore offline. On the
-same throttled profile the v1.0.2 release candidate reaches app-ready in
+same throttled profile the v1.0.2 release build reaches app-ready in
 2.317 s and transfers 181.5 KiB of app JS plus the 60.8 KiB brotli catalogue on
 the wire (60.6 KiB file); a repeat visit paints in 40 ms and reaches app-ready
 in 275 ms with 0 KiB of app JS from the network. The worker registers only in the production web build, after `load`,
@@ -828,8 +825,11 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- **v1.0.2 release candidate (16 December 2026):** prepared, not yet tagged or
-  deployed. Typecheck exit 0; **669 tests / 91 files**; coverage **75.16%
+- **v1.0.2 release (17 December 2026):** tagged `v1.0.2` at `7b1ce74` and
+  deployed to the live site (`index-BNIfWOMz.js`, service worker
+  `55045806f14e`); preview and production each passed the 24-check smoke and
+  `/blog` returned 200. The 16 December release gate passed: typecheck exit 0;
+  **669 tests / 91 files**; coverage **75.16%
   statements / 63.74% branches / 69.16% functions / 78.32% lines** against the
   74/62/67/77 floor; web budgets **9/9** at 430.7 / 436 KiB gzip (largest chunk
   181.3 KiB); startup **9/9** (cold 336 ms first paint / 2,317 ms app-ready,
@@ -1129,7 +1129,7 @@ exists.
   or physical-device link open was observed here.
 - The headless startup trace ran against the production build in Chromium. At
   the v1.0.0 tag it was 452 ms first paint, 191.8 KiB startup JS, 256.3 KiB
-  including the catalogue and 2,580 ms app-ready. The v1.0.2 candidate is 336 ms,
+  including the catalogue and 2,580 ms app-ready. The v1.0.2 release is 336 ms,
   181.5 KiB, 246.8 KiB and 2,317 ms, with a 40 ms / 275 ms repeat and no app JS
   from the network. Native device behavior (Metro bundle, deep links, push) is
   still unverified.
