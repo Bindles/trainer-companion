@@ -85,9 +85,14 @@ at **8/13** because five cards need inputs this workspace does not have.
   `docs/STATUS.md` is the status note, and `docs/OPERATIONS.md` records the SLO
   evidence, drill dates and rollback steps.
 - **Release** — version `1.1.1` in the app, report and packages; release notes
-  and changelog updated; GitHub release `v1.1.1` created with the SBOM attached;
-  deployed to https://trainer-companion-wjxl2c.freebuff.site. Old tags
-  `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are unchanged.
+  and changelog updated; annotated tag `v1.1.1` (`c175c4d`) at commit
+  `9b2f9c5`; GitHub release published 23:02:07 UTC with `sbom.cdx.json`
+  (733,940 B; release-SBOM run 50178976149); CI `verify` run 50178877927,
+  security run 50178877802 and CodeQL run 50178877803 passed; `main` requires
+  `verify`; deployed to https://trainer-companion-wjxl2c.freebuff.site. Old tags
+  `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are unchanged. Two moderate
+  Dependabot alerts for transitive `minimatch` 10.2.6 via `@expo/fingerprint`
+  stay open with Dependabot PRs (patched in 11.0.8).
 
 ### What only you can provide
 

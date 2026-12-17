@@ -7,7 +7,9 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
 
 ## Current release
 
-- **Version:** `1.1.1` (tag `v1.1.1`, 17 December 2026)
+- **Version:** `1.1.1` (annotated tag `v1.1.1` → `9b2f9c5`, 17 December 2026)
+- **GitHub release:** https://github.com/Bindles/trainer-companion/releases/tag/v1.1.1
+  with `sbom.cdx.json` attached
 - **Live app:** https://trainer-companion-wjxl2c.freebuff.site
 - **Web entry:** `index-Co9ZtVNy.js`
 - **Service worker:** `3ac4d4015676`
@@ -39,6 +41,10 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
   monitored.
 - Native OCR, notifications, sharing and signing are not verified on a physical
   device here.
+- Two moderate Dependabot alerts are open for transitive `minimatch` 10.2.6 via
+  `@expo/fingerprint` (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249; patched in
+  11.0.8). Dependabot PRs are open; the high/critical production audit and
+  dependency review pass.
 
 ## How to check
 

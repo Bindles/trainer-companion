@@ -188,7 +188,8 @@ Known limitations:
 
 ### v1.1.1 evidence record (17 December 2026)
 
-- **Version / tag:** 1.1.1, tag `v1.1.1` (tag hash recorded on `main`).
+- **Version / tag:** 1.1.1, annotated tag `v1.1.1` (`c175c4d`) points at
+  release commit `9b2f9c5ffc31fd3e795c0b02084e32305ee7f900` on `main`.
 - **Web entry:** `index-Co9ZtVNy.js` (573,723 B; SHA-256 `02b7e731…`).
 - **Catalogue:** `bundle.v1-C3SjUUwF.json` (SHA-256 `e97a2e21…`; `.br`
   `0e8ee52e…`), `sampleRotation: true`, unchanged from v1.1.0.
@@ -201,8 +202,12 @@ Known limitations:
   13/13; tabs 10/10; routes 37/37; offline 8/8; OCR 3/3; shims 2/2; free-tier
   13/13; a11y pass (2,444 44 px warnings, no WCAG AA failure); secret scan
   clean (242 files); local backup/restore and web rollback drills pass.
-- **Release:** GitHub release `v1.1.1` with `sbom.cdx.json`; security, CI,
-  CodeQL and dependency-review workflows green.
+- **Release:** https://github.com/Bindles/trainer-companion/releases/tag/v1.1.1
+  published 17 December 2026 at 23:02:07 UTC with `sbom.cdx.json` (733,940 B);
+  release-SBOM run 50178976149, security run 50178877802, CodeQL run 50178877803
+  and CI `verify` run 50178877927 passed; dependency-review rerun 49402387554
+  passed. `main` requires `verify`. Two moderate Dependabot alerts for transitive
+  `minimatch` via `@expo/fingerprint` remain open with Dependabot PRs.
 - **Deploy:** preview 22:55:24 UTC and production 22:55:49 UTC on 17 December
   2026; both smoke 24/24. Live startup passed 7/8 (host gzip catalogue
   92.3–92.5 KiB); cold app-ready 2,622–2,681 ms, repeat 303–316 ms.

@@ -73,7 +73,8 @@ same catalogue and engine.
 ## What is live, and what is not
 
 The public repository is [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion);
-`main` tracks this workspace and `v1.1.1` is the latest shipped tag. The live web
+`main` tracks this workspace and `v1.1.1` is the latest shipped tag
+(`9b2f9c5`). The live web
 build is the **v1.1.1 deploy of 17 December 2026**: `index-Co9ZtVNy.js`, with
 five real Pro rows (four later-phase promises removed), the storage retry fix,
 the v1.1.0 parity pass and the v1.0.2 local Pro features. It reports
@@ -888,8 +889,13 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 
 ## What was verified
 
-- **v1.1.1 release (17 December 2026):** tagged `v1.1.1` and deployed to the
-  live site (`index-Co9ZtVNy.js`, service worker `3ac4d4015676`); preview and
+- **v1.1.1 release (17 December 2026):** tagged `v1.1.1` at `9b2f9c5` and
+  deployed to the live site (`index-Co9ZtVNy.js`, service worker
+  `3ac4d4015676`); [release](https://github.com/Bindles/trainer-companion/releases/tag/v1.1.1)
+  published with `sbom.cdx.json`; CI `verify` (run 50178877927), security,
+  CodeQL and release-SBOM (run 50178976149) passed, and `main` requires
+  `verify`. Two moderate Dependabot alerts for transitive `minimatch` via
+  `@expo/fingerprint` stay open with Dependabot PRs; preview and
   production passed the 24-check smoke on the first run, `/api/health` returned
   ok and `/blog` returned 200. The GitHub release carries `sbom.cdx.json`. It
   fixes the storage Retry race (`load()` sets loading before reloading), trims

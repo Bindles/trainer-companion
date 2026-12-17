@@ -26,10 +26,13 @@ A product is complete when all four are true:
 - **Repo-owned tasks are closed.** All code, CI, drill, documentation and
   support tasks in this plan are **DONE**. Only time-based checks (E8, G9) and
   owner-blocked tasks (**NEEDS YOU**) remain.
-- **Release:** `v1.1.1` is tagged and deployed (17 December 2026, entry
-  `index-Co9ZtVNy.js`, service worker `3ac4d4015676`). Settings → About shows
-  **1.1.1 · December 2026**. The GitHub release has `sbom.cdx.json` attached.
-  Older tags `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are unchanged.
+- **Release:** `v1.1.1` is tagged at `9b2f9c5` and deployed (17 December 2026,
+  entry `index-Co9ZtVNy.js`, service worker `3ac4d4015676`). Settings → About
+  shows **1.1.1 · December 2026**. The GitHub release has `sbom.cdx.json`
+  (733,940 B) attached. CI `verify` run 50178877927, security run 50178877802,
+  CodeQL run 50178877803 and release-SBOM run 50178976149 passed; `main`
+  requires `verify`. Older tags `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are
+  unchanged.
 - **Release gate (local, 17 December 2026):** typecheck exit 0; **734 tests /
   103 files**; coverage **74.62% statements / 63.55% branches / 69.11%
   functions / 77.95% lines** against the 74/62/67/77 floor; web budgets **9/9**
@@ -236,7 +239,11 @@ data and previews. Web cap 448 KiB (446.6 measured); native cap 4.26 / 3.16 MB
 - **Supply chain** — dependency graph and alerts enabled; dependency-review
   rerun passed; `.github/workflows/release-sbom.yml` writes and attaches the
   CycloneDX SBOM on each published release; required check `verify` set on
-  `main`.
+  `main`. On `v1.1.1` (`9b2f9c5`): CI `verify` 50178877927, security 50178877802,
+  CodeQL 50178877803 and release-SBOM 50178976149 passed; SBOM 733,940 B
+  attached. Two moderate Dependabot alerts remain open for transitive
+  `minimatch` 10.2.6 via `@expo/fingerprint` (patched in 11.0.8; Dependabot PRs
+  open).
 - **Drills** — `scripts/drill-backup-restore.ts` (box edit + 24 seeded Box /
   4 chat rooms exported and restored in a fresh profile) and
   `scripts/drill-rollback.ts --previous` (v1.1.0 → v1.1.1 → v1.1.0 cache and

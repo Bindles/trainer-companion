@@ -132,8 +132,17 @@ Previous deploy: `v1.1.0` on 17 December 2026 at 22:09 UTC (`d4d83c3`, entry
 2,623–2,668 ms, repeat 302–367 ms). `v1.0.2` stays at `7b1ce74`
 (`index-BNIfWOMz.js`, service worker `55045806f14e`), `v1.0.1` at `18ad8e1`
 (`index-CWL_cPe7.js`) and `v1.0.0` at `9fe14a9` (`index-Dk7wTeS5.js`). Tag
-`v1.1.0` points at `d4d83c3`; the tag hash for `v1.1.1` is recorded in the
-release record on `main`.
+`v1.1.0` points at `d4d83c3`. Annotated tag `v1.1.1` (`c175c4d`) points at
+release commit `9b2f9c5ffc31fd3e795c0b02084e32305ee7f900` on `main`; the GitHub
+release is https://github.com/Bindles/trainer-companion/releases/tag/v1.1.1
+(published 23:02:07 UTC on 17 December 2026, `sbom.cdx.json` 733,940 B). On that
+commit, CI `verify` run
+[50178877927](https://github.com/Bindles/trainer-companion/actions/runs/50178877927),
+security run 50178877802, CodeQL run 50178877803 and release-SBOM run
+50178976149 passed. `main` requires the `verify` check and blocks force pushes
+and deletions. Two moderate Dependabot alerts are open for transitive
+`minimatch` 10.2.6 via `@expo/fingerprint` (patched in 11.0.8); dependency
+review and the high/critical production audit pass.
 
 ### Rollback (web)
 

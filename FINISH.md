@@ -158,7 +158,10 @@ history. The v1.1.1 finish pass rewrote the roadmap to a finished state, added
 incident and store records. CI, CodeQL, dependency review, production smoke and
 the SBOM release workflow are green on the public repository; the dependency
 graph now backs dependency review, and the `v1.1.1` release carries
-`sbom.cdx.json`.
+`sbom.cdx.json` (733,940 B; release-SBOM run 50178976149). Note: two moderate
+Dependabot alerts are open for transitive `minimatch` 10.2.6 via
+`@expo/fingerprint` (patched in 11.0.8); Dependabot PRs are open and the
+high/critical production audit and dependency review pass.
 
 ### C7 · This board is linked and scored — DONE
 
@@ -182,19 +185,22 @@ evidence is attached. The **Start** (or **Runbook**) line under each card has
 the detailed steps. No card moves off blocked without evidence.
 
 **Build note:** `v1.0.0` is `9fe14a9`; the C11-2 fix `87f339a` comes after it.
-`v1.1.1` is the latest shipped tag (version 1.1.1, About notes, changelog,
-deploy record, GitHub release with `sbom.cdx.json`) and is deployed to the web.
-`v1.1.0` stays at `d4d83c3`, `v1.0.2` at `7b1ce74`, `v1.0.1` at `18ad8e1` and
+`v1.1.1` is the latest shipped tag (`9b2f9c5`; version 1.1.1, About notes,
+changelog, deploy record, GitHub release with `sbom.cdx.json`) and is deployed
+to the web. `v1.1.0` stays at `d4d83c3`, `v1.0.2` at `7b1ce74`, `v1.0.1` at `18ad8e1` and
 `v1.0.0` at `9fe14a9`. Use one build hash in C13, C11 and C10. Do not move the
 older tags; build the next native candidate from `v1.1.1`.
 
 #### 1. C12 · Commit, tag and CI — DONE
 - The public repository is [Bindles/trainer-companion](https://github.com/Bindles/trainer-companion).
   `main` is pushed, `v1.0.0` points at `9fe14a9`, `v1.0.1` at `18ad8e1`,
-  `v1.0.2` at `7b1ce74`, `v1.1.0` at `d4d83c3` and `v1.1.1` at the release
-  commit recorded in `docs/OPERATIONS.md`. The `ci / verify`, security, CodeQL,
-  dependency-review and release-SBOM workflows are green. Required check
-  `verify` is set on `main`. Start the remaining work at C8.
+  `v1.0.2` at `7b1ce74`, `v1.1.0` at `d4d83c3` and `v1.1.1` (annotated tag
+  `c175c4d`) at `9b2f9c5`. The `ci / verify`
+  [run 50178877927](https://github.com/Bindles/trainer-companion/actions/runs/50178877927),
+  security run 50178877802, CodeQL run 50178877803, dependency-review rerun
+  49402387554 and release-SBOM run 50178976149 passed. Required check `verify`
+  is set on `main`; force pushes and deletions are blocked. Start the remaining
+  work at C8.
 
 #### 2. C8 · Hosted account and backup
 - **Provide:** one Supabase project; the project URL and publishable key;
