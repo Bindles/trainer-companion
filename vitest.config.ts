@@ -24,8 +24,8 @@ export default defineConfig({
       '**/fixtures/**',
     ],
     thresholds: {
-      // Measured 75.2 / 63.72 / 69.18 / 78.37 on the full suite with box
-      // history, alert rules and party share pages; the floor keeps a 1.2-2.2
+      // Measured 75.16 / 63.74 / 69.16 / 78.32 on the v1.0.2 release gate;
+      // the floor keeps a 1.2-2.2
       // point margin so a refactor does not redden CI by noise.
       statements: 74,
       branches: 62,

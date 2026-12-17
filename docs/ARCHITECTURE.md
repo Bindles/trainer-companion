@@ -213,8 +213,13 @@ Security details, residual risks and the hosted checks still open are in
 - The catalogue and the collection are separate stores. A bad bundle cannot
   touch `user.db`.
 - One parser owns every deep link and reload path.
-- Every route has a reload case. The accessibility gate covers the tab roots
-  and the public blog.
+- Every route has a reload case. The accessibility gate covers the tab roots,
+  the public blog, Pro/free party share, Quick Find (initial and no results),
+  First run (steps 1–3), the Scan modal (auto, pick, confirm, saved), the party
+  invite modal (valid and invalid code, escape close, import), the Box rename
+  form (all and selected scope, Apply), Pro box history,
+  Today alert-rule, boss lobby Advanced, raid top counters, Hunt Board row, event
+  reminder, catch-check weather and customize switch states in EN/JA at 320/420 px.
 - A new network call needs a disclosure, a data-map row and a threat-model
   check. A new asset or dependency must pass the bundle and native caps.
 - Web and native must show the same product. A platform-specific file is a

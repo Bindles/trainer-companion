@@ -503,7 +503,15 @@ function Shell() {
       {nav.modal?.name === 'quickFind' ? <ModalLayer><QuickFindModal /></ModalLayer> : null}
       {nav.modal?.name === 'scan' ? <ModalLayer><ScanModal /></ModalLayer> : null}
       {nav.modal?.name === 'inbound' ? <ModalLayer><InboundPartyModal /></ModalLayer> : null}
-      {notice ? <NoticeBar message={notice.message} tone={notice.tone} onDismiss={dismissNotice} bottomOffset={nav.modal ? spacing.lg : 82} /> : null}
+      {notice ? (
+        <NoticeBar
+          message={notice.message}
+          tone={notice.tone}
+          onDismiss={dismissNotice}
+          dismissLabel={tr('Dismiss notice', '通知を閉じる')}
+          bottomOffset={nav.modal ? spacing.lg : 82}
+        />
+      ) : null}
     </View>
   );
 }

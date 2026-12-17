@@ -136,6 +136,26 @@ export const CHAT_ROOM_KINDS: Array<{
 
 export const QUICK_REACTIONS = ['🔥', '👏', '✨', '🤝', '⚡', '👀'];
 
+/** Localized screen-reader name for a quick-reaction button. */
+export function quickReactionLabel(emoji: string, tr: (en: string, ja: string) => string): string {
+  switch (emoji) {
+    case '🔥':
+      return tr('Fire reaction', '炎のリアクション');
+    case '👏':
+      return tr('Clap reaction', '拍手のリアクション');
+    case '✨':
+      return tr('Sparkles reaction', 'きらめきのリアクション');
+    case '🤝':
+      return tr('Handshake reaction', '握手のリアクション');
+    case '⚡':
+      return tr('Bolt reaction', '稲妻のリアクション');
+    case '👀':
+      return tr('Eyes reaction', '目のリアクション');
+    default:
+      return tr('Quick reaction', 'クイックリアクション');
+  }
+}
+
 export function roomKindInfo(kind: ChatRoomKind) {
   return CHAT_ROOM_KINDS.find((entry) => entry.id === kind) ?? CHAT_ROOM_KINDS[4]!;
 }

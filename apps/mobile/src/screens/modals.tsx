@@ -449,6 +449,11 @@ export function ScanModal() {
                 <Text variant="small" style={{ flex: 1 }}>{tr('Auto-save confident reads', '高信頼の結果を自動保存')}</Text>
                 <Chip
                   label={settings.autoScan.autoSave ? tr('On', 'オン') : tr('Off', 'オフ')}
+                  accessibilityLabel={
+                    settings.autoScan.autoSave
+                      ? tr('Auto-save confident reads: on', '高信頼の結果を自動保存: オン')
+                      : tr('Auto-save confident reads: off', '高信頼の結果を自動保存: オフ')
+                  }
                   selected={settings.autoScan.autoSave}
                   onPress={() => setSetting('autoScan', { ...settings.autoScan, autoSave: !settings.autoScan.autoSave })}
                 />
@@ -552,7 +557,16 @@ export function ScanModal() {
               ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <Text variant="small" style={{ flex: 1 }}>{tr('Best Buddy (level +1)', 'ベストバディ（Lv+1）')}</Text>
-                <Chip label={bestBuddy ? tr('On', 'オン') : tr('Off', 'オフ')} selected={bestBuddy} onPress={() => setBestBuddy((v) => !v)} />
+                <Chip
+                  label={bestBuddy ? tr('On', 'オン') : tr('Off', 'オフ')}
+                  accessibilityLabel={
+                    bestBuddy
+                      ? tr('Best Buddy: on', 'ベストバディ: オン')
+                      : tr('Best Buddy: off', 'ベストバディ: オフ')
+                  }
+                  selected={bestBuddy}
+                  onPress={() => setBestBuddy((v) => !v)}
+                />
               </View>
               <Divider />
               <Text variant="small" color={valid ? colors.accent : colors.danger}>
@@ -595,6 +609,7 @@ export function ScanModal() {
 export function InboundPartyModal() {
   const { forms, moves, tr, language, importParty, showNotice } = useApp();
   const { modal, closeModal, openSavedParty } = useNav();
+  const dialog = useWebDialog({ label: tr('Shared party', '共有パーティ'), onDismiss: closeModal });
   const initialCode = modal?.name === 'inbound' ? modal.code : '';
   const [code, setCode] = useState(initialCode);
   const [decoded, setDecoded] = useState(() => decodeShareCode(initialCode));
@@ -672,7 +687,7 @@ export function InboundPartyModal() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View ref={dialog.ref} {...(dialog.props as object)} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xl, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <Text variant="title">{tr('Shared party', '共有パーティ')}</Text>

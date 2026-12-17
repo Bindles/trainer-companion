@@ -38,16 +38,22 @@ A product is complete when all four are true:
   accessibility pass. D1, D5, D6, F3 and I1 are DONE.
 - The v1.0.2 release candidate (16 December 2026) is prepared in the tree and
   has not been tagged or deployed. It passes: typecheck 0; **669 tests / 91
-  files**; coverage 75.71 / 67.05 / 69.18 / 78.26 against 74 / 62 / 67 / 77; web
-  **9/9 at 431.3 / 436 KiB**; free-tier audit 13/13; startup 9/9 (cold 492 ms
-  paint / 3,255 ms ready; repeat 56 / 600 ms); offline/error gate 8/8; route
+  files**; coverage 75.16 / 63.74 / 69.16 / 78.32 against 74 / 62 / 67 / 77; web
+  **9/9 at 430.7 / 436 KiB**; free-tier audit 13/13; startup 9/9 (cold 336 ms
+  paint / 2,317 ms ready; repeat 40 / 275 ms); offline/error gate 8/8; route
   matrix 37/37; fresh-install E2E 13/13; two-tab 10/10; browser OCR 3/3
   (production OCR chunk and Scan screen import after the shim drop); Supabase
   shim runtime smoke 2/2 (web ESM and native CJS auth + relay setup); client
   secret scan clean; accessibility pass in EN/JA at 320/420 px covering the Pro
-  screen, read-only party page, free/Pro party share, Pro box history and Pro
-  alert-rule states; static EN/JA copy test. Native
-  budget gate 4/4: Android 4,142,665 / 3,041,388 B and iOS 4,130,159 / 3,033,193 B
+  screen, read-only party page, free/Pro party share, Quick Find (initial and
+  no results), First run (steps 1–3), Scan modal (auto, pick, confirm, saved),
+  party invite modal (valid and invalid code, import), Box rename form (all and
+  selected scope, Apply), Pro box history
+  (Box/Pokémon, expanded, undo, single, hidden, empty), Today alert rules
+  (list, picker, add, remove, empty), boss lobby Advanced, raid top counters and
+  Hunt Board row states, and event reminder, catch-check weather and customize
+  switch labels and 24 px web targets; static EN/JA copy test. Native
+  budget gate 4/4: Android 4,143,933 / 3,044,859 B and iOS 4,132,126 / 3,036,664 B
   against 4.16/3.06 MB caps. Box history, custom alert rules and static party
   share pages are real locally; H7 stays NEEDS YOU until every Pro row is real or
   removed.
@@ -245,14 +251,30 @@ Still open after wave 1:
 - Unknown paths render Today but keep the URL. The invalid `/party/:code` path
   is rewritten to `/`; other paths are not canonicalised.
 - The accessibility gate covers the tab roots, Blog, Pro, the read-only party
-  page, Quick Find, First run, and the new free/Pro party share, Pro box history
-  (collapsed/expanded) and Pro alert-rule (list/picker) states. It still does not
-  cover every modal or every dynamic state. It reports 44 px warnings across the
-  expanded matrix; the count varies between runs and repeats controls across
-  routes and viewports, so it is not a unique-control count. WCAG AA is met.
+  page, Quick Find (initial and no results), First run (steps 1–3), the Scan
+  modal (auto, pick, confirm, saved), the party invite modal (valid and invalid
+  code, Escape close, URL restore, preset import), the Box rename form (all and
+  selected scope, Apply), and the new free/Pro party share, Pro box history
+  states (Box/Pokémon, expanded, undo, single, hidden, empty) and Today
+  alert-rule states (list, picker, add, remove, empty), boss lobby Advanced
+  states, raid top-counters states, Hunt Board row states, and event reminder,
+  catch-check weather and customize switch labels and 24 px web targets. The
+  party invite modal has
+  dialog semantics, focus trap and Escape close; the IV stepper buttons have
+  readable labels; the rename close, bulk-rename text actions and Quick Find
+  clear buttons meet the 44 px target; and the Scan modal On/Off chips have
+  clear labels. The history, picker,
+  Advanced, raid top-counters and Hunt Board toggles expose `aria-expanded`, and
+  the undo notice is a polite live region with a named dismiss control. The customize and chat-room
+  quick-reaction buttons have localized text labels. Every switch has an
+  accessible label, and the shared web switch control is 24 px high to meet the
+  AA target. It still does not cover every dynamic state. It reports 44 px
+  warnings across the expanded matrix; the count varies
+  between runs and repeats controls across routes and viewports, so it is not a
+  unique-control count. WCAG AA is met.
 - The v1.0.2 candidate trimmed the native exports and lowered the cap to
-  4.16/3.06 MB, leaving 17.3 KB HBC and at least 18.6 KB JS headroom. Web has
-  4.7 KiB left under the 436 KiB cap.
+  4.16/3.06 MB, leaving 16.1 KB HBC and at least 15.1 KB JS headroom. Web has
+  5.3 KiB left under the 436 KiB cap.
 - No device, Supabase project, signing identity, store account or legal review
   exists. The five v1.0 cards stay blocked.
 
@@ -288,12 +310,28 @@ Result: typecheck 0; 593 tests / 82 files; coverage gate pass; web 9/9 at
 - **D4 copy gate** — `apps/mobile/test/i18n.test.ts` checks every `tr(...)` call
   has two non-empty EN/JA arguments, plus the Pro rows and release notes.
 - **D2 Pro states** — `scripts/e2e-a11y.ts` now audits the Pro screen, the
-  read-only party page, free/Pro party share, Pro box history
-  (collapsed/expanded) and Pro alert rules (list/picker) at 320/420 px in
-  EN/JA. The Advanced lobby control is 44 px high.
+  read-only party page, Quick Find (initial and no results), First run (steps
+  1–3), the Scan modal (auto, pick, confirm, saved), the party invite modal
+  (valid and invalid code, import), the Box rename form (all/selected scope,
+  Apply), free/Pro party share, Pro box
+  history states (Box/Pokémon, expanded, undo, single, hidden, empty), Today
+  alert-rule states (list, picker, add, remove, empty), boss lobby Advanced
+  states, raid top-counters states, Hunt Board row states, and event reminder,
+  catch-check weather and customize switches at 320/420 px in EN/JA. The switch
+  checks assert the
+  accessible labels and 24 px web targets, and the customize and chat-room
+  quick-reaction buttons have localized text labels. The party invite modal has
+  dialog semantics, focus trap and Escape close; the IV stepper buttons have
+  readable labels; the rename close, bulk-rename text actions and Quick Find
+  clear targets are 44 px; and the Scan modal On/Off chips have clear labels.
+  The history, picker, Advanced, raid top-counters and Hunt Board toggles expose
+  `aria-expanded`, the undo notice is a polite live region with a named dismiss
+  control, and every switch has an accessible label and a 24 px high web
+  target.
+  The Advanced lobby control is 44 px high.
 - **C4/C5 bundle trim** — native-only URL polyfill loader, Supabase Storage and
-  Functions shims, and no web regenerator-runtime shim. Web 431.3 / 436 KiB;
-  native 4,142,665 / 3,041,388 B (Android) and 4,130,159 / 3,033,193 B (iOS)
+  Functions shims, and no web regenerator-runtime shim. Web 430.7 / 436 KiB;
+  native 4,143,933 / 3,044,859 B (Android) and 4,132,126 / 3,036,664 B (iOS)
   against 4.16/3.06 MB.
 - **Browser OCR gate** — `scripts/e2e-ocr.ts` (`npm run e2e:ocr`) checks the
   production OCR chunk and the Scan screen import in Chromium; **3/3** pass

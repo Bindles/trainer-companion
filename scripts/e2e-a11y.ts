@@ -5,8 +5,15 @@
  * accessibility tree, target sizes and tab semantics exist. This check serves
  * `apps/mobile/dist` like a static host, seeds a returning trainer, and audits
  * the six tab roots, the public blog, the Pro screen, the read-only party page,
- * the first-run and Quick Find dialogs, and the Pro box history, alert-rule and
- * party-share states at 320 and 420 px, in English and Japanese.
+ * the first-run dialog (three steps), Quick Find (initial and no results), the
+ * Scan modal (auto, pick, confirm, saved), the party invite modal (valid and
+ * invalid code), the Box rename form (all scope, selected scope, Apply),
+ * Pro box history states (Box and Pokémon detail, expanded, undo, single,
+ * hidden, empty), Today alert-rule states (list, picker, add, remove, empty),
+ * boss lobby advanced states, raid top-counters states, Hunt Board row states,
+ * event reminder,
+ * catch-check weather and customize switches, and party-share states at 320
+ * and 420 px, in English and Japanese.
  *
  * Hard failures (exit 1):
  *   - `<html lang>` matches the selected language;
@@ -14,7 +21,11 @@
  *   - no control is named only by a symbol;
  *   - every tablist has exactly one tab with aria-selected="true";
  *   - every dialog has a name and aria-modal="true";
- *   - controls meet the WCAG 2.2 AA 24x24 target size.
+ *   - controls meet the WCAG 2.2 AA 24x24 target size;
+ *   - disclosure toggles expose the matching aria-expanded state, and the undo
+ *     notice is a polite live region with a named dismiss control;
+ *   - key modals keep focus inside, wrap Tab in both directions, close on
+ *     Escape or their close action, restore the URL, and import shared parties.
  *
  * The roadmap's 44 px target is reported as a warning, not a failure. AA is 24,
  * and several chips are deliberately smaller than 44.
@@ -22,14 +33,26 @@
  * Run: `bun scripts/e2e-a11y.ts`. In CI: `npm run e2e:a11y`.
  */
 import { createServer, type Server } from 'node:http';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { APP_STATE_KEY } from './web-storage.js';
 
 const DIST = resolve(process.env.E2E_DIST ?? 'apps/mobile/dist');
+
+/** Use a real bundle event so a catalogue refresh does not leave a stale id. */
+function firstBundleEventId(): string {
+  const bundle = JSON.parse(readFileSync(resolve('apps/mobile/assets/bundle.v1.json'), 'utf8')) as {
+    events?: Array<{ id?: unknown }>;
+  };
+  const id = bundle.events?.find((event) => typeof event.id === 'string' && event.id.length > 0)?.id;
+  if (typeof id !== 'string') throw new Error('bundle has no event for the event reminder audit');
+  return id;
+}
+
+const EVENT_ID = firstBundleEventId();
 const VIEWPORTS = [
   { name: '320', width: 320, height: 720 },
   { name: '420', width: 420, height: 900 },
@@ -78,11 +101,29 @@ const warnings: Warning[] = [];
 
 const COPY = {
   en: {
-    showHistory: /^show history \(4\)$/i,
+    showHistory: /^show history \(\d+\)$/i,
     hideHistory: /^hide history$/i,
+    showPokemonHistory: /^show history \(2\)$/i,
+    pokemonHistory: /^pokémon history$/i,
+    garchompRow: /CP 1650$/,
+    dragoniteRow: /CP 3200$/,
+    undo: /^undo$/i,
+    undoneNotice: /^last change undone\.$/i,
+    dismissNotice: /^dismiss notice$/i,
+    historyEmpty: /^no changes yet\./i,
     addRule: /^add rule$/i,
     hidePicker: /^hide rule picker$/i,
     watchWeather: /^watch a weather boost$/i,
+    waterRule: /^weather boost: water$/i,
+    fireRule: /^weather boost: fire$/i,
+    bossRule: /^boss: /i,
+    weatherMatch: /^manual weather: rainy boosts water$/i,
+    weatherWaiting: /^waiting: manual weather does not boost fire$/i,
+    normalType: 'normal',
+    normalRule: /^weather boost: normal$/i,
+    removeNormalRule: /^remove weather boost: normal$/i,
+    removeRule: /^remove (?:boss|weather boost):/i,
+    noRules: /^no rules yet\./i,
     shareParty: /^share$/i,
     sharePageLink: /^share page link$/i,
     partyPageLink: /^party page link$/i,
@@ -90,13 +131,67 @@ const COPY = {
     freeShareNote: /^static party page links are pro\./i,
     whatProAdds: /^what pro adds$/i,
     sharedParty: /^shared party$/i,
+    advanced: /^advanced options$/i,
+    hideAdvanced: /^hide advanced options$/i,
+    advancedNote: /^advanced values are remembered per boss only when you save the party\.$/i,
+    showAllCounters: /^show all \d+$/i,
+    showTopCounters: /^show top 5$/i,
+    huntRow: /, #\d{3}, /,
+    huntExpandedNote: /^wanted and found are manual\. the box still tracks caught forms separately\.$/i,
+    eventReminder: /^remind me 10 minutes before$/i,
+    weatherBoosted: /^weather boosted encounter$/i,
+    customizeTab: /^customize$/i,
+    showAvatars: /^show avatars$/i,
+    showPresence: /^show presence$/i,
+    typingIndicators: /^typing indicators$/i,
+    deliveryStatus: /^delivery status line$/i,
+    enterSends: /^enter sends on web$/i,
+    subtleHaptics: /^subtle haptics on send$/i,
+    scanTitle: /^auto iv$/i,
+    importScreenshots: /^import screenshots$/i,
+    trySample: /^try a sample$/i,
+    saveToBox: /^save to box$/i,
+    autoIvAnother: /^auto iv another$/i,
+    scanDone: /^done$/i,
+    decode: /^decode$/i,
+    importPreset: /^import as a preset$/i,
+    batchRename: /^batch rename$/i,
+    select: /^select$/i,
+    selectedScope: /^selected 1$/i,
+    applySelected: /^apply to 1$/i,
+    autoNaming: /^auto naming$/i,
+    autoNameNewCaptures: /^auto-name new captures$/i,
+    closeNaming: /^close naming$/i,
+    searchEverything: /^search everything$/i,
+    searchDex: /^search the dex$/i,
+    onboardingNext: /^next$/i,
+    onboardingBack: /^back$/i,
+    onboardingExplore: /^explore on my own$/i,
   },
   ja: {
-    showHistory: /^履歴を見る（4件）$/,
+    showHistory: /^履歴を見る（\d+件）$/,
     hideHistory: /^履歴を閉じる$/,
+    showPokemonHistory: /^履歴を見る（2件）$/,
+    pokemonHistory: /^ポケモン履歴$/,
+    garchompRow: /CP 1650$/,
+    dragoniteRow: /CP 3200$/,
+    undo: /^元に戻す$/,
+    undoneNotice: /^直前の変更を元に戻しました。$/,
+    dismissNotice: /^通知を閉じる$/,
+    historyEmpty: /^変更はまだありません。/,
     addRule: /^ルールを追加$/,
     hidePicker: /^ルール選択を閉じる$/,
     watchWeather: /^天候ブーストを監視$/,
+    waterRule: /^天候ブースト: みず$/,
+    fireRule: /^天候ブースト: ほのお$/,
+    bossRule: /^ボス: /,
+    weatherMatch: /^手動の天候「雨」はみずをブーストします$/,
+    weatherWaiting: /^待機中: 手動の天候はほのおをブーストしていません$/,
+    normalType: 'ノーマル',
+    normalRule: /^天候ブースト: ノーマル$/,
+    removeNormalRule: /^天候ブースト: ノーマルを削除$/,
+    removeRule: /^(?:ボス|天候ブースト):.*を削除$/,
+    noRules: /^ルールはまだありません。/,
     shareParty: /^共有$/,
     sharePageLink: /^ページリンクを共有$/,
     partyPageLink: /^パーティページリンク$/,
@@ -104,8 +199,46 @@ const COPY = {
     freeShareNote: /^静的パーティページのリンクはPro機能です。/,
     whatProAdds: /^Proで追加されるもの$/,
     sharedParty: /^共有パーティ$/,
+    advanced: /^詳細設定を開く$/,
+    hideAdvanced: /^詳細設定を閉じる$/,
+    advancedNote: /^詳細設定は保存したパーティにのみ記録されます。$/,
+    showAllCounters: /^全\d+件$/,
+    showTopCounters: /^上位5件$/,
+    huntRow: /, #\d{3}, /,
+    huntExpandedNote: /^「探索中」「発見済み」は手動記録です。ボックスの捕獲状況とは別に管理されます。$/,
+    eventReminder: /^10分前に通知$/,
+    weatherBoosted: /^天候ブースト遭遇$/,
+    customizeTab: /^カスタマイズ$/,
+    showAvatars: /^アバターを表示$/,
+    showPresence: /^プレゼンスを表示$/,
+    typingIndicators: /^入力中を表示$/,
+    deliveryStatus: /^配信ステータス行$/,
+    enterSends: /^WebでEnter送信$/,
+    subtleHaptics: /^送信時に軽い振動$/,
+    scanTitle: /^自動IV$/,
+    importScreenshots: /^スクリーンショットを取り込む$/,
+    trySample: /^サンプルを試す$/,
+    saveToBox: /^ボックスに保存$/,
+    autoIvAnother: /^もう一度自動IV$/,
+    scanDone: /^完了$/,
+    decode: /^読み取る$/,
+    importPreset: /^プリセットとしてインポート$/,
+    batchRename: /^一括名前変更$/,
+    select: /^選択$/,
+    selectedScope: /^選択1匹$/,
+    applySelected: /^1匹に適用$/,
+    autoNaming: /^自動名前変更$/,
+    autoNameNewCaptures: /^新しい捕獲を自動で名前変更$/,
+    closeNaming: /^名前変更を閉じる$/,
+    searchEverything: /^すべて検索$/,
+    searchDex: /^図鑑を検索$/,
+    onboardingNext: /^次へ$/,
+    onboardingBack: /^戻る$/,
+    onboardingExplore: /^自分で見て回る$/,
   },
 } as const;
+
+type Copy = (typeof COPY)['en'] | (typeof COPY)['ja'];
 
 function ownedPokemon(overrides: Record<string, unknown> = {}) {
   const now = Date.now();
@@ -452,8 +585,105 @@ async function auditFreePartyShare(
   await auditPage(page, `${language} / ${viewportName} / Party share code`);
 }
 
-/** Audit the new Pro cards on the built app. */
-async function auditPartyStates(
+async function assertAria(
+  locator: Locator,
+  attribute: string,
+  expected: string,
+  label: string,
+): Promise<void> {
+  const actual = await locator.getAttribute(attribute);
+  if (actual !== expected) {
+    throw new Error(`${label}: expected ${attribute}="${expected}", got ${JSON.stringify(actual)}`);
+  }
+}
+
+const FOCUSABLE_SELECTOR =
+  'input:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Check that focus starts inside a modal and that Tab / Shift+Tab wrap at both
+ * ends instead of reaching the page behind it.
+ */
+async function auditDialogFocus(page: Page, dialog: Locator, label: string): Promise<void> {
+  const hasFocus = await dialog.evaluate(
+    (node) => node === document.activeElement || node.contains(document.activeElement),
+  );
+  if (!hasFocus) throw new Error(`${label}: focus is not inside the dialog`);
+  const focusableCount = await dialog.evaluate((node, selector) => {
+    const items = Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
+      (element) => element.getAttribute('aria-hidden') !== 'true',
+    );
+    return items.length;
+  }, FOCUSABLE_SELECTOR);
+  if (focusableCount === 0) throw new Error(`${label}: dialog has no focusable controls`);
+
+  await dialog.evaluate((node, selector) => {
+    const items = Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
+      (element) => element.getAttribute('aria-hidden') !== 'true',
+    );
+    items[items.length - 1]?.focus();
+  }, FOCUSABLE_SELECTOR);
+  await page.keyboard.press('Tab');
+  const afterTab = await dialog.evaluate((node, selector) => {
+    const items = Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
+      (element) => element.getAttribute('aria-hidden') !== 'true',
+    );
+    return {
+      inside: node === document.activeElement || node.contains(document.activeElement),
+      wrapped: document.activeElement === items[0],
+    };
+  }, FOCUSABLE_SELECTOR);
+  if (!afterTab.inside || !afterTab.wrapped) {
+    throw new Error(`${label}: Tab from the last control did not wrap inside the dialog`);
+  }
+
+  await dialog.evaluate((node, selector) => {
+    const items = Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
+      (element) => element.getAttribute('aria-hidden') !== 'true',
+    );
+    items[0]?.focus();
+  }, FOCUSABLE_SELECTOR);
+  await page.keyboard.press('Shift+Tab');
+  const afterShiftTab = await dialog.evaluate((node, selector) => {
+    const items = Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
+      (element) => element.getAttribute('aria-hidden') !== 'true',
+    );
+    return {
+      inside: node === document.activeElement || node.contains(document.activeElement),
+      wrapped: document.activeElement === items[items.length - 1],
+    };
+  }, FOCUSABLE_SELECTOR);
+  if (!afterShiftTab.inside || !afterShiftTab.wrapped) {
+    throw new Error(`${label}: Shift+Tab from the first control did not wrap inside the dialog`);
+  }
+}
+
+/**
+ * Check every switch on the current page: the count, each accessible name and
+ * the 24 px web target. Then run the general page audit for the other controls.
+ */
+async function auditSwitches(page: Page, names: RegExp[], pageLabel: string): Promise<void> {
+  const switches = page.getByRole('switch');
+  await switches.first().waitFor({ timeout: 15_000 });
+  const count = await switches.count();
+  if (count !== names.length) {
+    throw new Error(`${pageLabel}: expected ${names.length} switch(es), found ${count}`);
+  }
+  for (const name of names) {
+    const control = page.getByRole('switch', { name });
+    if ((await control.count()) !== 1) {
+      throw new Error(`${pageLabel}: expected one switch named ${name}`);
+    }
+    const box = await control.boundingBox();
+    if (!box || box.width < 23.9 || box.height < 23.9) {
+      const size = box ? `${Math.round(box.width)}x${Math.round(box.height)} px` : 'no layout box';
+      throw new Error(`${pageLabel}: switch ${name} is ${size}; WCAG 2.2 AA needs 24x24`);
+    }
+  }
+  await auditPage(page, pageLabel);
+}
+
+async function auditSwitchSurfaces(
   page: Page,
   origin: string,
   viewportName: string,
@@ -462,34 +692,365 @@ async function auditPartyStates(
   const copy = COPY[language];
   const label = (state: string) => `${language} / ${viewportName} / ${state}`;
 
+  await page.goto(origin + '/event/' + encodeURIComponent(EVENT_ID), { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await auditSwitches(page, [copy.eventReminder], label('Event reminder switch'));
+
+  await page.goto(origin + '/tools/catch', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await auditSwitches(page, [copy.weatherBoosted], label('Catch check switch'));
+
+  await page.goto(origin + '/more', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const customizeTab = page.getByRole('button', { name: copy.customizeTab });
+  await customizeTab.waitFor({ timeout: 15_000 });
+  await customizeTab.click();
+  await auditSwitches(
+    page,
+    [
+      copy.showAvatars,
+      copy.showPresence,
+      copy.typingIndicators,
+      copy.deliveryStatus,
+      copy.enterSends,
+      copy.subtleHaptics,
+    ],
+    label('Customize switches'),
+  );
+}
+
+async function auditScanModal(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  const label = (state: string) => `${language} / ${viewportName} / ${state}`;
+  await page.goto(origin + '/scan', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const dialog = page.getByRole('dialog', { name: copy.scanTitle });
+  await dialog.waitFor({ timeout: 15_000 });
+  await assertAria(dialog, 'aria-modal', 'true', label('Scan modal'));
+  await auditDialogFocus(page, dialog, label('Scan modal'));
+  await auditPage(page, label('Scan modal auto'));
+
+  const importScreenshots = page.getByRole('button', { name: copy.importScreenshots });
+  await importScreenshots.waitFor({ timeout: 10_000 });
+  await importScreenshots.click();
+  const trySample = page.getByRole('button', { name: copy.trySample });
+  await trySample.waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Scan modal pick'));
+
+  await trySample.click();
+  const saveToBox = page.getByRole('button', { name: copy.saveToBox });
+  await saveToBox.waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Scan modal confirm'));
+  await saveToBox.click();
+  const another = page.getByRole('button', { name: copy.autoIvAnother });
+  await another.waitFor({ timeout: 15_000 });
+  await auditPage(page, label('Scan modal saved'));
+
+  await page.getByRole('button', { name: copy.scanDone }).click();
+  await dialog.waitFor({ state: 'detached', timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+
+  await page.goto(origin + '/scan', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await dialog.waitFor({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached', timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+}
+
+async function auditBoxRenameForm(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  const label = (state: string) => `${language} / ${viewportName} / ${state}`;
   await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
+  const batchRename = page.getByRole('button', { name: copy.batchRename });
+  await batchRename.waitFor({ timeout: 15_000 });
+  await batchRename.click();
+  const heading = page.getByText(copy.autoNaming, { exact: true });
+  await heading.waitFor({ timeout: 10_000 });
+  await auditSwitches(page, [copy.autoNameNewCaptures], label('Box rename form'));
+
+  await page.getByRole('button', { name: copy.closeNaming }).click();
+  await heading.waitFor({ state: 'detached', timeout: 10_000 });
+
+  await page.getByRole('button', { name: copy.select }).click();
+  await page.getByRole('button', { name: copy.dragoniteRow }).click();
+  await batchRename.click();
+  await heading.waitFor({ timeout: 10_000 });
+  await page.getByRole('button', { name: copy.selectedScope }).waitFor({ timeout: 10_000 });
+  const applySelected = page.getByRole('button', { name: copy.applySelected });
+  await applySelected.waitFor({ timeout: 10_000 });
+  await auditSwitches(page, [copy.autoNameNewCaptures], label('Box rename form selected scope'));
+  await applySelected.click();
+  await heading.waitFor({ state: 'detached', timeout: 10_000 });
+}
+
+async function auditBoxHistoryStates(
+  page: Page,
+  origin: string,
+  label: (state: string) => string,
+  copy: Copy,
+): Promise<void> {
+  const openBox = async () => {
+    await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
+    await waitForShell(page);
+  };
   const showHistory = page.getByRole('button', { name: copy.showHistory });
+  const hideHistory = page.getByRole('button', { name: copy.hideHistory });
+  const showPokemonHistory = page.getByRole('button', { name: copy.showPokemonHistory });
+  const undo = page.getByRole('button', { name: copy.undo, exact: true });
+  const notice = page.getByRole('status').filter({ hasText: copy.undoneNotice });
+  const dismissNotice = page.getByRole('button', { name: copy.dismissNotice });
+
+  await openBox();
+  await page.getByText('4/100', { exact: true }).waitFor({ timeout: 15_000 });
   await showHistory.waitFor({ timeout: 15_000 });
+  await assertAria(showHistory, 'aria-expanded', 'false', label('Box history'));
   await auditPage(page, label('Box history'));
   await showHistory.click();
-  const hideHistory = page.getByRole('button', { name: copy.hideHistory });
   await hideHistory.waitFor({ timeout: 10_000 });
+  await assertAria(hideHistory, 'aria-expanded', 'true', label('Box history expanded'));
   await page.getByText('IV 14/14/13 → 15/14/13', { exact: true }).waitFor({ timeout: 10_000 });
   await auditPage(page, label('Box history expanded'));
   await hideHistory.click();
   await showHistory.waitFor({ timeout: 10_000 });
+  await assertAria(showHistory, 'aria-expanded', 'false', label('Box history collapsed'));
+
+  // A Pokémon screen shows only that Pokémon's history. Garchomp has two
+  // changes, but Undo stays hidden because the newest change is a transfer.
+  await page.getByRole('button', { name: copy.garchompRow }).click();
+  await page.getByText(copy.pokemonHistory).waitFor({ timeout: 15_000 });
+  await showPokemonHistory.waitFor({ timeout: 15_000 });
+  await undo.waitFor({ state: 'detached', timeout: 10_000 });
+  await assertAria(showPokemonHistory, 'aria-expanded', 'false', label('Pokémon box history'));
+  await auditPage(page, label('Pokémon box history'));
+  await showPokemonHistory.click();
+  await hideHistory.waitFor({ timeout: 10_000 });
+  await assertAria(hideHistory, 'aria-expanded', 'true', label('Pokémon box history expanded'));
+  await page.getByText('L40 → L42 · CP 1500 → 1650', { exact: true }).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Pokémon box history expanded'));
+
+  // Dragonite has one change, so its screen has no disclosure toggle and no
+  // Undo while another change is newer.
+  await openBox();
+  await page.getByText('4/100', { exact: true }).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: copy.dragoniteRow }).click();
+  await page.getByText(copy.pokemonHistory).waitFor({ timeout: 15_000 });
+  await showHistory.waitFor({ state: 'detached', timeout: 10_000 });
+  await showPokemonHistory.waitFor({ state: 'detached', timeout: 10_000 });
+  await undo.waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Pokémon box history single entry'));
+
+  // Undo the transfer on Box. Dragonite's rename becomes the newest change,
+  // so its screen now offers Undo, then hides history once undone.
+  await openBox();
+  await page.getByText('4/100', { exact: true }).waitFor({ timeout: 15_000 });
+  await showHistory.click();
+  await hideHistory.waitFor({ timeout: 10_000 });
+  await undo.click();
+  await page.getByText('3/100', { exact: true }).waitFor({ timeout: 10_000 });
+  await notice.waitFor({ timeout: 10_000 });
+  await assertAria(notice, 'aria-live', 'polite', label('Box history after undo'));
+  await auditPage(page, label('Box history after undo'));
+  await dismissNotice.click();
+  await notice.waitFor({ state: 'detached', timeout: 10_000 });
+
+  await page.getByRole('button', { name: copy.dragoniteRow }).click();
+  await page.getByText(copy.pokemonHistory).waitFor({ timeout: 15_000 });
+  await undo.waitFor({ timeout: 10_000 });
+  await showHistory.waitFor({ state: 'detached', timeout: 10_000 });
+  await showPokemonHistory.waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Pokémon box history newest undo'));
+  await undo.click();
+  await notice.waitFor({ timeout: 10_000 });
+  await page.getByText(copy.pokemonHistory).waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Pokémon box history hidden after undo'));
+  await dismissNotice.click();
+  await notice.waitFor({ state: 'detached', timeout: 10_000 });
+
+  // Undo the edit and power-up on Box to cover the single-entry and empty card.
+  await openBox();
+  await page.getByText('2/100', { exact: true }).waitFor({ timeout: 15_000 });
+  await showHistory.waitFor({ timeout: 15_000 });
+  await assertAria(showHistory, 'aria-expanded', 'false', label('Box history two entries'));
+  await showHistory.click();
+  await hideHistory.waitFor({ timeout: 10_000 });
+  await undo.click();
+  await page.getByText('1/100', { exact: true }).waitFor({ timeout: 10_000 });
+  await showHistory.waitFor({ state: 'detached', timeout: 10_000 });
+  await hideHistory.waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Box history single entry'));
+  await undo.click();
+  await page.getByText('0/100', { exact: true }).waitFor({ timeout: 10_000 });
+  await page.getByText(copy.historyEmpty).waitFor({ timeout: 10_000 });
+  await undo.waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Box history empty'));
+}
+
+async function auditAlertRuleStates(
+  page: Page,
+  origin: string,
+  label: (state: string) => string,
+  copy: Copy,
+): Promise<void> {
+  const addRule = page.getByRole('button', { name: copy.addRule });
+  const hidePicker = page.getByRole('button', { name: copy.hidePicker });
+  const removeNormal = page.getByRole('button', { name: copy.removeNormalRule });
+  const removeRule = page.getByRole('button', { name: copy.removeRule });
 
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
-  const addRule = page.getByRole('button', { name: copy.addRule });
   await addRule.waitFor({ timeout: 15_000 });
+  await page.getByText(copy.waterRule).waitFor({ timeout: 10_000 });
+  await page.getByText(copy.fireRule).waitFor({ timeout: 10_000 });
+  await page.getByText(copy.bossRule).waitFor({ timeout: 10_000 });
+  await page.getByText(copy.weatherMatch).waitFor({ timeout: 10_000 });
+  await page.getByText(copy.weatherWaiting).waitFor({ timeout: 10_000 });
+  await assertAria(addRule, 'aria-expanded', 'false', label('Alert rules'));
   await auditPage(page, label('Alert rules'));
   await addRule.click();
+  await hidePicker.waitFor({ timeout: 10_000 });
+  await assertAria(hidePicker, 'aria-expanded', 'true', label('Alert rules picker'));
   await page.getByText(copy.watchWeather).waitFor({ timeout: 10_000 });
   await auditPage(page, label('Alert rules picker'));
-  await page.getByRole('button', { name: copy.hidePicker }).click();
+  await page.getByRole('button', { name: copy.normalType, exact: true }).click();
+  await page.getByText(copy.normalRule).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Alert rules picker after add'));
+  await hidePicker.click();
   await addRule.waitFor({ timeout: 10_000 });
+  await assertAria(addRule, 'aria-expanded', 'false', label('Alert rules after add'));
+  await auditPage(page, label('Alert rules after add'));
+
+  await removeNormal.click();
+  await page.getByText(copy.normalRule).waitFor({ state: 'detached', timeout: 10_000 });
+  await removeNormal.waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Alert rules after remove'));
+
+  // Remove the three seeded rules to reach the empty state and its picker.
+  await removeRule.first().click();
+  await removeRule.nth(2).waitFor({ state: 'detached', timeout: 10_000 });
+  await removeRule.first().click();
+  await removeRule.nth(1).waitFor({ state: 'detached', timeout: 10_000 });
+  await removeRule.first().click();
+  await page.getByText(copy.noRules).waitFor({ timeout: 10_000 });
+  await removeRule.waitFor({ state: 'detached', timeout: 10_000 });
+  await addRule.waitFor({ timeout: 10_000 });
+  await assertAria(addRule, 'aria-expanded', 'false', label('Alert rules empty'));
+  await auditPage(page, label('Alert rules empty'));
+  await addRule.click();
+  await hidePicker.waitFor({ timeout: 10_000 });
+  await assertAria(hidePicker, 'aria-expanded', 'true', label('Alert rules picker empty'));
+  await page.getByText(copy.watchWeather).waitFor({ timeout: 10_000 });
+  await auditPage(page, label('Alert rules picker empty'));
+  await hidePicker.click();
+  await addRule.waitFor({ timeout: 10_000 });
+  await assertAria(addRule, 'aria-expanded', 'false', label('Alert rules picker closed'));
+}
+
+/** Audit the new Pro cards and their interactive states on the built app. */
+async function auditHuntBoardStates(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  const label = (state: string) => `${language} / ${viewportName} / ${state}`;
+  await page.goto(origin + '/tools/hunts', { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  const row = page.getByRole('button', { name: copy.huntRow }).first();
+  await row.waitFor({ timeout: 15_000 });
+  await assertAria(row, 'aria-expanded', 'false', label('Hunt board row'));
+  await auditPage(page, label('Hunt board'));
+  await row.click();
+  await page.getByText(copy.huntExpandedNote).waitFor({ timeout: 10_000 });
+  await assertAria(row, 'aria-expanded', 'true', label('Hunt board row expanded'));
+  await auditPage(page, label('Hunt board row expanded'));
+  await row.click();
+  await page.getByText(copy.huntExpandedNote).waitFor({ state: 'detached', timeout: 10_000 });
+  await assertAria(row, 'aria-expanded', 'false', label('Hunt board row collapsed'));
+}
+
+async function auditProStates(
+  page: Page,
+  origin: string,
+  viewportName: string,
+  language: 'en' | 'ja',
+): Promise<void> {
+  const copy = COPY[language];
+  const label = (state: string) => `${language} / ${viewportName} / ${state}`;
+
+  await auditBoxHistoryStates(page, origin, label, copy);
+  await auditBoxRenameForm(page, origin, viewportName, language);
+  await auditAlertRuleStates(page, origin, label, copy);
 
   await page.goto(origin + '/boss/mewtwo__normal__t5', { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
+  const advanced = page.getByRole('button', { name: copy.advanced });
+  await advanced.waitFor({ timeout: 15_000 });
+  await assertAria(advanced, 'aria-expanded', 'false', label('Boss lobby'));
+  await auditPage(page, label('Boss lobby'));
+  await advanced.click();
+  const hideAdvanced = page.getByRole('button', { name: copy.hideAdvanced });
+  await hideAdvanced.waitFor({ timeout: 10_000 });
+  await page.getByText(copy.advancedNote).waitFor({ timeout: 10_000 });
+  await assertAria(hideAdvanced, 'aria-expanded', 'true', label('Boss lobby advanced'));
+  await auditPage(page, label('Boss lobby advanced'));
+  await hideAdvanced.click();
+  await advanced.waitFor({ timeout: 10_000 });
+  await page.getByText(copy.advancedNote).waitFor({ state: 'detached', timeout: 10_000 });
+  await assertAria(advanced, 'aria-expanded', 'false', label('Boss lobby collapsed'));
+
+  const showAllCounters = page.getByRole('button', { name: copy.showAllCounters });
+  await showAllCounters.waitFor({ timeout: 10_000 });
+  await assertAria(showAllCounters, 'aria-expanded', 'false', label('Raid top counters'));
+  const countersCard = await showAllCounters.evaluateHandle((node) => node.parentElement);
+  const countersText = () =>
+    countersCard.evaluate((node) => (node as HTMLElement | null)?.innerText ?? '');
+  const hasRankSix = () =>
+    countersCard.evaluate((node) =>
+      node
+        ? Array.from(node.querySelectorAll('*')).some(
+            (element) => element.children.length === 0 && element.textContent === '6',
+          )
+        : false,
+    );
+  if (await hasRankSix()) {
+    throw new Error(`${label('Raid top counters')}: rank 6 is visible before expanding`);
+  }
+  const collapsedCounters = await countersText();
+  await showAllCounters.click();
+  const showTopCounters = page.getByRole('button', { name: copy.showTopCounters });
+  await showTopCounters.waitFor({ timeout: 10_000 });
+  await assertAria(showTopCounters, 'aria-expanded', 'true', label('Raid top counters expanded'));
+  const expandedCounters = await countersText();
+  if (expandedCounters.length <= collapsedCounters.length || !(await hasRankSix())) {
+    throw new Error(`${label('Raid top counters')}: expanding did not add counter rows`);
+  }
+  await auditPage(page, label('Raid top counters expanded'));
+  await showTopCounters.click();
+  await showAllCounters.waitFor({ timeout: 10_000 });
+  await assertAria(showAllCounters, 'aria-expanded', 'false', label('Raid top counters collapsed'));
+  if ((await countersText()) !== collapsedCounters || (await hasRankSix())) {
+    throw new Error(`${label('Raid top counters')}: collapsing did not hide the extra rows`);
+  }
+
   const sharePageLink = page.getByRole('button', { name: copy.sharePageLink });
   await sharePageLink.waitFor({ timeout: 15_000 });
+  const shareExpanded = await sharePageLink.getAttribute('aria-expanded');
+  if (shareExpanded !== null) {
+    throw new Error(`${label('Raid party actions')}: non-disclosure button has aria-expanded=${JSON.stringify(shareExpanded)}`);
+  }
   await sharePageLink.click();
   await page.getByText(copy.partyPageLink).waitFor({ timeout: 15_000 });
   await auditPage(page, label('Party share page link'));
@@ -498,8 +1059,30 @@ async function auditPartyStates(
   if (!partyPageUrl) throw new Error('party page link text is missing');
   await page.goto(partyPageUrl, { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
-  await page.getByText(copy.sharedParty).waitFor({ timeout: 15_000 });
-  await auditPage(page, label('Party page'));
+  const partyDialog = page.getByRole('dialog', { name: copy.sharedParty });
+  await partyDialog.waitFor({ timeout: 15_000 });
+  await assertAria(partyDialog, 'aria-modal', 'true', label('Shared party modal'));
+  await auditDialogFocus(page, partyDialog, label('Shared party modal'));
+  await auditPage(page, label('Shared party modal'));
+
+  const partyCode = page.getByRole('textbox', { name: copy.partyCode });
+  const validPartyCode = await partyCode.inputValue();
+  if (!validPartyCode) throw new Error('shared party code input is empty');
+  await partyCode.fill('not-a-party-code');
+  await page.getByRole('button', { name: copy.decode }).click();
+  await page.getByRole('button', { name: copy.importPreset }).waitFor({ state: 'detached', timeout: 10_000 });
+  await auditPage(page, label('Shared party modal error'));
+
+  await page.keyboard.press('Escape');
+  await partyDialog.waitFor({ state: 'detached', timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+
+  await page.goto(partyPageUrl, { waitUntil: 'domcontentloaded' });
+  await waitForShell(page);
+  await partyDialog.waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: copy.importPreset }).click();
+  await partyDialog.waitFor({ state: 'detached', timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname.startsWith('/boss/'), { timeout: 10_000 });
 
   await page.goto(origin + '/pro', { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
@@ -535,14 +1118,26 @@ async function main(): Promise<void> {
         }
 
         await auditFreePartyShare(page, origin, viewport.name, language);
+        await auditHuntBoardStates(page, origin, viewport.name, language);
+        await auditSwitchSurfaces(page, origin, viewport.name, language);
+        await auditScanModal(page, origin, viewport.name, language);
 
-        // Quick Find, opened by the real shortcut.
+        // Quick Find, opened by the real shortcut, then its no-results state.
         await page.goto(origin, { waitUntil: 'domcontentloaded' });
         await waitForShell(page);
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K');
-        await page.locator('[role="dialog"]').first().waitFor({ timeout: 10_000 });
+        const quickFindDialog = page.locator('[role="dialog"]').first();
+        await quickFindDialog.waitFor({ timeout: 10_000 });
+        await auditDialogFocus(page, quickFindDialog, `${language} / ${viewport.name} / Quick Find`);
         await auditPage(page, `${language} / ${viewport.name} / Quick Find`);
+        await page
+          .getByRole('textbox', { name: COPY[language].searchEverything })
+          .fill('zzzzzzzz');
+        await page.getByRole('button', { name: COPY[language].searchDex }).waitFor({ timeout: 10_000 });
+        await auditPage(page, `${language} / ${viewport.name} / Quick Find no results`);
         await page.keyboard.press('Escape');
+        await quickFindDialog.waitFor({ state: 'detached', timeout: 10_000 });
+        await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
         await close();
 
         if (consoleProblems.length) {
@@ -562,7 +1157,7 @@ async function main(): Promise<void> {
         const { page, close } = await openAs(browser, viewport, language, true, true);
         const consoleProblems = collectConsoleProblems(page);
         try {
-          await auditPartyStates(page, origin, viewport.name, language);
+          await auditProStates(page, origin, viewport.name, language);
         } finally {
           await close();
         }
@@ -581,9 +1176,19 @@ async function main(): Promise<void> {
     for (const viewport of VIEWPORTS) {
       for (const language of LANGUAGES) {
         const { page, close } = await openAs(browser, viewport, language, false);
+        const copy = COPY[language];
+        const label = (state: string) => `${language} / ${viewport.name} / ${state}`;
         await page.goto(origin, { waitUntil: 'domcontentloaded' });
         await page.locator('[role="dialog"]').first().waitFor({ timeout: 60_000 });
-        await auditPage(page, `${language} / ${viewport.name} / First run`);
+        await auditPage(page, label('First run step 1'));
+        const next = page.getByRole('button', { name: copy.onboardingNext });
+        await next.waitFor({ timeout: 15_000 });
+        await next.click();
+        await page.getByRole('button', { name: copy.onboardingBack }).waitFor({ timeout: 10_000 });
+        await auditPage(page, label('First run step 2'));
+        await next.click();
+        await page.getByRole('button', { name: copy.onboardingExplore }).waitFor({ timeout: 10_000 });
+        await auditPage(page, label('First run step 3'));
         await close();
       }
     }
@@ -609,7 +1214,7 @@ async function main(): Promise<void> {
     return;
   }
   console.log(
-    `\nPASS accessibility gate: 6 tab roots + Blog + Pro + party page + Quick Find + First run + free/Pro party share + Pro box history (collapsed/expanded) + Pro alert rules (list/picker), EN/JA, 320/420 px.`,
+    `\nPASS accessibility gate: 6 tab roots + Blog + Pro + free/Pro party share + Quick Find (initial/no results) + First run (steps 1-3) + Scan modal (auto/pick/confirm/saved) + party invite modal (valid/invalid code, import) + Box rename form (all/selected scope, apply) + Pro box history (Box/Pokémon, expanded, undo, single, hidden, empty) + Today alert rules (list, picker, add, remove, empty) + boss lobby advanced + raid top counters + Hunt Board row + event/catch-check/customize switches, EN/JA, 320/420 px.`,
   );
   if (warnings.length) console.log(`     ${warnings.length} 44 px warning(s); no WCAG AA failure.`);
 }

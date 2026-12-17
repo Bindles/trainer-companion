@@ -143,7 +143,7 @@ moves a blocked card.
 | Core loop | Auto IV (web verified), box, dex, IV Lab (4,096 spreads), PvP ranks, triage, party builder, Today, raids |
 | Social | Local-first chat, room codes, raid lobbies, trades, polls, Trainer Network, Meetups, Team Up board, shared community relay / optional bring-your-own Supabase broadcast |
 | Accounts | Optional Google/Apple/GitHub, local dashboard, manual cloud backup (RLS migration + local integration suite) |
-| Quality | 669 tests / 91 files, coverage 75.71 / 67.05 / 69.18 / 78.26 (floor 74 / 62 / 67 / 77), typecheck, web 431.3 KiB gzip (436 cap), native 4.16/3.06 MB cap |
+| Quality | 669 tests / 91 files, coverage 75.16 / 63.74 / 69.16 / 78.32 (floor 74 / 62 / 67 / 77), typecheck, web 430.7 KiB gzip (436 cap), native 4.16/3.06 MB cap |
 | Release | CI verify job, native export gate, scheduled data refresh, admin data console; v1.0.1 live on web, v1.0.2 release candidate prepared, tags pushed for v1.0.0 and v1.0.1 |
 
 ### Shipped in the 1.0 social build (8 December 2026)
@@ -214,17 +214,28 @@ moves a blocked card.
 - **Pro features** — box history and undo, custom alert rules on Today, and
   static party share pages in Raid Hub. The Pro screen marks five of its nine
   rows live and keeps four phase 2.
-- **Bundles and budgets** — web JS fell from 450.5 to 431.3 KiB gzip; native
-  exports measure Android 4,142,665 B HBC / 3,041,388 B JS and iOS 4,130,159 /
-  3,033,193 B. Budgets fell from 452 to 436 KiB gzip for web and from 4.29/3.10
+- **Bundles and budgets** — web JS fell from 450.5 to 430.7 KiB gzip; native
+  exports measure Android 4,143,933 B HBC / 3,044,859 B JS and iOS 4,132,126 /
+  3,036,664 B. Budgets fell from 452 to 436 KiB gzip for web and from 4.29/3.10
   to 4.16/3.06 MB for native.
-- **Gates** — typecheck 0; 669 tests / 91 files; coverage 75.71 / 67.05 / 69.18
-  / 78.26 against 74 / 62 / 67 / 77; startup 9/9 at 492 ms cold paint / 3,255 ms
-  app-ready and 56 / 600 ms repeat; web budgets 9/9; native 4/4; offline 8/8;
+- **Gates** — typecheck 0; 669 tests / 91 files; coverage 75.16 / 63.74 / 69.16
+  / 78.32 against 74 / 62 / 67 / 77; startup 9/9 at 336 ms cold paint / 2,317 ms
+  app-ready and 40 / 275 ms repeat; web budgets 9/9; native 4/4; offline 8/8;
   routes 37/37; fresh-install E2E 13/13; two-tab 10/10; free-tier 13/13;
   accessibility pass at 320/420 px in EN/JA covering the Pro screen, read-only
-  party page, free/Pro party share, Pro box history and Pro alert-rule states;
-  static EN/JA copy test.
+  party page, free/Pro party share, Quick Find (initial and no results), First
+  run (steps 1–3), Scan modal (auto, pick, confirm, saved), party invite modal
+  (valid and invalid code, Escape close, URL restore, import), Box rename form
+  (all/selected scope, Apply), Pro box history (Box/Pokémon,
+  expanded, undo, single, hidden, empty), Today alert rules (list, picker, add,
+  remove, empty), boss lobby Advanced, raid top counters and Hunt Board row
+  states, and event reminder, catch-check and customize switch labels and 24 px
+  web targets. The raid top-counters toggle exposes `aria-expanded`; the
+  party invite modal has dialog semantics, focus trap and Escape close; IV
+  stepper buttons have readable labels; the rename close, bulk-rename text
+  actions and Quick Find clear targets are 44 px; and the Scan modal On/Off
+  chips have clear labels; static
+  EN/JA copy test.
 - **Release state** — version 1.0.2 and release notes are in the tree. Tag,
   push and deploy wait for owner approval.
 

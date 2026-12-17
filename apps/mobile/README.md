@@ -174,9 +174,9 @@ npm run perf:native                         # CI gate for Android/iOS HBC and JS
 
 `perf:native` runs both release exports for Android and iOS (Hermes bytecode
 and `--no-bytecode` minified JS) and enforces the 4.16 MB / 3.06 MB native
-budgets: the v1.0.2 candidate exports are Android 4,142,665 B HBC / 3,041,388 B
-JS and iOS 4,130,159 B / 3,033,193 B. The Android HBC has 17.3 KB left and the
-JS files have at least 18.6 KB. The gate was raised from 3.82/2.76 for the two
+budgets: the v1.0.2 candidate exports are Android 4,143,933 B HBC / 3,044,859 B
+JS and iOS 4,132,126 B / 3,036,664 B. The Android HBC has 16.1 KB left and the
+JS files have at least 15.1 KB. The gate was raised from 3.82/2.76 for the two
 social screens, then to 4.09/2.97, later to 4.22/3.06 for the community relay,
 to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find recents, no-result
 paths and the accessible UI fixes), and to 4.29/3.10 for box history, alert

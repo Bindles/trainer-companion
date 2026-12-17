@@ -9,7 +9,7 @@ import {
   Vibration,
   View,
 } from 'react-native';
-import { messagePreview, type ChatCard, type ChatMessage, type RaidCard, type TradeCard } from '../../chat/types';
+import { messagePreview, quickReactionLabel, type ChatCard, type ChatMessage, type RaidCard, type TradeCard } from '../../chat/types';
 import { codeShareMode, createPollCard, createRaidCard, createTradeCard } from '../../chat/flows';
 import { RELAY_PUBLIC_WARNING } from '../../chat/relay-copy';
 import type { SavedParty } from '../../db/types';
@@ -599,7 +599,7 @@ export function ChatRoomView() {
                   <Pressable
                     key={emoji}
                     accessibilityRole="button"
-                    accessibilityLabel={`React ${emoji}`}
+                    accessibilityLabel={quickReactionLabel(emoji, tr)}
                     onPress={() => void react(selected, emoji)}
                     style={styles.emojiButton}
                   >

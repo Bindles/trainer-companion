@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {
   DEFAULT_LOBBY,
   FRIENDSHIP_LABEL,
@@ -37,6 +37,7 @@ import {
   Screen,
   SectionTitle,
   StaleBanner,
+  SwitchControl,
   Text,
   TypePill,
 } from '../components/ui';
@@ -518,7 +519,14 @@ export function BossScreen() {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={
+          advanced
+            ? tr('Hide advanced options', '詳細設定を閉じる')
+            : tr('Advanced options', '詳細設定を開く')
+        }
         accessibilityState={{ expanded: advanced }}
+        // react-native-web drops accessibilityState; mirror the disclosure for the DOM.
+        aria-expanded={advanced}
         onPress={() => setAdvanced((v) => !v)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
       >
@@ -676,7 +684,12 @@ function AdvancedPanel({
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <Text variant="small" style={{ flex: 1 }}>{tr('Remote raid', 'リモートレイド')}</Text>
-        <Switch value={lobby.remote} onValueChange={(v) => patchLobby({ remote: v })} trackColor={{ true: colors.accent, false: colors.border }} />
+        <SwitchControl
+          value={lobby.remote}
+          onValueChange={(v) => patchLobby({ remote: v })}
+          accessibilityLabel={tr('Remote raid', 'リモートレイド')}
+          trackColor={{ true: colors.accent, false: colors.border }}
+        />
       </View>
       <Text variant="caption" color={colors.muted}>{tr('FRIENDSHIP', 'フレンドレベル')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -713,7 +726,12 @@ function AdvancedPanel({
       {lobby.megaFormId ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text variant="small" style={{ flex: 1 }}>{tr('A mega was already used this lobby', 'このロビーでメガを使用済み')}</Text>
-          <Switch value={Boolean(lobby.megaAlreadyUsed)} onValueChange={(v) => patchLobby({ megaAlreadyUsed: v })} trackColor={{ true: colors.accent, false: colors.border }} />
+          <SwitchControl
+            value={Boolean(lobby.megaAlreadyUsed)}
+            onValueChange={(v) => patchLobby({ megaAlreadyUsed: v })}
+            accessibilityLabel={tr('A mega was already used this lobby', 'このロビーでメガを使用済み')}
+            trackColor={{ true: colors.accent, false: colors.border }}
+          />
         </View>
       ) : null}
       <Divider />
@@ -739,7 +757,12 @@ function SwitchRow({ label, value, onChange }: { label: string; value: boolean; 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
       <Text variant="small" style={{ flex: 1 }}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.border }} />
+      <SwitchControl
+        value={value}
+        onValueChange={onChange}
+        accessibilityLabel={label}
+        trackColor={{ true: colors.accent, false: colors.border }}
+      />
     </View>
   );
 }

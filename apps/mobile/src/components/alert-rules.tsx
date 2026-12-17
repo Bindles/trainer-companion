@@ -227,6 +227,8 @@ export function AlertRulesCard() {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: showPicker }}
+        // react-native-web drops accessibilityState; mirror the disclosure for the DOM.
+        aria-expanded={showPicker}
         onPress={() => setShowPicker((value) => !value)}
         style={{ minHeight: 44, justifyContent: 'center' }}
       >

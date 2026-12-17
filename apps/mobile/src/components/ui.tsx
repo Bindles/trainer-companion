@@ -1,10 +1,12 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Switch,
   Text as RNText,
   TextInput,
   View,
@@ -167,19 +169,23 @@ export function Screen({
 
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   variant = 'primary',
   disabled,
   loading,
   icon,
+  expanded,
   style,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   disabled?: boolean;
   loading?: boolean;
   icon?: string;
+  expanded?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const palette = {
@@ -191,8 +197,13 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled || loading) }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{
+        disabled: Boolean(disabled || loading),
+        ...(expanded === undefined ? {} : { expanded }),
+      }}
+      // react-native-web drops accessibilityState; mirror the disclosure for the DOM.
+      aria-expanded={expanded}
       disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
@@ -218,12 +229,14 @@ export function Button({
 
 export function Chip({
   label,
+  accessibilityLabel,
   selected,
   onPress,
   color = colors.accent,
   disabled,
 }: {
   label: string;
+  accessibilityLabel?: string;
   selected?: boolean;
   onPress?: () => void;
   color?: string;
@@ -232,6 +245,7 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: Boolean(selected), disabled: Boolean(disabled) }}
       // react-native-web drops accessibilityState; mirror the toggle for the DOM.
       aria-pressed={onPress ? Boolean(selected) : undefined}
@@ -283,6 +297,14 @@ export function SectionTitle({
 
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ height: 1, backgroundColor: colors.border }, style]} />;
+}
+
+/**
+ * React Native Web's switch input is 40x20 px. Raise only the web control to
+ * the 24 px WCAG 2.2 AA target; native switches keep their platform height.
+ */
+export function SwitchControl({ style, ...props }: React.ComponentProps<typeof Switch>) {
+  return <Switch {...props} style={[Platform.OS === 'web' ? styles.switchControl : null, style]} />;
 }
 
 export function Input(props: TextInputProps & { label?: string }) {
@@ -526,11 +548,13 @@ export function NoticeBar({
   message,
   tone,
   onDismiss,
+  dismissLabel,
   bottomOffset = spacing.lg,
 }: {
   message: string;
   tone: 'info' | 'success' | 'warning' | 'danger';
   onDismiss: () => void;
+  dismissLabel: string;
   bottomOffset?: number;
 }) {
   const palette = {
@@ -540,14 +564,24 @@ export function NoticeBar({
     danger: colors.danger,
   }[tone];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={message} onPress={onDismiss} style={[styles.notice, { borderColor: palette, bottom: bottomOffset }]}>
-      <Text variant="small" color={palette} style={{ flex: 1 }}>
-        {message}
-      </Text>
-      <Text variant="small" color={palette}>
-        ✕
-      </Text>
-    </Pressable>
+    <View style={[styles.notice, { borderColor: palette, bottom: bottomOffset }]}>
+      <View role="status" aria-live="polite" style={{ flex: 1 }}>
+        <Text variant="small" color={palette}>
+          {message}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={dismissLabel}
+        onPress={onDismiss}
+        hitSlop={8}
+        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text variant="small" color={palette}>
+          ✕
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -661,6 +695,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   segmentActive: { backgroundColor: colors.accent },
+  switchControl: { height: 24 },
   notice: {
     position: 'absolute',
     left: spacing.lg,
@@ -671,6 +706,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.md,
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
     shadowColor: '#000',
     shadowOpacity: 0.12,

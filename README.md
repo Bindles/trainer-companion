@@ -612,8 +612,8 @@ Current bundle: **1,623 forms, 301 moves, 33 raid bosses, 6 events, 5 cups,
 659 KB raw / 83 KB gzipped / 61 KiB brotli** (enforced budgets: 100 KiB
 gzipped, 70 KiB for the brotli web payload; 6 MB hard ceiling).
 
-`npm run perf:budget` gates these numbers in CI: 436 KiB total app JS (431.3
-KiB now, largest chunk 180.1 KiB; the lazy OCR runtime under `dist/ocr` and the
+`npm run perf:budget` gates these numbers in CI: 436 KiB total app JS (430.7
+KiB now, largest chunk 181.3 KiB; the lazy OCR runtime under `dist/ocr` and the
 optional auth chunk are separate from startup), a 384 KiB largest chunk, the 100 KiB catalogue and its
 70 KiB brotli payload, 230 KiB of app JS and 300 KiB including the catalogue
 before the first screen, a 500 ms p95 budget for a 30-screenshot scan batch and
@@ -628,8 +628,8 @@ chromium`; a local run without one reports that check as skipped. Raise a
 budget only in the same change that needs the extra weight.
 
 Screens load in two lazy chunks (`apps/mobile/src/screens/group-collection.ts`
-and `group-rest.ts`), so startup loads no screen chunk for another tab — 180.3 KiB of
-the 431.3 KiB total gzip (which includes the service worker and optional auth) —
+and `group-rest.ts`), so startup loads no screen chunk for another tab — 181.5 KiB of
+the 430.7 KiB total gzip (which includes the service worker and optional auth) —
 and fetches the catalogue as a separate payload. The collection chunk (Box,
 planner, IV Lab) is fetched the first time one of those routes renders, and
 everything else (event detail, raids, chat, settings, account, data, scans,
@@ -665,9 +665,9 @@ request and headers, and the app entry was the same hashed file. The first pass 
 408 / 2,820 with one 3,188 ms / 5,627 ms first-run outlier; the second pass is
 reported. The live site now serves the `v1.0.1` deploy
 (`index-CWL_cPe7.js`), so the deployed numbers above belong to
-the earlier v1.0.0 build. The v1.0.2 release candidate measured 492 ms cold
-paint / 3,255 ms app-ready and 56 / 600 ms on a repeat, locally on the same
-profile on 16 December, with 180.3 KiB startup JS and 245.6 KiB total.
+the earlier v1.0.0 build. The v1.0.2 release candidate measured 336 ms cold
+paint / 2,317 ms app-ready and 40 / 275 ms on a repeat, locally on the same
+profile on 16 December, with 181.5 KiB startup JS and 246.8 KiB total.
 Three live runs of the v1.0.1 build in the same profile measured
 cold app-ready medians of **2,739–3,654 ms** and repeat **323–539 ms**, with no
 app JS. Details and the live catalogue finding are in
@@ -728,9 +728,9 @@ everything except the OCR runtime, the optional auth chunk and the `.br` host
 variant — and answers navigations and those assets from cache. The auth chunk is
 cached on first use instead, so a stored session can still restore offline. On the
 same throttled profile the v1.0.2 release candidate reaches app-ready in
-3.255 s and transfers 180.3 KiB of app JS plus the 60.8 KiB brotli catalogue on
-the wire (60.6 KiB file); a repeat visit paints in 56 ms and reaches app-ready
-in 600 ms with 0 KiB from the network. The worker registers only in the production web build, after `load`,
+2.317 s and transfers 181.5 KiB of app JS plus the 60.8 KiB brotli catalogue on
+the wire (60.6 KiB file); a repeat visit paints in 40 ms and reaches app-ready
+in 275 ms with 0 KiB of app JS from the network. The worker registers only in the production web build, after `load`,
 so it costs the first paint nothing and never caches the Vite dev server. A new
 build changes the precache version, and the old cache is dropped on activate.
 
@@ -765,9 +765,9 @@ shipped app.
 `npm run perf:native` gates the native bundle in CI. For both Android and iOS
 it exports the release twice — once as Hermes bytecode and once as minified JS
 with `--no-bytecode` — and fails if any artifact exceeds its 4.16 MB / 3.06 MB
-budget. The v1.0.2 candidate exports measure Android HBC **4,142,665 B** and JS
-**3,041,388 B**, iOS HBC **4,130,159 B** and JS **3,033,193 B**. The Android HBC
-has **17.3 KB** left; the JS files have at least 18.6 KB. Treat a new native
+budget. The v1.0.2 candidate exports measure Android HBC **4,143,933 B** and JS
+**3,044,859 B**, iOS HBC **4,132,126 B** and JS **3,036,664 B**. The Android HBC
+has **16.1 KB** left; the JS files have at least 15.1 KB. Treat a new native
 dependency as a cap decision, not a routine change. The gate was raised from
 3.82/2.76 for the two social screens, then to 4.09/2.97, later to 4.22/3.06 for
 the community relay, to 4.24/3.06 for the PLAN-100 wave 1 features (Quick Find
@@ -829,19 +829,31 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
 ## What was verified
 
 - **v1.0.2 release candidate (16 December 2026):** prepared, not yet tagged or
-  deployed. Typecheck exit 0; **669 tests / 91 files**; coverage **75.71%
-  statements / 67.05% branches / 69.18% functions / 78.26% lines** against the
-  74/62/67/77 floor; web budgets **9/9** at 431.3 / 436 KiB gzip (largest chunk
-  180.1 KiB); startup **9/9** (cold 492 ms first paint / 3,255 ms app-ready,
-  repeat 56 / 600 ms, 180.3 KiB startup JS and 245.6 KiB total); native **4/4**
-  at Android 4,142,665 B HBC / 3,041,388 B JS and iOS 4,130,159 B / 3,033,193 B
-  against 4.16/3.06 MB caps; free-tier audit **13/13**; admin build, web build,
+  deployed. Typecheck exit 0; **669 tests / 91 files**; coverage **75.16%
+  statements / 63.74% branches / 69.16% functions / 78.32% lines** against the
+  74/62/67/77 floor; web budgets **9/9** at 430.7 / 436 KiB gzip (largest chunk
+  181.3 KiB); startup **9/9** (cold 336 ms first paint / 2,317 ms app-ready,
+  repeat 40 / 275 ms, 181.5 KiB startup JS and 246.8 KiB total); native **4/4**
+  at Android 4,143,933 B HBC / 3,044,859 B JS and iOS 4,132,126 B / 3,036,664 B
+  against 4.16/3.06 MB caps; free-tier audit **13/13**; admin validation and Next build, web build,
   offline/error **8/8**, route matrix **37/37**, fresh-install E2E **13/13**,
   two-tab storage **10/10**, browser OCR **3/3**, Supabase shim smoke **2/2**,
   client secret scan clean, and accessibility pass in EN/JA at 320/420 px
-  covering the Pro screen, read-only party page, free/Pro party share, Pro box
-  history and Pro alert-rule states. A static copy test checks every `tr` call
-  plus the Pro rows and release notes.
+  covering the Pro screen, read-only party page, free/Pro party share, Quick
+  Find (initial and no results), First run (steps 1–3), Scan modal (auto, pick,
+  confirm, saved), party invite modal (valid and invalid code, Escape close,
+  URL restore, preset import), Box rename form (all and selected scope, Apply),
+  Pro box history (Box/Pokémon, expanded, undo, single, hidden, empty),
+  Today alert rules (list, picker, add, remove, empty), boss lobby Advanced,
+  raid top counters and Hunt Board row states, event reminder, catch-check
+  weather and customize switch labels and 24 px web targets. The raid
+  top-counters button now exposes `aria-expanded`. The party invite modal now
+  has dialog semantics, focus trap and Escape close; the IV stepper buttons have
+  readable labels; the rename close, bulk-rename text actions and Quick Find
+  clear buttons meet the 44 px target; and the Scan modal On/Off chips have
+  clear labels. The customize and chat-room quick-reaction buttons now have
+  localized text labels. A static
+  copy test checks every `tr` call plus the Pro rows and release notes.
 - **Custom alert rules and party share pages (15 December 2026):** typecheck
   exit 0; **665 tests / 90 files**; coverage **75.2% statements / 63.72%
   branches / 69.18% functions / 78.37% lines** against the 74/62/67/77 floor;
@@ -957,9 +969,9 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   the expected `wss://` Realtime URL and bound a broadcast channel. The bundle
   check confirmed the real Storage and Functions SDKs were not included, and
   no network call ran.
-- Native bundle gate: `npm run perf:native` exported Android **4,142,665-byte**
-  HBC / **3,041,388-byte** JS and iOS **4,130,159-byte** HBC /
-  **3,033,193-byte** JS on the v1.0.2 candidate. The gate is 4.16/3.06 MB,
+- Native bundle gate: `npm run perf:native` exported Android **4,143,933-byte**
+  HBC / **3,044,859-byte** JS and iOS **4,132,126-byte** HBC /
+  **3,036,664-byte** JS on the v1.0.2 candidate. The gate is 4.16/3.06 MB,
   lowered from 4.29/3.10 after the Supabase shims. A synthetic increase in
   either artifact failed as expected.
 - Quick Find: 21 tests (14 ranking tests over the real bundle — English and
@@ -1117,8 +1129,8 @@ exists.
   or physical-device link open was observed here.
 - The headless startup trace ran against the production build in Chromium. At
   the v1.0.0 tag it was 452 ms first paint, 191.8 KiB startup JS, 256.3 KiB
-  including the catalogue and 2,580 ms app-ready. The v1.0.2 candidate is 492 ms,
-  180.3 KiB, 245.6 KiB and 3,255 ms, with a 56 ms / 600 ms repeat and no app JS
+  including the catalogue and 2,580 ms app-ready. The v1.0.2 candidate is 336 ms,
+  181.5 KiB, 246.8 KiB and 2,317 ms, with a 40 ms / 275 ms repeat and no app JS
   from the network. Native device behavior (Metro bundle, deep links, push) is
   still unverified.
 - The preview was rendered and screens were inspected in the cloud browser; not

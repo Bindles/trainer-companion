@@ -481,6 +481,8 @@ function HuntEntryRow({
         accessibilityRole="button"
         accessibilityLabel={`${name}, #${String(entry.dex).padStart(3, '0')}, ${stateLabel}`}
         accessibilityState={{ expanded }}
+        // react-native-web drops accessibilityState; mirror the disclosure for the DOM.
+        aria-expanded={expanded}
         onPress={onToggleExpanded}
         style={({ pressed }) => [styles.rowHeader, pressed && styles.pressed]}
       >

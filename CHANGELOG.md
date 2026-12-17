@@ -3,17 +3,17 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
-## v1.0.2 — 16 December 2026
+## v1.0.2 — 17 December 2026
 
-The second patched release, prepared for tag and deploy on 16 December 2026.
+The second patched release, prepared for tag and deploy on 17 December 2026.
 It ships the Pro features below, the public `/blog` page, the finish-line gates,
 smaller web and native bundles, and wider accessibility checks. Settings → About
 reports **1.0.2 · December 2026**. The native build number and version code stay
 at 1 because no store upload happened.
 
-- Shrank the web JS build from 450.5 to 431.3 KiB gzip and the native exports
-  from 4,280,300 / 3,086,412 B to Android 4,142,665 B HBC / 3,041,388 B JS and
-  from 4,262,183 / 3,078,217 B to iOS 4,130,159 B / 3,033,193 B. The web build
+- Shrank the web JS build from 450.5 to 430.7 KiB gzip and the native exports
+  from 4,280,300 / 3,086,412 B to Android 4,143,933 B HBC / 3,044,859 B JS and
+  from 4,262,183 / 3,078,217 B to iOS 4,132,126 B / 3,036,664 B. The web build
   skips the React Native URL polyfill, shims the unused Supabase Storage and
   Functions SDKs, and drops the legacy regenerator-runtime shim for
   tesseract.js; native shims the same unused Supabase SDKs. Budgets fell from
@@ -54,9 +54,25 @@ at 1 because no store upload happened.
   stay phase 2.
 - Added a static EN/JA copy test for every `tr(...)` call, the nine Pro rows and
   the release notes. Extended the accessibility gate to the Pro screen, the
-  read-only party page, the free and Pro party share cards, Pro box history
-  (collapsed and expanded), and Pro alert rules (list and picker) at 320/420 px
-  in EN/JA. The Advanced lobby control now has a 44 px target.
+  read-only party page, the free and Pro party share cards, Quick Find (initial
+  and no results), First run (steps 1–3), the Scan modal (auto, pick, confirm,
+  saved), the party invite modal (valid and invalid code, Escape close, URL
+  restore, preset import), the Box rename form (all and selected scope, Apply),
+  Pro box history states (Box/Pokémon, expanded, undo, single, hidden, empty),
+  Today alert-rule states (list, picker, add, remove, empty), boss lobby
+  Advanced states, raid top-counters states, Hunt Board row states, and the
+  event reminder, catch-check weather and customize switches at 320/420 px in
+  EN/JA. Those switch checks
+  assert the accessible labels and 24 px web targets. The party invite modal
+  now has dialog semantics, focus trap and Escape close; the IV stepper buttons
+  have readable labels; the rename close, bulk-rename text actions and Quick
+  Find clear buttons meet the 44 px target; and the Scan modal On/Off chips
+  have clear labels. The history, rule-picker, boss lobby Advanced, raid
+  top-counters and Hunt Board row toggles now expose `aria-expanded`, and the
+  undo notice is a polite live region with a named dismiss control. Every switch has an accessible label, and the shared web
+  switch control is 24 px high to meet the AA target. The Advanced lobby control
+  now has a 44 px target. The customize and chat-room quick-reaction buttons now
+  have localized text labels.
 - Added a public `/blog` page that renders the Markdown posts in `blog/` at
   build time. It needs no account, links back to the source files, and opens
   from More → Blog. The phone build links to the web page.

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import type { GameEvent } from '@pt/engine';
 import { useApp } from '../store';
 import { useNav } from '../navigation';
@@ -12,6 +12,7 @@ import {
   Screen,
   SectionTitle,
   StaleBanner,
+  SwitchControl,
   Text,
   TypePill,
 } from '../components/ui';
@@ -171,10 +172,11 @@ function EventBody({
                     : tr('One local notification. No server involved.', '端末内のローカル通知のみ。サーバーは使いません。')}
             </Text>
           </View>
-          <Switch
+          <SwitchControl
             value={reminder}
             onValueChange={toggleReminder}
             disabled={event.startsAt < now || stale || sample}
+            accessibilityLabel={tr('Remind me 10 minutes before', '10分前に通知')}
             trackColor={{ true: colors.accent, false: colors.border }}
             thumbColor="#FFFFFF"
           />

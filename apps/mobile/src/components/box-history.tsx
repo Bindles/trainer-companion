@@ -157,6 +157,8 @@ export function BoxHistoryCard({ pokemonId }: { pokemonId?: string }) {
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: showAll }}
+          // react-native-web drops accessibilityState; mirror the disclosure for the DOM.
+          aria-expanded={showAll}
           onPress={() => setShowAll((value) => !value)}
           style={{ minHeight: 44, justifyContent: 'center' }}
         >

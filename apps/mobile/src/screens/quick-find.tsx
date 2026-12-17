@@ -227,7 +227,13 @@ export function QuickFindModal() {
             }
           />
           {query ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={tr('Clear search', '検索をクリア')} onPress={() => setQuery('')} hitSlop={10}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('Clear search', '検索をクリア')}
+              onPress={() => setQuery('')}
+              hitSlop={10}
+              style={styles.clear}
+            >
               <Text variant="small" color={colors.muted}>✕</Text>
             </Pressable>
           ) : null}
@@ -415,6 +421,12 @@ const styles = {
     gap: spacing.sm,
   },
   input: { flex: 1, fontSize: 15, color: colors.ink, paddingVertical: 8 },
+  clear: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
   close: {
     minWidth: 44,
     minHeight: 44,

@@ -25,8 +25,8 @@ export const PERFORMANCE_BUDGETS = {
      * share pages, which measure 450.5 KiB gzip in total. Lowered to 436 after
      * bundling the native-only URL polyfill out of the web auth loader, shimming
      * the unused Supabase Storage and Functions SDKs, and dropping the legacy
-     * regenerator-runtime shim from tesseract.js; the v1.0.2 candidate measures
-     * 431.3 KiB gzip in total and the lazy auth chunk measures 47.2 KiB.
+     * regenerator-runtime shim from tesseract.js; the v1.0.2 release gate measures
+     * 430.7 KiB gzip in total and the lazy auth chunk measures 47.3 KiB.
      */
     totalJsGzipKib: 436,
     /** The largest single app JS chunk: one oversized chunk still blocks first paint. */
@@ -51,8 +51,8 @@ export const PERFORMANCE_BUDGETS = {
      * + checklist) and 3.79/2.73. Box history, custom alert rules and static
      * party share pages measure Android 4,280,300 / 3,086,412 and iOS
      * 4,262,183 / 3,078,217, so the gate became 4.29/3.10. Shimming the unused
-     * Supabase Storage and Functions SDKs in Metro measures Android 4,142,665 /
-     * 3,041,388 and iOS 4,130,159 / 3,033,193 for the v1.0.2 candidate, so the
+     * Supabase Storage and Functions SDKs in Metro measures Android 4,143,933 /
+     * 3,044,859 and iOS 4,132,126 / 3,036,664 on the v1.0.2 release gate, so the
      * gate is 4.16/3.06.
      */
     hbcMegabytes: 4.16,

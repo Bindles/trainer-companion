@@ -85,6 +85,7 @@ export function TopCountersCard({ counters }: { counters: CounterRow[] }) {
           {counters.length > 5 ? (
             <Button
               label={expanded ? tr('Show top 5', '上位5件') : tr(`Show all ${counters.length}`, `全${counters.length}件`)}
+              expanded={expanded}
               onPress={() => setExpanded((value) => !value)}
               variant="ghost"
             />

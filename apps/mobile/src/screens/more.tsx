@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import {
   PRO_FEATURE_INFO,
   PRODUCT_IDS,
@@ -27,6 +27,7 @@ import {
   Screen,
   SectionTitle,
   Segmented,
+  SwitchControl,
   Text,
   Input,
 } from '../components/ui';
@@ -634,7 +635,7 @@ function SwitchRow({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 }}>
       <Text variant="small" style={{ flex: 1 }}>{label}</Text>
-      <Switch
+      <SwitchControl
         value={value}
         onValueChange={onChange}
         disabled={disabled}

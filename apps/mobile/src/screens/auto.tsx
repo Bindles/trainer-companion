@@ -255,6 +255,11 @@ export function AutoScanPanel({ onResult, onManual }: AutoScanPanelProps) {
             <Text variant="small" style={{ flex: 1 }}>{tr('Auto-save confident reads', '高信頼の結果を自動保存')}</Text>
             <Chip
               label={settings.autoScan.autoSave ? tr('ON', 'オン') : tr('OFF', 'オフ')}
+              accessibilityLabel={
+                settings.autoScan.autoSave
+                  ? tr('Auto-save confident reads: on', '高信頼の結果を自動保存: オン')
+                  : tr('Auto-save confident reads: off', '高信頼の結果を自動保存: オフ')
+              }
               selected={settings.autoScan.autoSave}
               onPress={() => setSetting('autoScan', { ...settings.autoScan, autoSave: !settings.autoScan.autoSave })}
             />

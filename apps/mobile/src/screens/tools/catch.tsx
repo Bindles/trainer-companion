@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { checkCatch, type Form } from '@pt/engine';
 import { useApp } from '../../store';
 import { useNav } from '../../navigation';
@@ -16,6 +16,7 @@ import {
   Screen,
   SectionTitle,
   Segmented,
+  SwitchControl,
   Text,
   TypePill,
 } from '../../components/ui';
@@ -258,7 +259,7 @@ export function CatchCheckScreen() {
                 : tr('Uses the L1–35 wild range instead of L1–30.', 'L1〜30ではなくL1〜35の野生範囲で計算します。')}
             </Text>
           </View>
-          <Switch
+          <SwitchControl
             value={weatherBoosted}
             onValueChange={setWeatherBoosted}
             trackColor={{ true: colors.accent, false: colors.border }}

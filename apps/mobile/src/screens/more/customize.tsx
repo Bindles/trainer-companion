@@ -1,8 +1,8 @@
 import React from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useApp } from '../../store';
-import { Card, Chip, SectionTitle, Segmented, Text } from '../../components/ui';
-import { CHAT_ACCENTS, CHAT_ROOM_KINDS, QUICK_REACTIONS, type ChatBubble, type ChatDensity, type ChatRoomKind } from '../../chat/types';
+import { Card, Chip, SectionTitle, Segmented, SwitchControl, Text } from '../../components/ui';
+import { CHAT_ACCENTS, CHAT_ROOM_KINDS, QUICK_REACTIONS, quickReactionLabel, type ChatBubble, type ChatDensity, type ChatRoomKind } from '../../chat/types';
 import { chatPalette } from '../../chat/palette';
 import { colors, radius, spacing } from '../../theme';
 
@@ -175,6 +175,7 @@ export function CustomizeTab() {
             <Chip
               key={emoji}
               label={emoji}
+              accessibilityLabel={quickReactionLabel(emoji, tr)}
               selected={chat.quickReactions.includes(emoji)}
               onPress={() => toggleReaction(emoji)}
               color={palette.accent}
@@ -241,7 +242,13 @@ function ToggleRow({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 38 }}>
       <Text variant="small" style={{ flex: 1 }}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
+      <SwitchControl
+        value={value}
+        onValueChange={onChange}
+        accessibilityLabel={label}
+        trackColor={{ true: colors.accent, false: colors.border }}
+        thumbColor="#FFFFFF"
+      />
     </View>
   );
 }

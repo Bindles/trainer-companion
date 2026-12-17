@@ -82,10 +82,10 @@ the static EN/JA copy test and the stale-hint regression.
 
 **Evidence:**
 
-- Web budgets: **9/9**, 431.3 / 436 KiB gzip total, largest chunk 180.1 KiB on
+- Web budgets: **9/9**, 430.7 / 436 KiB gzip total, largest chunk 181.3 KiB on
   the v1.0.2 candidate (v1.0.1 was 438.2 / 440, 192.6 KiB).
-- Startup: **9/9** on the v1.0.2 candidate: cold first paint 492 ms, app-ready
-  3,255 ms (limit 5,000), repeat 56 / 600 ms, 180.3 KiB startup JS and 245.6 KiB
+- Startup: **9/9** on the v1.0.2 candidate: cold first paint 336 ms, app-ready
+  2,317 ms (limit 5,000), repeat 40 / 275 ms, 181.5 KiB startup JS and 246.8 KiB
   total. At the v1.0.0 tag: cold 452 / 2,580 ms, repeat 64 / 384 ms.
 - Deployed v1.0.0 (13 Dec, same profile, median of three): cold 388 ms /
   2,657 ms, repeat 48 ms / 295 ms, no app JS on repeat. Same
@@ -105,17 +105,17 @@ the static EN/JA copy test and the stale-hint regression.
   with `createClient` and pass the auth session / PKCE OAuth URL and relay
   channel setup paths with no network call.
 
-The web budget has 4.7 KiB of headroom. Do not add entry weight without
+The web budget has 5.3 KiB of headroom. Do not add entry weight without
 trimming it.
 
 ### C5 · Native bundle gate — DONE
 
 **Done when:** all four export checks are under cap.
 
-**Evidence:** Android HBC **4,142,665 B** and JS **3,041,388 B**; iOS HBC
-**4,130,159 B** and JS **3,033,193 B** on the v1.0.2 candidate. Caps:
+**Evidence:** Android HBC **4,143,933 B** and JS **3,044,859 B**; iOS HBC
+**4,132,126 B** and JS **3,036,664 B** on the v1.0.2 candidate. Caps:
 4.16 / 3.06 MB, lowered from 4.29 / 3.10 after shimming the unused Supabase
-SDKs. The Android HBC has 17.3 KB left and the JS files have at least 18.6 KB.
+SDKs. The Android HBC has 16.1 KB left and the JS files have at least 15.1 KB.
 `bun scripts/check-native-bundle.ts`: **4/4 PASS**.
 
 ### C6 · Docs match the measurements — DONE

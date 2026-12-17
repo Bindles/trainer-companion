@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput,
   View,
 } from 'react-native';
@@ -57,6 +56,7 @@ import {
   SearchField,
   SectionTitle,
   Segmented,
+  SwitchControl,
   Text,
   TypePill,
 } from '../components/ui';
@@ -399,11 +399,20 @@ export function BoxScreen() {
             <Button label={tr('Transfer', '送る')} onPress={bulkTransfer} disabled={selected.size === 0} variant="danger" />
           </View>
           <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
-            <Pressable accessibilityRole="button" onPress={openRename} disabled={selected.size === 0}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openRename}
+              disabled={selected.size === 0}
+              style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}
+            >
               <Text variant="caption" color={selected.size > 0 ? colors.accent : colors.faint}>{tr('NAME SELECTED', '選択した名前を変更')}</Text>
             </Pressable>
             {selected.size === 0 ? (
-              <Pressable accessibilityRole="button" onPress={() => setSelected(new Set(rows.map((r) => r.mon.id)))}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setSelected(new Set(rows.map((r) => r.mon.id)))}
+                style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}
+              >
                 <Text variant="caption" color={colors.accent}>{tr('SELECT ALL SHOWN', '表示中をすべて選択')}</Text>
               </Pressable>
             ) : null}
@@ -469,7 +478,13 @@ function RenameCard({
             )}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={tr('Close naming', '名前変更を閉じる')} onPress={onClose} hitSlop={10}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr('Close naming', '名前変更を閉じる')}
+          onPress={onClose}
+          hitSlop={10}
+          style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
           <Text variant="heading" color={colors.muted}>✕</Text>
         </Pressable>
       </View>
@@ -524,7 +539,11 @@ function RenameCard({
             {tr('Uses this format when Auto IV saves a read.', '自動IVの保存時にこの形式を使います。')}
           </Text>
         </View>
-        <Switch value={auto} onValueChange={onAutoChange} />
+        <SwitchControl
+          value={auto}
+          onValueChange={onAutoChange}
+          accessibilityLabel={tr('Auto-name new captures', '新しい捕獲を自動で名前変更')}
+        />
       </View>
 
       <Segmented
