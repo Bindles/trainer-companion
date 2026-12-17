@@ -897,7 +897,10 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   `verify`. Two moderate Dependabot alerts for transitive `minimatch` via
   `@expo/fingerprint` stay open with Dependabot PRs; preview and
   production passed the 24-check smoke on the first run, `/api/health` returned
-  ok and `/blog` returned 200. The GitHub release carries `sbom.cdx.json`. It
+  ok and `/blog` returned 200. The GitHub release carries `sbom.cdx.json`.
+  Post-release main commit `7772257` makes the Today freshness test independent
+  of the ingest date; the `data-refresh` dispatch run 50182061010 and CI `verify`
+  run 50182055011 passed (uploaded `catalogue-bundle`). It
   fixes the storage Retry race (`load()` sets loading before reloading), trims
   the Pro screen to five working rows and removes the four later-phase promises
   from the engine, tests, copy and free-tier audit. Release gate: typecheck

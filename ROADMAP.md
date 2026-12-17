@@ -93,6 +93,10 @@ at **8/13** because five cards need inputs this workspace does not have.
   `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are unchanged. Two moderate
   Dependabot alerts for transitive `minimatch` 10.2.6 via `@expo/fingerprint`
   stay open with Dependabot PRs (patched in 11.0.8).
+- **Post-release test hardening** — main commit `7772257` makes the Today
+  freshness test independent of the daily ingest timestamp. `data-refresh`
+  dispatch run 50182061010 and CI `verify` run 50182055011 passed; the `v1.1.1`
+  tag stays at `9b2f9c5`.
 
 ### What only you can provide
 

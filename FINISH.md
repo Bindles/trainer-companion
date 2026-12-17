@@ -161,7 +161,9 @@ graph now backs dependency review, and the `v1.1.1` release carries
 `sbom.cdx.json` (733,940 B; release-SBOM run 50178976149). Note: two moderate
 Dependabot alerts are open for transitive `minimatch` 10.2.6 via
 `@expo/fingerprint` (patched in 11.0.8); Dependabot PRs are open and the
-high/critical production audit and dependency review pass.
+high/critical production audit and dependency review pass. Post-release commit
+`7772257` fixed the date-coupled Today test that had failed three scheduled
+`data-refresh` runs; dispatch run 50182061010 passed on 17 December 2026.
 
 ### C7 · This board is linked and scored — DONE
 
@@ -199,8 +201,11 @@ older tags; build the next native candidate from `v1.1.1`.
   [run 50178877927](https://github.com/Bindles/trainer-companion/actions/runs/50178877927),
   security run 50178877802, CodeQL run 50178877803, dependency-review rerun
   49402387554 and release-SBOM run 50178976149 passed. Required check `verify`
-  is set on `main`; force pushes and deletions are blocked. Start the remaining
-  work at C8.
+  is set on `main`; force pushes and deletions are blocked. Post-release main
+  commit `7772257` makes the Today freshness test ingest-date-independent;
+  `data-refresh` dispatch run 50182061010 passed and uploaded the
+  `catalogue-bundle` artifact; CI `verify` run 50182055011 also passed. Start
+  the remaining work at C8.
 
 #### 2. C8 · Hosted account and backup
 - **Provide:** one Supabase project; the project URL and publishable key;

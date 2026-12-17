@@ -10,6 +10,10 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
 - **Version:** `1.1.1` (annotated tag `v1.1.1` → `9b2f9c5`, 17 December 2026)
 - **GitHub release:** https://github.com/Bindles/trainer-companion/releases/tag/v1.1.1
   with `sbom.cdx.json` attached
+- **Post-release fix:** main commit `7772257` makes the Today freshness test
+  independent of the ingest timestamp; `data-refresh` dispatch run 50182061010
+  passed and uploaded the artifact; CI `verify` run 50182055011 passed on
+  `7772257`. The v1.1.1 tag stays at `9b2f9c5`.
 - **Live app:** https://trainer-companion-wjxl2c.freebuff.site
 - **Web entry:** `index-Co9ZtVNy.js`
 - **Service worker:** `3ac4d4015676`
@@ -24,7 +28,7 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
 | Optional account and manual cloud backup | **Not configured here** | Needs a Supabase project (FINISH C8). Local loop is unaffected. |
 | Optional cross-device relay | **Not configured here** | Needs a Supabase project (FINISH C9). Chat works local-only until then. |
 | Scheduled production smoke | **Operational** | GitHub Actions every 6 hours. Schedule history is in the Actions tab. |
-| Data refresh workflow | **Operational (artifact only)** | Never deploys. The shipped rotation is labelled sample data. |
+| Data refresh workflow | **Operational (artifact only)** | Dispatch run 50182061010 passed on 17 Dec 2026 (commit 7772257) and uploaded `catalogue-bundle`; never deploys. The shipped rotation is labelled sample data. |
 | Signed native builds and stores | **Not available** | Needs signing access and devices (FINISH C13). |
 
 ## Known limits to expect

@@ -32,7 +32,9 @@ A product is complete when all four are true:
   (733,940 B) attached. CI `verify` run 50178877927, security run 50178877802,
   CodeQL run 50178877803 and release-SBOM run 50178976149 passed; `main`
   requires `verify`. Older tags `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are
-  unchanged.
+  unchanged. Post-release commit `7772257` fixes the date-coupled Today test
+  that broke the scheduled `data-refresh` workflow; dispatch run 50182061010
+  passed on it with the `catalogue-bundle` artifact.
 - **Release gate (local, 17 December 2026):** typecheck exit 0; **734 tests /
   103 files**; coverage **74.62% statements / 63.55% branches / 69.11%
   functions / 77.95% lines** against the 74/62/67/77 floor; web budgets **9/9**
@@ -243,7 +245,8 @@ data and previews. Web cap 448 KiB (446.6 measured); native cap 4.26 / 3.16 MB
   CodeQL 50178877803 and release-SBOM 50178976149 passed; SBOM 733,940 B
   attached. Two moderate Dependabot alerts remain open for transitive
   `minimatch` 10.2.6 via `@expo/fingerprint` (patched in 11.0.8; Dependabot PRs
-  open).
+  open). `7772257` fixes the date-coupled Today test on main; `data-refresh`
+  run 50182061010 and CI `verify` run 50182055011 passed on it.
 - **Drills** — `scripts/drill-backup-restore.ts` (box edit + 24 seeded Box /
   4 chat rooms exported and restored in a fresh profile) and
   `scripts/drill-rollback.ts --previous` (v1.1.0 → v1.1.1 → v1.1.0 cache and

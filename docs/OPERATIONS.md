@@ -57,7 +57,8 @@ failures as a P1 incident.
 - **Native workflow** — Android compile/unit tests and iOS simulator build on
   relevant changes.
 - **Data refresh** — daily ingest artifact; check the latest workflow run, then
-  inspect `meta.json` for source age and `sampleRotation`.
+  inspect `meta.json` for source age and `sampleRotation`. Dispatch run
+  50182061010 passed on 17 December 2026 and uploaded `catalogue-bundle`.
 - **Supabase dashboard** — Auth users, database size, Realtime connections,
   API errors, RLS denies. No custom alerting exists.
 - **Support channel** — public GitHub Issues and [`../SUPPORT.md`](../SUPPORT.md)
@@ -143,6 +144,16 @@ security run 50178877802, CodeQL run 50178877803 and release-SBOM run
 and deletions. Two moderate Dependabot alerts are open for transitive
 `minimatch` 10.2.6 via `@expo/fingerprint` (patched in 11.0.8); dependency
 review and the high/critical production audit pass.
+
+Post-release test hardening: main commit `7772257` makes the Today freshness
+tests use a sample clock inside the curated boss window with healthy sources,
+independent of ingest time. Daily `data-refresh` dispatch run
+[50182061010](https://github.com/Bindles/trainer-companion/actions/runs/50182061010)
+passed on `7772257` at 23:20 UTC on 17 December 2026 and uploaded the
+`catalogue-bundle` artifact; CI `verify` run 50182055011, security run
+50182054956 and CodeQL run 50182054823 passed on `7772257`. Three earlier
+scheduled runs (50036773705, 49832071544, 49682598591) had failed on the
+date-coupled test. The `v1.1.1` tag and shipped web build are unchanged.
 
 ### Rollback (web)
 
