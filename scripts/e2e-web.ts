@@ -27,7 +27,7 @@ import { APP_STATE_KEY, readWebFallback, readWebState } from './web-storage.js';
 
 /** A phone-width viewport: the narrowest layout the app supports. */
 const NARROW = { width: 320, height: 720 };
-const TAB_ROOTS = ['/', '/box', '/raids', '/battle', '/chat', '/more'];
+const TAB_ROOTS = ['/today', '/box', '/raids', '/battle', '/chat', '/more'];
 
 class CheckError extends Error {}
 
@@ -112,7 +112,7 @@ const checks: Array<{
   {
     name: 'Fresh install opens onboarding and its action reaches the destination',
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       const stored = await readWebState(page);
       check(stored?.settings?.onboardingDone !== true, 'onboardingDone was already true on a fresh install');
@@ -128,7 +128,7 @@ const checks: Array<{
       // sheet and keeps it. A dead target does neither.
       await page.waitForFunction(
         () =>
-          location.pathname !== '/' ||
+          location.pathname !== '/today' ||
           Boolean(document.querySelector('[role="dialog"]:not([aria-label="First run"])')),
         undefined,
         { timeout: 10_000 },
@@ -139,7 +139,7 @@ const checks: Array<{
       );
       const destinationSheet = await page.locator('[role="dialog"]:not([aria-label="First run"])').count();
       check(
-        new URL(page.url()).pathname !== '/' || destinationSheet > 0,
+        new URL(page.url()).pathname !== '/today' || destinationSheet > 0,
         'the onboarding action neither navigated nor opened its destination',
       );
       // A route that throws still updates the URL; the error screen is not a
@@ -153,7 +153,7 @@ const checks: Array<{
   {
     name: 'Quick Find searches and opens a result',
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       await page.getByRole('button', { name: 'Search everything' }).first().click();
@@ -178,13 +178,13 @@ const checks: Array<{
       check(await first.count() > 0, 'no Pikachu result for “pikachu”');
       await first.click();
       await dialog.waitFor({ state: 'detached' });
-      check(new URL(page.url()).pathname !== '/', 'a Quick Find result did not navigate');
+      check(new URL(page.url()).pathname !== '/today', 'a Quick Find result did not navigate');
     },
   },
   {
     name: 'Tab switching writes each tab URL and preserves a tab’s route',
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       const steps: Array<[string | RegExp, string]> = [
@@ -193,7 +193,7 @@ const checks: Array<{
         // The tab label carries its unread count while there are unread items.
         [/^Chat/, '/chat'],
         ['More', '/more'],
-        ['Today', '/'],
+        ['Today', '/today'],
       ];
       for (const [label, path] of steps) {
         await page.getByRole('tab', { name: label }).click();
@@ -222,7 +222,7 @@ const checks: Array<{
   {
     name: 'Settings shows only real notification controls and names per-item reminders',
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       await page.goto(origin + '/more', { waitUntil: 'domcontentloaded' });
@@ -261,8 +261,8 @@ const checks: Array<{
       await page.goto(origin + '/party/not-a-real-code', { waitUntil: 'domcontentloaded' });
       // The shell must come up and the bad code must be rewritten to Today.
       await waitForFreshInstall(page);
-      await page.waitForFunction(() => location.pathname === '/', undefined, { timeout: 5_000 });
-      check(new URL(page.url()).pathname === '/', 'an invalid invite left the address bar on /party/…');
+      await page.waitForFunction(() => location.pathname === '/today', undefined, { timeout: 5_000 });
+      check(new URL(page.url()).pathname === '/today', 'an invalid invite left the address bar on /party/…');
       check(
         !(await page.getByText('Shared party', { exact: true }).count()),
         'an invalid invite opened the inbound party sheet',
@@ -273,7 +273,7 @@ const checks: Array<{
     name: 'Legacy localStorage migrates to IndexedDB and survives a favourite edit',
     needsBrowser: true,
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       let seed = await readWebState(page);
@@ -321,7 +321,7 @@ const checks: Array<{
           { key: APP_STATE_KEY, state: legacy },
         );
         const legacyPage = await legacyContext.newPage();
-        await legacyPage.goto(origin, { waitUntil: 'domcontentloaded' });
+        await legacyPage.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
         await waitForAppReady(legacyPage);
 
         const migrated = await readWebState(legacyPage);
@@ -369,7 +369,7 @@ const checks: Array<{
     name: 'A failed IndexedDB write falls back and is recovered on reload',
     needsBrowser: true,
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
@@ -421,7 +421,7 @@ const checks: Array<{
         Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
         localStorage.setItem('trainer-companion:v1', '{}');
       });
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 60_000 });
       const downloadPromise = page.waitForEvent('download', { timeout: 15_000 });
       await page.getByRole('button', { name: 'Export recovery file', exact: true }).click();
@@ -443,7 +443,7 @@ const checks: Array<{
       await page.addInitScript(() => {
         Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
       });
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
@@ -486,7 +486,7 @@ const checks: Array<{
     name: 'A readable fallback does not mask an unreadable database',
     needsBrowser: true,
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
@@ -539,7 +539,7 @@ const checks: Array<{
     name: 'Dual storage failure offers retry and a recovery export',
     needsBrowser: true,
     async run(page, origin) {
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForFreshInstall(page);
       await bypassOnboarding(page);
       await page.goto(origin + '/box', { waitUntil: 'domcontentloaded' });
@@ -623,7 +623,7 @@ const checks: Array<{
           localStorage.setItem('trainer-companion:test-db-restored', '1');
         };
       });
-      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await page.getByText('Local storage needs attention', { exact: true }).waitFor({ timeout: 60_000 });
       check(
         (await page.getByText('Something went wrong', { exact: true }).count()) === 0,

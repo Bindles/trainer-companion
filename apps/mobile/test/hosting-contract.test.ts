@@ -57,7 +57,6 @@ describe('hosted routing contract', () => {
         return [{ from, to, status }];
       });
     const covers = (path: string) =>
-      path === '/' ||
       rules.some(
         ({ from, to, status }) =>
           to === '/' &&
@@ -70,7 +69,7 @@ describe('hosted routing contract', () => {
       expect(covers(path), `${name} (${path})`).toBe(true);
       if (path !== '/') expect(covers(`${path}/`), `${name} (${path}/)`).toBe(true);
     }
-    for (const path of [SCAN_PATH, '/auth/callback', '/join/ABC123', '/party/ABC123']) {
+    for (const path of [SCAN_PATH, '/demo', '/auth/callback', '/join/ABC123', '/party/ABC123']) {
       expect(covers(path), path).toBe(true);
     }
     for (const pattern of ['/dex/*', '/boss/*', '/event/*', '/join/*', '/party/*', '/tools/*']) {
@@ -87,6 +86,15 @@ describe('hosted routing contract', () => {
     expect(redirects).not.toMatch(/^\/\* /m);
     expect(redirects).not.toContain('/assets/');
     expect(redirects).not.toContain('/auth/freebuff');
+  });
+
+  it('serves the portfolio landing page at the root and keeps the app on /today', () => {
+    const worker = read('deploy/worker.ts');
+    expect(worker).toContain("if (url.pathname === '/')");
+    expect(worker).toContain("for (const pathname of ['/site/', '/site/index.html'])");
+    expect(worker).toContain("for (const pathname of ['/shell/', '/shell/index.html'])");
+    expect(routePath(routeCases.today, 'today')).toBe('/today');
+    expect(routePath(routeCases.today, 'today')).not.toBe('/');
   });
 
   it('keeps Workers asset 404s real instead of enabling its SPA fallback', () => {
@@ -111,9 +119,18 @@ describe('service worker auth boundary', () => {
     expect(authBypass).toBeLessThan(shellResponse);
   });
 
-  it('does not precache hosting control files', () => {
+  it('does not precache hosting control files or the landing site', () => {
     const generator = read('plugins/serviceWorker.ts');
     expect(generator).toContain("!path.startsWith('_')");
+    expect(generator).toContain("!path.startsWith('site/')");
+    expect(generator).toContain("writeFileSync(join(outDir, 'shell', 'index.html')");
+    expect(generator).toContain("path !== 'index.html'");
+    const worker = read('plugins/service-worker.js');
+    const navigation = worker.indexOf("if (request.mode === 'navigate')");
+    const shellResponse = worker.indexOf('event.respondWith', navigation);
+    const landingBypass = worker.indexOf("if (url.pathname === '/' || url.pathname.startsWith('/site/')) return;");
+    expect(landingBypass).toBeGreaterThan(navigation);
+    expect(landingBypass).toBeLessThan(shellResponse);
   });
 
   it('stores decoded bodies without stale compression headers', () => {
@@ -122,6 +139,6 @@ describe('service worker auth boundary', () => {
     expect(worker).toContain("headers.delete('content-length')");
     expect(worker).toContain('await cacheable(response)');
     expect(worker).toContain('await cacheable(response.clone())');
-    expect(worker).toContain("cache.match('/index.html', { ignoreVary: true })");
+    expect(worker).toContain("cache.match('/shell/index.html', { ignoreVary: true })");
   });
 });

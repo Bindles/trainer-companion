@@ -7,7 +7,7 @@ import { NavProvider, useNav, type Route, type TabKey } from './navigation';
 import { Button, Card, NoticeBar, Screen, Text } from './components/ui';
 import { AppErrorBoundary } from './components/error-boundary';
 import { colors, spacing } from './theme';
-import { parsePath } from './navigation/paths';
+import { isDemoPath, parsePath } from './navigation/paths';
 import { ChatProvider, useChat } from './chat/ChatProvider';
 import { RelayProvider } from './chat/RelayProvider';
 import { unreadTotal as sumUnread } from './chat/flows';
@@ -324,6 +324,12 @@ function StorageRecoveryScreen({
   );
 }
 
+/** `/demo` is the portfolio demo entry: it skips the first-run tour. */
+function isDemoEntry(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  return isDemoPath(window.location.pathname);
+}
+
 function Shell() {
   const {
     loading,
@@ -378,9 +384,14 @@ function Shell() {
     // The account page is often the whole point of a shared or bookmarked link,
     // and the blog is public too. Do not cover either with the first-run tour;
     // show the tour after the trainer moves on to a normal tab.
+    if (loading || error) return;
+    // The portfolio demo opens straight onto the seeded sample collection.
+    if (!settings.onboardingDone && isDemoEntry()) {
+      autoOpened.current = true;
+      setSetting('onboardingDone', true);
+      return;
+    }
     if (
-      loading ||
-      error ||
       settings.onboardingDone ||
       nav.modal ||
       nav.route.name === 'account' ||
@@ -392,7 +403,7 @@ function Shell() {
     // A first launch that lands on /scan (or an invite) shows that modal first;
     // once it closes, first run still gets its onboarding instead of silently
     // losing it for the rest of the session.
-  }, [error, loading, nav.modal, nav.openModal, nav.route.name, settings.onboardingDone]);
+  }, [error, loading, nav.modal, nav.openModal, nav.route.name, setSetting, settings.onboardingDone]);
 
   // A one-tap provider sign-in should also name the trainer: fill the local
   // profile from the account once, and leave any edited name/handle alone.

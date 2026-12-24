@@ -133,7 +133,7 @@ function initialFromLocation(): Initial {
     const valid = decodeShareCode(parsed.inviteCode).ok;
     // An invalid invite must not leave a dead /party/... URL in the address
     // bar while the Today screen is shown.
-    if (!valid) syncUrl('/', true);
+    if (!valid) syncUrl(TAB_PATHS.today, true);
     return {
       tab: 'today',
       stacks: roots,

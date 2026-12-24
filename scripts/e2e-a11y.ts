@@ -62,7 +62,7 @@ const VIEWPORTS = [
 const LANGUAGES = ['en', 'ja'] as const;
 type RouteCase = { path: string; label: string; ready?: string };
 const ROUTES: RouteCase[] = [
-  { path: '/', label: 'Today' },
+  { path: '/today', label: 'Today' },
   { path: '/box', label: 'Box' },
   { path: '/raids', label: 'Raids' },
   { path: '/battle', label: 'Battle' },
@@ -864,14 +864,14 @@ async function auditScanModal(
 
   await page.getByRole('button', { name: copy.scanDone }).click();
   await dialog.waitFor({ state: 'detached', timeout: 10_000 });
-  await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname === '/today', { timeout: 10_000 });
 
   await page.goto(origin + '/scan', { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
   await dialog.waitFor({ timeout: 15_000 });
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached', timeout: 10_000 });
-  await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname === '/today', { timeout: 10_000 });
 }
 
 async function auditBoxRenameForm(
@@ -1019,7 +1019,7 @@ async function auditAlertRuleStates(
   const removeNormal = page.getByRole('button', { name: copy.removeNormalRule });
   const removeRule = page.getByRole('button', { name: copy.removeRule });
 
-  await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
   await addRule.waitFor({ timeout: 15_000 });
   await page.getByText(copy.waterRule).waitFor({ timeout: 10_000 });
@@ -1186,7 +1186,7 @@ async function auditProStates(
 
   await page.keyboard.press('Escape');
   await partyDialog.waitFor({ state: 'detached', timeout: 10_000 });
-  await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+  await page.waitForURL((url) => url.pathname === '/today', { timeout: 10_000 });
 
   await page.goto(partyPageUrl, { waitUntil: 'domcontentloaded' });
   await waitForShell(page);
@@ -1294,7 +1294,7 @@ async function main(): Promise<void> {
         await auditScanModal(page, origin, viewport.name, language);
 
         // Quick Find, opened by the real shortcut, then its no-results state.
-        await page.goto(origin, { waitUntil: 'domcontentloaded' });
+        await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
         await waitForShell(page);
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K');
         const quickFindDialog = page.locator('[role="dialog"]').first();
@@ -1308,7 +1308,7 @@ async function main(): Promise<void> {
         await auditPage(page, `${language} / ${viewport.name} / Quick Find no results`);
         await page.keyboard.press('Escape');
         await quickFindDialog.waitFor({ state: 'detached', timeout: 10_000 });
-        await page.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+        await page.waitForURL((url) => url.pathname === '/today', { timeout: 10_000 });
         await close();
 
         if (consoleProblems.length) {
@@ -1370,7 +1370,7 @@ async function main(): Promise<void> {
         const { page, close } = await openAs(browser, viewport, language, false);
         const copy = COPY[language];
         const label = (state: string) => `${language} / ${viewport.name} / ${state}`;
-        await page.goto(origin, { waitUntil: 'domcontentloaded' });
+        await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
         await page.locator('[role="dialog"]').first().waitFor({ timeout: 60_000 });
         await auditPage(page, label('First run step 1'));
         const next = page.getByRole('button', { name: copy.onboardingNext });

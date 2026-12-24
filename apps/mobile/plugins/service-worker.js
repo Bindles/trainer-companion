@@ -2,13 +2,15 @@
  * Template for the generated `dist/sw.js`. `plugins/serviceWorker.ts` replaces
  * the two placeholders at build time, so edit this file rather than the output.
  *
- * The precache holds every build asset except the OCR runtime and the optional
- * auth chunk: a repeat visit paints the shell and every screen chunk from
- * cache, and the app still opens offline without making every user download
- * the Supabase client. The auth chunk is cached on demand, so a stored session
- * can restore offline after its first use. A new deploy changes the version,
- * so the old cache is dropped on activate and the next navigation gets the
- * new shell.
+ * The precache holds the app shell (`/shell/index.html`), every screen chunk,
+ * the catalogue and the core static files. It skips the OCR runtime, the
+ * optional auth chunk (cached on demand so a stored session can restore
+ * offline after first use), the root `index.html`, the landing `site/` folder,
+ * the social card, source maps and host control files. A repeat visit paints
+ * the shell and every screen from cache, and the app still opens offline
+ * without making every user download the Supabase client or the landing page.
+ * A new deploy changes the version, so the old cache is dropped on activate
+ * and the next navigation gets the new shell.
  */
 const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__;
@@ -77,10 +79,13 @@ self.addEventListener('fetch', (event) => {
     // sets the HttpOnly session cookie. Serving the cached shell here would
     // make sign-in look successful while leaving the visitor signed out.
     if (url.pathname.startsWith('/auth/')) return;
+    // The landing page and its images are not the app shell. Let the network
+    // serve them so a returning app user still sees the current site at `/`.
+    if (url.pathname === '/' || url.pathname.startsWith('/site/')) return;
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);
-        const shell = await cache.match('/index.html', { ignoreVary: true });
+        const shell = await cache.match('/shell/index.html', { ignoreVary: true });
         return shell ?? fetch(request);
       })(),
     );

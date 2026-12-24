@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { encodeParty, type PartyResult } from '@pt/engine';
 import { parsePath, type ParsedPath } from '../apps/mobile/src/navigation/paths';
-import { APP_STATE_KEY } from './web-storage';
+import { APP_STATE_KEY, readWebState, type StoredWebState } from './web-storage';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const MOBILE = resolve(ROOT, 'apps/mobile');
@@ -113,9 +113,10 @@ function routeCases(bundle: BundleShape): RouteCase[] {
   const event = bundle.events[0];
   if (!boss || !event) throw new Error('the catalogue has no boss or event for the route matrix');
   return [
-    { path: '/', kind: 'root', tab: 'today' },
-    // `/today` is an accepted alias; navigation writes `/` on a tab press.
+    // `/` is the public landing page in production. The app entry is `/today`;
+    // `/demo` is the portfolio demo alias that skips first-run onboarding.
     { path: '/today', kind: 'root', tab: 'today' },
+    { path: '/demo', kind: 'root', tab: 'today' },
     { path: '/box', kind: 'root', tab: 'box' },
     { path: '/raids', kind: 'root', tab: 'raids' },
     { path: '/battle', kind: 'root', tab: 'battle' },
@@ -155,7 +156,7 @@ function routeCases(bundle: BundleShape): RouteCase[] {
 function invalidCases(): RouteCase[] {
   return [
     // The app deliberately rewrites an invalid invite to Today.
-    { path: '/party/not-a-real-code', kind: 'root', tab: 'today', expectedPath: '/', why: 'invalid invite' },
+    { path: '/party/not-a-real-code', kind: 'root', tab: 'today', expectedPath: '/today', why: 'invalid invite' },
     // These parse to Today but keep the original address. That is the current
     // parser contract; the matrix records it rather than hiding it.
     { path: '/join/', kind: 'root', tab: 'today', why: 'empty join code' },
@@ -333,6 +334,9 @@ async function checkPath(page: Page, testCase: RouteCase): Promise<void> {
     throw new Error(`expected path ${expected}, found ${current}`);
   }
   await assertNoAppError(page, testCase.path);
+  if (testCase.path === '/demo' && (await page.getByRole('dialog').count()) > 0) {
+    throw new Error('the first-run onboarding dialog opened on the demo entry');
+  }
   if (testCase.kind === 'scan') {
     const dialog = page.getByRole('dialog', { name: 'Auto IV' });
     if ((await dialog.count()) !== 1) throw new Error('the Auto IV dialog is not open');
@@ -371,26 +375,55 @@ async function checkPath(page: Page, testCase: RouteCase): Promise<void> {
   }
 }
 
+interface DemoState extends StoredWebState {
+  parties?: unknown[];
+  scans?: unknown[];
+}
+
 async function runCase(browser: Browser, origin: string, testCase: RouteCase): Promise<void> {
   const context: BrowserContext = await browser.newContext({ viewport: { width: 420, height: 900 }, locale: 'en-US' });
-  await context.addInitScript(
-    ({ key, state }) => {
-      try {
-        if (sessionStorage.getItem('route-matrix-seeded') === '1') return;
-        sessionStorage.setItem('route-matrix-seeded', '1');
-        localStorage.setItem(key, JSON.stringify(state));
-      } catch {
-        // The assertion below reports a shell that never starts.
-      }
-    },
-    { key: APP_STATE_KEY, state: SNAPSHOT },
-  );
+  // `/demo` opens with no stored state, like a first-time portfolio visitor:
+  // the app must seed the sample box, skip onboarding and save the result.
+  const isDemo = testCase.path === '/demo';
+  if (!isDemo) {
+    await context.addInitScript(
+      ({ key, state }) => {
+        try {
+          if (sessionStorage.getItem('route-matrix-seeded') === '1') return;
+          sessionStorage.setItem('route-matrix-seeded', '1');
+          localStorage.setItem(key, JSON.stringify(state));
+        } catch {
+          // The assertion below reports a shell that never starts.
+        }
+      },
+      { key: APP_STATE_KEY, state: SNAPSHOT },
+    );
+  }
   const page = await context.newPage();
   const captured = capture(page);
   try {
     await page.goto(origin + testCase.path, { waitUntil: 'domcontentloaded' });
     await waitForShell(page, testCase.path);
     await checkPath(page, testCase);
+    if (isDemo) {
+      let saved: DemoState | null = null;
+      for (let attempt = 0; attempt < 100; attempt++) {
+        saved = (await readWebState(page)) as DemoState | null;
+        if (
+          saved?.settings?.onboardingDone === true &&
+          saved.box?.length === 24 &&
+          saved.parties?.length === 2 &&
+          saved.scans?.length === 3
+        ) break;
+        await page.waitForTimeout(100);
+      }
+      if (saved?.settings?.onboardingDone !== true) {
+        throw new Error('the demo entry did not skip first-run onboarding');
+      }
+      if (saved.box?.length !== 24 || saved.parties?.length !== 2 || saved.scans?.length !== 3) {
+        throw new Error('the demo entry did not seed 24 Pokémon, 2 saved parties and 3 scan records');
+      }
+    }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForShell(page, testCase.path);
     await checkPath(page, testCase);

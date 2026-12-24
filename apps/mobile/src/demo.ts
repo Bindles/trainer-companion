@@ -1,4 +1,5 @@
-import type { OwnedPokemon } from '@pt/engine';
+import { buildParty, presetConfig, type Catalogue, type OwnedPokemon, type PartyConfig } from '@pt/engine';
+import type { SavedParty, ScanRecord } from './db/types';
 
 /**
  * The preview box. Not a starter gift and not bundled into a fresh native
@@ -61,4 +62,138 @@ export function demoBox(now: number): OwnedPokemon[] {
     updatedAt: now,
     deletedAt: null,
   }));
+}
+
+/**
+ * Two saved raid parties built by the real engine from the demo box. One is a
+ * live query over the box; the other is a shared snapshot, so the Saved
+ * parties screen shows both states without a fake screen.
+ */
+export function demoParties(bundle: Catalogue, now: number): SavedParty[] {
+  const catalogue = {
+    forms: new Map(bundle.forms.map((form) => [form.id, form])),
+    moves: new Map(bundle.moves.map((move) => [move.id, move])),
+  };
+  const box = demoBox(now);
+  const parties: SavedParty[] = [];
+  const add = (
+    bossId: string,
+    name: string,
+    preset: PartyConfig['preset'],
+    frozen: boolean,
+    createdAt: number,
+  ) => {
+    const boss = bundle.bosses.find((entry) => entry.id === bossId);
+    if (!boss) return;
+    const result = buildParty({ box, boss, config: presetConfig(preset), catalogue, now });
+    if (result.slots.length === 0) return;
+    parties.push({
+      id: `demo-party-${parties.length + 1}`,
+      name,
+      bossFormId: result.bossFormId,
+      config: result.config,
+      pokemonIds: result.slots.map((slot) => slot.pokemonId),
+      slots: frozen ? result.slots : [],
+      frozenAt: frozen ? createdAt : null,
+      createdAt,
+      updatedAt: createdAt,
+      deletedAt: null,
+    });
+  };
+  add('mewtwo__normal__t5', 'Mewtwo raid hour', 'remote_lobby_of_6', false, now - 2 * 3_600_000);
+  add('garchomp_mega__mega__t6', 'Garchomp Mega duo', 'duo', true, now - 26 * 3_600_000);
+  return parties;
+}
+
+function demoScan(
+  id: string,
+  createdAt: number,
+  platform: ScanRecord['platform'],
+  values: {
+    status: ScanRecord['status'];
+    formId: string | null;
+    nameEn: string | null;
+    nameJa: string | null;
+    cp: number | null;
+    ivs: ScanRecord['result']['ivs'];
+    level: number | null;
+    message: string;
+    savable: boolean;
+  },
+): ScanRecord {
+  const result: ScanRecord['result'] = {
+    status: values.status,
+    error: values.savable ? undefined : 'ambiguous',
+    message: values.message,
+    profileId: 'demo-web',
+    profileVersion: 1,
+    formId: values.formId,
+    nameEn: values.nameEn,
+    nameJa: values.nameJa,
+    cp: values.cp,
+    levelX2: values.level === null ? null : Math.round(values.level * 2),
+    level: values.level,
+    ivs: values.ivs,
+    bestBuddy: false,
+    bars: { atk: null, def: null, sta: null },
+    confidence: {
+      cp: values.cp === null ? 0.4 : 0.98,
+      species: values.formId === null ? 0.52 : 0.97,
+      iv: values.ivs === null ? 0.4 : 0.96,
+      overall: values.savable ? 0.97 : 0.55,
+    },
+    candidates: [],
+    savable: values.savable,
+  };
+  return {
+    id,
+    createdAt,
+    platform,
+    profileId: 'demo-web',
+    status: values.status,
+    raw: values.cp === null ? 'Appraisal header crop' : `CP ${values.cp}`,
+    result,
+  };
+}
+
+/**
+ * A short, realistic scan history: two clean reads and one rejected crop that
+ * shows the review path. Everything is local sample data.
+ */
+export function demoScans(now: number): ScanRecord[] {
+  return [
+    demoScan('demo-scan-3', now - 3 * 3_600_000, 'web', {
+      status: 'rejected',
+      formId: null,
+      nameEn: null,
+      nameJa: null,
+      cp: null,
+      ivs: null,
+      level: null,
+      message: 'Two species matched this appraisal. Crop closer to the name and try again.',
+      savable: false,
+    }),
+    demoScan('demo-scan-2', now - 3_600_000, 'android', {
+      status: 'ok',
+      formId: 'mewtwo',
+      nameEn: 'Mewtwo',
+      nameJa: 'ミュウツー',
+      cp: 4100,
+      ivs: { atk: 15, def: 15, sta: 15 },
+      level: 40,
+      message: 'Clean appraisal read.',
+      savable: true,
+    }),
+    demoScan('demo-scan-1', now - 18 * 60_000, 'ios', {
+      status: 'ok',
+      formId: 'garchomp',
+      nameEn: 'Garchomp',
+      nameJa: 'ガブリアス',
+      cp: 3700,
+      ivs: { atk: 15, def: 14, sta: 13 },
+      level: 40,
+      message: 'Clean appraisal read.',
+      savable: true,
+    }),
+  ];
 }

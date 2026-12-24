@@ -13,6 +13,9 @@ const ROOT_HTML = [
   '<script type="module" crossorigin src="/assets/app-abc.js"></script>',
   '</head><body><div id="root"></div></body></html>',
 ].join('');
+const LANDING_HTML =
+  '<!doctype html><html><head><title>Trainer Companion</title></head>' +
+  '<body data-site="trainer-companion"><a href="/demo">Open demo</a></body></html>';
 
 interface FakeResponse {
   status?: number;
@@ -62,6 +65,9 @@ function allPass(url: URL, init?: RequestInit): FakeResponse {
   if (path === '/assets/nope-000.js') {
     return { status: 404, body: 'not found', contentType: 'text/plain' };
   }
+  if (path === '/') {
+    return { body: LANDING_HTML, contentType: 'text/html; charset=utf-8' };
+  }
   if (ROUTE_SET.has(path)) {
     return { body: ROOT_HTML, contentType: 'text/html; charset=utf-8' };
   }
@@ -103,12 +109,28 @@ describe('checkProduction', () => {
   it('passes every check against a healthy deployment', async () => {
     const result = await checkProduction(BASE, { fetchImpl: fakeFetch(allPass) });
     expect(result.ok).toBe(true);
-    // One route check per SPA route plus health, script, service worker,
-    // same-origin session, foreign-origin session and the missing asset.
-    expect(result.checks).toHaveLength(SMOKE_ROUTES.length + 6);
+    // The landing page plus one route check per SPA route plus health, script,
+    // service worker, same-origin session, foreign-origin session and 404.
+    expect(result.checks).toHaveLength(SMOKE_ROUTES.length + 7);
     expect(result.checks.every((check) => check.ok)).toBe(true);
-    expect(find(result, 'route /').detail).toContain('root present');
+    expect(find(result, 'route / (landing)').detail).toContain('landing marker present');
+    expect(find(result, 'route /today').detail).toContain('root present');
+    expect(find(result, 'route /demo').ok).toBe(true);
     expect(find(result, 'hashed script asset').detail).toContain('app-abc.js');
+  });
+
+  it('fails when the root serves the app shell instead of the landing page', async () => {
+    const result = await checkProduction(BASE, {
+      fetchImpl: fakeFetch((url, init) =>
+        url.pathname === '/'
+          ? { body: ROOT_HTML, contentType: 'text/html; charset=utf-8' }
+          : allPass(url, init),
+      ),
+    });
+    const failed = find(result, 'route / (landing)');
+    expect(failed.ok).toBe(false);
+    expect(failed.detail).toContain('landing marker');
+    expect(result.checks.filter((check) => !check.ok)).toHaveLength(1);
   });
 
   it('fails a route that returns 500 without hiding the other routes', async () => {

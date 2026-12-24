@@ -1,7 +1,7 @@
 import type { Catalogue } from '@pt/engine';
 import { seedChat } from '../chat/seed';
 import type { ChatMessage, ChatRoom } from '../chat/types';
-import { demoBox } from '../demo';
+import { demoBox, demoParties, demoScans } from '../demo';
 import { defaultSettings, mergeSettings, type Settings } from '../settings';
 import {
   createLocalStorageStore,
@@ -25,11 +25,12 @@ export async function createMemoryRepository(
   const now = options.now ?? Date.now();
   const store = options.store ?? createLocalStorageStore();
   const existing = await store.load();
+  const seed = options.seedDemo
+    ? { box: demoBox(now), parties: demoParties(bundle, now), scans: demoScans(now) }
+    : { box: [], parties: [], scans: [] };
   let state: Persisted =
     existing ?? {
-      box: options.seedDemo ? demoBox(now) : [],
-      parties: [],
-      scans: [],
+      ...seed,
       settings: defaultSettings(),
       entitlement: { plan: 'none', expiresAt: null, source: 'none' },
       chat: seedChat(now, true),
@@ -37,7 +38,23 @@ export async function createMemoryRepository(
     };
   let dirty = existing === null;
   if (!state.seeded && options.seedDemo && state.box.length === 0) {
-    state = { ...state, box: demoBox(now), seeded: true };
+    state = {
+      ...state,
+      box: demoBox(now),
+      parties: state.parties.length > 0 ? state.parties : demoParties(bundle, now),
+      scans: state.scans.length > 0 ? state.scans : demoScans(now),
+      seeded: true,
+    };
+    dirty = true;
+  } else if (options.seedDemo && state.seeded && state.parties.length === 0 && state.scans.length === 0) {
+    // Profiles seeded before 24 Dec 2026 have the box and chat but no saved
+    // parties or scans. Backfill the sample records so a returning demo visitor
+    // sees the same Saved parties and Scan history screens as a fresh visitor.
+    state = {
+      ...state,
+      parties: demoParties(bundle, now),
+      scans: demoScans(now),
+    };
     dirty = true;
   }
 

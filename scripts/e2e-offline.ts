@@ -63,7 +63,7 @@ interface RouteCase {
 }
 
 const ROUTES: RouteCase[] = [
-  { path: '/', tab: 'Today', marker: 'NEXT 3 HOURS' },
+  { path: '/today', tab: 'Today', marker: 'NEXT 3 HOURS' },
   { path: '/box', tab: 'Box', marker: 'Your box is empty' },
   { path: '/dex', tab: 'Box', marker: 'Dex' },
   { path: '/scans', tab: 'Box', marker: 'Scan history' },
@@ -229,7 +229,7 @@ async function main(): Promise<void> {
     });
     try {
       await seedContext(page);
-      await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+      await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       await waitForShell(page, 'online first load');
       await waitForServiceWorker(page);
       const precached = await page.evaluate(async () => {
@@ -276,7 +276,7 @@ async function main(): Promise<void> {
     try {
       await seedContext(errorPage);
       await errorPage.route('**/assets/bundle*.json*', (route) => route.abort('failed'));
-      await errorPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+      await errorPage.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
       let message = '';
       try {
         await errorPage.waitForFunction(

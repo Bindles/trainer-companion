@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Route, TabKey } from '../src/navigation';
-import { parsePath, routePath, tabSwitchPath } from '../src/navigation/paths';
+import { isDemoPath, parsePath, routePath, tabSwitchPath } from '../src/navigation/paths';
 
 const key = (name: string) => `test:${name}`;
 
@@ -80,7 +80,7 @@ describe('routePath', () => {
     expect(path('triage', {}, 'box')).toBe('/box');
     expect(path('breakpoints', {}, 'battle')).toBe('/battle');
     // Without a tab there is no safe answer, so the home path is the fallback.
-    expect(path('pokemon', { pokemonId: 'x' })).toBe('/');
+    expect(path('pokemon', { pokemonId: 'x' })).toBe('/today');
   });
 });
 
@@ -150,6 +150,7 @@ describe('parsePath', () => {
 
   it('parses every tab root, with or without a trailing slash', () => {
     expect(parsePath('/', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/today', key)).toEqual({ tab: 'today', route: null });
     expect(parsePath('/box/', key)).toEqual({ tab: 'box', route: null });
     expect(parsePath('/raids', key)).toEqual({ tab: 'raids', route: null });
     expect(parsePath('/battle', key)).toEqual({ tab: 'battle', route: null });
@@ -202,8 +203,18 @@ describe('parsePath', () => {
     expect(path('cupCandidate', { cupId: 'great-league', pokemonId: 'pikachu' }, 'battle')).toBe('/battle');
   });
 
-  it('accepts the /today alias without rewriting it', () => {
+  it('accepts the /today and /demo entry paths without rewriting them', () => {
     expect(parsePath('/today', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/demo', key)).toEqual({ tab: 'today', route: null });
+    expect(parsePath('/demo/', key)).toEqual({ tab: 'today', route: null });
+  });
+
+  it('detects only the demo entry as the onboarding-skip path', () => {
+    expect(isDemoPath('/demo')).toBe(true);
+    expect(isDemoPath('/demo/')).toBe(true);
+    expect(isDemoPath('/today')).toBe(false);
+    expect(isDemoPath('/')).toBe(false);
+    expect(isDemoPath('/demo/extra')).toBe(false);
   });
 
   it('turns a party link into an invite for Today', () => {

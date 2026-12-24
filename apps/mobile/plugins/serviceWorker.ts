@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -40,6 +40,16 @@ export function serviceWorker(): Plugin {
     // it in `closeBundle` only appeared to work while a previous build's files
     // were still on disk; a clean dist failed with "index.html is missing".
     writeBundle() {
+      const indexPath = join(outDir, 'index.html');
+      if (!statSync(indexPath).isFile()) {
+        throw new Error('service worker: dist/index.html is missing, so there is no shell to precache');
+      }
+      // Sites redirects `/index.html` to `/`, which now serves the portfolio
+      // landing page. Keep a `/shell/index.html` copy for the service worker
+      // cache and the Worker's SPA fallback. Sites serves `/shell/`; local
+      // Wrangler (html_handling: none) serves the file path directly.
+      mkdirSync(join(outDir, 'shell'), { recursive: true });
+      writeFileSync(join(outDir, 'shell', 'index.html'), readFileSync(indexPath));
       const allFiles = walk(outDir).map((path) =>
         relative(outDir, path).split(sep).join(posix.sep),
       );
@@ -64,15 +74,20 @@ export function serviceWorker(): Plugin {
             // The share card is fetched by link crawlers, not by the app shell;
             // precaching it would add ~280 KiB decoded for no offline benefit.
             path !== 'social-preview.png' &&
+            // The portfolio site at `/` is outside the app shell and its demo.
+            !path.startsWith('site/') &&
+            // `/index.html` redirects to the landing page on Sites; the worker
+            // caches the identical `/shell/index.html` copy instead.
+            path !== 'index.html' &&
             !authPaths.has(path),
         )
         .sort();
-      if (!files.includes('index.html')) {
-        throw new Error('service worker: dist/index.html is missing, so there is no shell to precache');
+      if (!files.includes('shell/index.html')) {
+        throw new Error('service worker: dist/shell/index.html is missing, so there is no shell to precache');
       }
 
       const urls = files.map((path) => `/${path}`);
-      const shell = readFileSync(join(outDir, 'index.html'));
+      const shell = readFileSync(join(outDir, 'shell', 'index.html'));
       const template = readFileSync(TEMPLATE, 'utf8');
       const version = createHash('sha256')
         .update(urls.join('\n'))

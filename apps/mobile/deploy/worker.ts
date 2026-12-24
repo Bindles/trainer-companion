@@ -55,6 +55,21 @@ function setup(env: Env) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
 
+    // `/` is the portfolio site. App routes (`/today`, `/demo`, `/box`) keep
+    // the SPA shell below. Serve the landing page when it is present so a
+    // build without the site folder still falls back to the app.
+    if (url.pathname === '/') {
+      // Sites redirects `/site/index.html` to the directory URL `/site/`.
+      // Local Wrangler with `html_handling: none` serves the file path
+      // directly, so try both shapes and return the first HTML page.
+      for (const pathname of ['/site/', '/site/index.html']) {
+        const landing = new URL(request.url);
+        landing.pathname = pathname;
+        const page = await runtimeEnv.ASSETS.fetch(new Request(landing, request));
+        if (page.ok && (page.headers.get('content-type') ?? '').includes('text/html')) return page;
+      }
+    }
+
     const response = await runtimeEnv.ASSETS.fetch(request);
     const extensionless = !/\.[a-z0-9]+$/i.test(url.pathname);
     if (!extensionless) return response;
@@ -67,10 +82,17 @@ function setup(env: Env) {
 
     // Client-side routes such as /account, /box and /join/ABC123 are rendered
     // by the SPA. Serve the shell while keeping the auth routes above intact.
-    const shell = new URL(request.url);
-    shell.pathname = '/index.html';
-    shell.search = '';
-    return runtimeEnv.ASSETS.fetch(new Request(shell, request));
+    // Use the `shell/` copy, not `index.html`: Sites redirects `/index.html`
+    // to `/`, and `/` now serves the portfolio landing page. Sites serves
+    // `/shell/`; local Wrangler (html_handling: none) serves the file path.
+    for (const pathname of ['/shell/', '/shell/index.html']) {
+      const shell = new URL(request.url);
+      shell.pathname = pathname;
+      shell.search = '';
+      const page = await runtimeEnv.ASSETS.fetch(new Request(shell, request));
+      if (page.ok && (page.headers.get('content-type') ?? '').includes('text/html')) return page;
+    }
+    return response;
   });
 
   return app;

@@ -5,6 +5,7 @@
  * `/api/health` and `/api/me`. A build can pass every local test and still be
  * broken in one of the ways this checks:
  *
+ *   landing     `/` serves the portfolio landing page, not the app shell
  *   routes      an extensionless client route returns the SPA shell, not a 307
  *               to `/` and not a host 404
  *   assets      a hashed JS script named by index.html is really served, and an
@@ -22,9 +23,10 @@
 
 export const PRODUCTION_URL = 'https://trainer-companion-wjxl2c.freebuff.site';
 
-/** Every client route the deployment must answer with the SPA shell. */
+/** Every app route in the smoke list; the deployment must answer each with the SPA shell. */
 export const SMOKE_ROUTES = [
-  '/',
+  '/today',
+  '/demo',
   '/box',
   '/raids',
   '/battle',
@@ -63,6 +65,7 @@ export interface SmokeOptions {
 }
 
 const HTML_MARKER = 'id="root"';
+const LANDING_MARKER = 'data-site="trainer-companion"';
 const FOREIGN_ORIGIN = 'https://smoke.invalid';
 const MISSING_ASSET = '/assets/nope-000.js';
 
@@ -132,6 +135,43 @@ export function firstScriptAsset(html: string): string | null {
 interface RouteResult {
   check: SmokeCheck;
   body: string | null;
+}
+
+async function fetchLanding(
+  fetchImpl: typeof fetch,
+  origin: string,
+  timeoutMs: number,
+): Promise<SmokeCheck> {
+  const name = 'route / (landing)';
+  const result = await request(
+    fetchImpl,
+    `${origin}/`,
+    { redirect: 'manual', headers: { Accept: 'text/html' } },
+    timeoutMs,
+  );
+  if (!result.response) {
+    return failed(name, `network error: ${result.error}`, result.ms);
+  }
+  const response = result.response;
+  if (response.status !== 200) {
+    const location = response.headers.get('location');
+    return failed(name, `${response.status}${location ? ` → ${location}` : ''}`, result.ms);
+  }
+  const type = contentType(response);
+  if (!type.includes('text/html')) {
+    return failed(name, `200 ${type || 'without a content type'}`, result.ms);
+  }
+  let body: string;
+  try {
+    body = await response.text();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return failed(name, `200 text/html · body read failed: ${message}`, result.ms);
+  }
+  if (!body.includes(LANDING_MARKER)) {
+    return failed(name, '200 text/html · no landing marker', result.ms);
+  }
+  return passed(name, '200 text/html · landing marker present', result.ms);
 }
 
 async function fetchRoute(
@@ -306,10 +346,12 @@ export async function checkProduction(
   const timeoutMs = options.timeoutMs ?? 10_000;
   const checks: SmokeCheck[] = [];
 
-  // The home page also supplies the hashed asset name, so fetch it first.
-  const home = await fetchRoute(fetchImpl, origin, '/', timeoutMs);
-  checks.push(home.check);
-  const asset = home.body ? firstScriptAsset(home.body) : null;
+  // `/` is the portfolio landing page. The app shell at `/today` supplies the
+  // hashed script asset that proves the built app was deployed too.
+  checks.push(await fetchLanding(fetchImpl, origin, timeoutMs));
+  const shell = await fetchRoute(fetchImpl, origin, SMOKE_ROUTES[0], timeoutMs);
+  checks.push(shell.check);
+  const asset = shell.body ? firstScriptAsset(shell.body) : null;
 
   const rest = await Promise.all([
     ...SMOKE_ROUTES.slice(1).map((path) => fetchRoute(fetchImpl, origin, path, timeoutMs)),

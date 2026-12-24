@@ -24,10 +24,13 @@ export async function startStaticServer(root = DIST): Promise<{ server: Server; 
   const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
     const candidate = resolve(join(root, pathname));
+    const landing = join(root, 'site', 'index.html');
     const file =
-      candidate.startsWith(root + sep) && existsSync(candidate) && statSync(candidate).isFile()
-        ? candidate
-        : join(root, 'index.html');
+      pathname === '/' && existsSync(landing)
+        ? landing
+        : candidate.startsWith(root + sep) && existsSync(candidate) && statSync(candidate).isFile()
+          ? candidate
+          : join(root, 'index.html');
     const body = await readFile(file);
     response.setHeader('Content-Type', MIME[extname(file)] ?? 'application/octet-stream');
     response.setHeader('Cache-Control', 'no-store');

@@ -144,7 +144,7 @@ async function main(): Promise<void> {
       ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
       { key: APP_STATE_KEY, state: SEED_STATE },
     );
-    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await page.goto(origin + '/today', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.documentElement.dataset.appReady === '1', undefined, {
       timeout: 60_000,
     });

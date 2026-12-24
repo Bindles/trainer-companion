@@ -12,9 +12,14 @@ export function tabSwitchPath(tab: TabKey, top: Route | undefined, reset: boolea
 /** Auto IV is a modal, but it still owns a stable, reloadable link. */
 export const SCAN_PATH = '/scan';
 
+/** True for the portfolio demo entry (`/demo`, with or without a trailing slash). */
+export function isDemoPath(pathname: string): boolean {
+  return (pathname.replace(/\/+$/, '') || '/') === '/demo';
+}
+
 /** The URL each tab root owns. */
 export const TAB_PATHS: Record<TabKey, string> = {
-  today: '/',
+  today: '/today',
   box: '/box',
   raids: '/raids',
   battle: '/battle',
@@ -85,7 +90,7 @@ export function routePath(route: Route, tab?: TabKey): string {
     case 'raidHub':
       return route.code ? `/join/${encodeURIComponent(route.code)}` : '/raid-hub';
     default:
-      return tab ? TAB_PATHS[tab] : '/';
+      return tab ? TAB_PATHS[tab] : TAB_PATHS.today;
   }
 }
 
@@ -117,7 +122,9 @@ export function parsePath(pathname: string, key: (name: string) => string): Pars
   const path = pathname.replace(/\/+$/, '') || '/';
   const root = (tab: TabKey): ParsedPath => ({ tab, route: null });
 
-  if (path === '/' || path === '/today') return root('today');
+  // `/` serves the public landing page; the app entry is `/today` and the
+  // portfolio demo link is `/demo`. Both render Today inside the app shell.
+  if (path === '/' || path === '/today' || isDemoPath(path)) return root('today');
   if (path === SCAN_PATH) return { tab: 'today', route: null, modal: 'scan' };
   if (path === '/box') return root('box');
   if (path === '/raids') return root('raids');

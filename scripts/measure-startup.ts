@@ -134,7 +134,7 @@ async function measure(page: Page, cdp: CDPSession, origin: string, reload: bool
   cdp.on('Network.loadingFinished', onFinished);
   try {
     if (reload) await page.reload({ waitUntil: 'load' });
-    else await page.goto(origin, { waitUntil: 'load' });
+    else await page.goto(`${origin}/today`, { waitUntil: 'load' });
     // The static boot shell paints before React. Wait for the app to mark itself
     // usable after the catalogue and repository have loaded.
     try {

@@ -113,7 +113,7 @@ if (scripts.length === 0) {
     const payloadUrls = cataloguePayloads()
       .filter((name) => name.endsWith('.json'))
       .map((name) => `/assets/${name}`);
-    const required = ['/index.html', ...appScripts, ...payloadUrls];
+    const required = ['/shell/index.html', ...appScripts, ...payloadUrls];
     const missing = required.filter((url) => !sw.includes(`"${url}"`));
     check(
       'Service worker precaches the shell, app JS and catalogue',
