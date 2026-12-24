@@ -97,6 +97,11 @@ at **8/13** because five cards need inputs this workspace does not have.
   freshness test independent of the daily ingest timestamp. `data-refresh`
   dispatch run 50182061010 and CI `verify` run 50182055011 passed; the `v1.1.1`
   tag stays at `9b2f9c5`.
+- **Post-release copy polish** — main commit `e3ce280` aligns Account and Move
+  sync copy with "not built and not sold", derives the About heading from
+  `APP_VERSION` and adds `apps/mobile/test/copy-guard.test.ts` for the sync
+  claim, heading and release metadata. Typecheck exit 0; copy guard 3/3 and
+  EN/JA copy test 4/4 passed locally; the `v1.1.1` tag stays at `9b2f9c5`.
 
 ### What only you can provide
 

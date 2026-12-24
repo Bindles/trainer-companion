@@ -34,7 +34,10 @@ A product is complete when all four are true:
   requires `verify`. Older tags `v1.0.0`, `v1.0.1`, `v1.0.2` and `v1.1.0` are
   unchanged. Post-release commit `7772257` fixes the date-coupled Today test
   that broke the scheduled `data-refresh` workflow; dispatch run 50182061010
-  passed on it with the `catalogue-bundle` artifact.
+  passed on it with the `catalogue-bundle` artifact. Post-release main commit
+  `e3ce280` aligns Account and Move sync copy with "not built and not sold",
+  derives the About heading from `APP_VERSION` and adds
+  `apps/mobile/test/copy-guard.test.ts`; the `v1.1.1` tag stays at `9b2f9c5`.
 - **Release gate (local, 17 December 2026):** typecheck exit 0; **734 tests /
   103 files**; coverage **74.62% statements / 63.55% branches / 69.11%
   functions / 77.95% lines** against the 74/62/67/77 floor; web budgets **9/9**
@@ -269,12 +272,12 @@ No repo-owned task on the board remains open. These are the known open items:
    (v1.1.1 24 h / 7 d checks, due 18 / 24 December 2026).
 2. **Owner-blocked:** C8–C12, A1/A4–A8, B1/B7/B8, D7–D9, E6/E7, F1, G2–G5,
    I5, H1/H2/H8 and the unbuilt v2.0 rows (C9, E5, D10, F2, H3–H6).
-3. **Deferred to the next patch release:** align automatic-sync copy in
-   `apps/mobile/src/screens/account/cloud.tsx` and `move.tsx` with "not built
-   and not sold", derive the About heading from `APP_VERSION`, and add a copy
-   guard. These are not in the shipped `v1.1.1` build. The two moderate
-   `minimatch` alerts wait for an upstream Expo/fingerprint update; do not force
-   a major override.
+3. **Next patch:** the Account and Move sync copy now matches "not built and
+   not sold", the About heading derives from `APP_VERSION`, and
+   `apps/mobile/test/copy-guard.test.ts` guards the claim, heading and release
+   metadata (main commit `e3ce280`). These are not in the shipped `v1.1.1`
+   build. The two moderate `minimatch` alerts wait for an upstream
+   Expo/fingerprint update; do not force a major override.
 
 See `ROADMAP.md#finish-line` and `ROADMAP.md#what-only-you-can-provide` for the
 short order and the exact asks.

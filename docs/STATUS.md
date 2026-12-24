@@ -14,6 +14,9 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
   independent of the ingest timestamp; `data-refresh` dispatch run 50182061010
   passed and uploaded the artifact; CI `verify` run 50182055011 passed on
   `7772257`. The v1.1.1 tag stays at `9b2f9c5`.
+- **Post-release copy polish:** main commit `e3ce280` aligns Account and Move
+  sync copy with "not built and not sold", derives the About heading from
+  `APP_VERSION` and adds a copy guard test. The live build is unchanged.
 - **Live browser check (17 December 2026):** Settings → About shows
   `1.1.1 · December 2026`, English `WHAT’S NEW IN 1.1.1` and Japanese
   `1.1.1の新機能`; the console has no errors.

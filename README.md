@@ -900,10 +900,13 @@ pixel/text pipeline and never guesses an impossible CP/IV combination.
   ok and `/blog` returned 200. The GitHub release carries `sbom.cdx.json`.
   Post-release main commit `7772257` makes the Today freshness test independent
   of the ingest date; the `data-refresh` dispatch run 50182061010 and CI `verify`
-  run 50182055011 passed (uploaded `catalogue-bundle`). It
+  run 50182055011 passed (uploaded `catalogue-bundle`). The release
   fixes the storage Retry race (`load()` sets loading before reloading), trims
   the Pro screen to five working rows and removes the four later-phase promises
-  from the engine, tests, copy and free-tier audit. Release gate: typecheck
+  from the engine, tests, copy and free-tier audit. Post-release main commit
+  `e3ce280` aligns the Account and Move sync copy with "not built and not sold",
+  derives the About heading from `APP_VERSION` and adds a copy guard; typecheck
+  and the copy tests pass. Release gate: typecheck
   exit 0; **734 tests / 103 files**; coverage **74.62% statements / 63.55%
   branches / 69.11% functions / 77.95% lines**; catalogue **90.7 / 100 KiB gzip**
   and **65.4 / 70 KiB brotli**; web budgets **9/9** at **445.9 / 448 KiB** gzip

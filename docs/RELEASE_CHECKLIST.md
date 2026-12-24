@@ -32,6 +32,9 @@ Two environment notes:
 - [ ] `apps/mobile/src/moderation.ts`: `REPORT_APP_VERSION` matches the app
       version (report text uses it).
 - [ ] Root `package.json` and `apps/mobile/package.json` versions match.
+- [ ] `apps/mobile/test/copy-guard.test.ts` passes: sync copy uses "not built
+      and not sold" in EN and JA, the About heading uses `APP_VERSION`, and the
+      release metadata matches it.
 - [ ] `CHANGELOG.md` has the version, date and user-visible changes.
 - [ ] `README.md` and `ROADMAP.md` measurements and the release state are true.
 - [ ] `FINISH.md` evidence is updated; no card moves to DONE without its gate.

@@ -164,6 +164,9 @@ Dependabot alerts are open for transitive `minimatch` 10.2.6 via
 high/critical production audit and dependency review pass. Post-release commit
 `7772257` fixed the date-coupled Today test that had failed three scheduled
 `data-refresh` runs; dispatch run 50182061010 passed on 17 December 2026.
+Post-release main commit `e3ce280` aligns the Account and Move sync copy with
+"not built and not sold", derives the About heading from `APP_VERSION` and
+adds the copy guard test.
 
 ### C7 · This board is linked and scored — DONE
 

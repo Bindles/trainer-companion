@@ -156,6 +156,14 @@ passed on `7772257` at 23:20 UTC on 17 December 2026 and uploaded the
 scheduled runs (50036773705, 49832071544, 49682598591) had failed on the
 date-coupled test. The `v1.1.1` tag and shipped web build are unchanged.
 
+Post-release copy polish: main commit `e3ce280` aligns the Account and Move
+sync copy with "not built and not sold" (JA "未実装で、販売もしていません"),
+derives the About heading from `APP_VERSION` and adds
+`apps/mobile/test/copy-guard.test.ts` to guard the sync claim, heading and
+release metadata. Local checks on `e3ce280`: typecheck exit 0; copy guard 3/3
+and EN/JA copy test 4/4; `git diff --check` exit 0. The `v1.1.1` tag and shipped
+web build are unchanged.
+
 ### Rollback (web)
 
 1. `git checkout v1.1.0`, run `bun run site:build`, deploy the fresh
