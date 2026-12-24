@@ -1,6 +1,6 @@
 # Status — Trainer Companion
 
-Status note, 17 December 2026. This repository page is the project's status
+Status note, 24 December 2026. This repository page is the project's status
 channel. It is updated with each release and at the start of an incident. There
 is no pager, SMS list or email status list; a solo maintainer runs this on a best
 effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
@@ -16,20 +16,34 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
   `7772257`. The v1.1.1 tag stays at `9b2f9c5`.
 - **Post-release copy polish:** main commit `e3ce280` aligns Account and Move
   sync copy with "not built and not sold", derives the About heading from
-  `APP_VERSION` and adds a copy guard test. The live build is unchanged.
-- **Live browser check (17 December 2026):** Settings → About shows
+  `APP_VERSION` and adds a copy guard test.
+- **Portfolio site and demo (24 December 2026, `main`):** `/` now serves a
+  static portfolio landing page from `apps/mobile/web/site/`. The app entry is
+  `/today`; `/demo` opens the same app with first-run onboarding skipped and a
+  richer sample seed (24 Pokémon, 2 saved parties, 3 scan records and 4 chat
+  rooms); older demo profiles without parties or scans get those samples
+  backfilled. Preview deployed at 21:49 UTC and production at 21:51 UTC on
+  24 December 2026; entry `index-fS_8fVTr.js` (586,346 B; SHA-256 `3b1f8c84…`),
+  service worker `d139a919e57b`, worker 54,938 B (SHA-256 `90afdc38…`). Both
+  environments passed the 26-check smoke; a browser check at 1440, 390 and
+  320 px (landing, `/demo`, saved parties, scan history) had no console errors.
+  Local gates: 742 Vitest tests / 105 files, E2E 13/13, routes 37/37 (including
+  a fresh `/demo` profile), offline 8/8, budgets 9/9. The version stays
+  **1.1.1** and the annotated tag `v1.1.1` stays at `9b2f9c5`.
+- **Live browser check (17 December 2026, app shell):** Settings → About shows
   `1.1.1 · December 2026`, English `WHAT’S NEW IN 1.1.1` and Japanese
   `1.1.1の新機能`; the console has no errors.
-- **Live app:** https://trainer-companion-wjxl2c.freebuff.site
-- **Web entry:** `index-Co9ZtVNy.js`
-- **Service worker:** `3ac4d4015676`
+- **Live site:** https://trainer-companion-wjxl2c.freebuff.site (landing page)
+- **Live demo:** https://trainer-companion-wjxl2c.freebuff.site/demo
+- **Web entry:** `index-fS_8fVTr.js`
+- **Service worker:** `d139a919e57b`
 - **Release notes:** [`CHANGELOG.md`](../CHANGELOG.md)
 
 ## Service state
 
 | Service | State | Notes |
 |---|---|---|
-| Web app (static build + Worker) | **Operational** | Served from Freebuff Sites. `/api/health` answers JSON. |
+| Web app (static build + Worker) | **Operational** | Served from Freebuff Sites. `/` is the landing page, `/today` and `/demo` are the app shell, `/blog` is the build log. `/api/health` answers JSON. |
 | Local app features (Box, Dex, Raids, Battle, chat, Meetups, Field Kit) | **Operational** | Work offline with the bundled catalogue. No account needed. |
 | Optional account and manual cloud backup | **Not configured here** | Needs a Supabase project (FINISH C8). Local loop is unaffected. |
 | Optional cross-device relay | **Not configured here** | Needs a Supabase project (FINISH C9). Chat works local-only until then. |
@@ -55,14 +69,20 @@ effort basis. See [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for severities.
   `@expo/fingerprint` (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249; patched in
   11.0.8). Dependabot PRs are open; the high/critical production audit and
   dependency review pass.
+- The app shell is cached under `/shell/index.html`; Sites redirects
+  `/index.html` to `/` (the landing page). A visitor whose browser kept the old
+  app-shell service worker from before 24 December 2026 may need one reload to
+  drop the old cache and see the landing page at `/`.
 
 ## How to check
 
-1. Open https://trainer-companion-wjxl2c.freebuff.site/api/health and confirm
+1. Open https://trainer-companion-wjxl2c.freebuff.site/ and confirm the landing
+   page loads; open `/demo` and confirm the seeded sample box opens without an
+   onboarding dialog. `/api/health` answers
    `{"ok":true,"app":"trainer-companion","auth":"freebuff"}`.
 2. Open https://trainer-companion-wjxl2c.freebuff.site/sw.js and confirm the
-   cache version `3ac4d4015676`.
-3. Run `npm run smoke:prod` for the 24-check production smoke (or read the
+   cache version `d139a919e57b`.
+3. Run `npm run smoke:prod` for the 26-check production smoke (or read the
    latest `production smoke` run in GitHub Actions).
 4. Open **More → Settings → About** and confirm `1.1.1 · December 2026` and the
    1.1.1 notes in English or Japanese.

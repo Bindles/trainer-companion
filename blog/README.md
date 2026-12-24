@@ -4,7 +4,8 @@ This is the build log for Trainer Companion: what changed, why it changed, what
 was measured, and what was rejected. It is part of the public repository, not a
 separate content site.
 
-- **Live app:** [trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site)
+- **Portfolio site:** [trainer-companion-wjxl2c.freebuff.site](https://trainer-companion-wjxl2c.freebuff.site)
+- **Live demo:** [trainer-companion-wjxl2c.freebuff.site/demo](https://trainer-companion-wjxl2c.freebuff.site/demo)
 - **Blog page (web app):** `/blog`, no account needed
 - **Source:** [github.com/Bindles/trainer-companion](https://github.com/Bindles/trainer-companion)
 - **Release record:** [`../CHANGELOG.md`](../CHANGELOG.md)
@@ -47,10 +48,10 @@ index above is edited in the same commit as the post. GitHub renders the files
 directly. This keeps the writing reviewable in the same pull request as the code
 it describes.
 
-The live app at the URL above is the web build of the product, not a separate
-blog site. The web app renders this folder at `/blog`; it reads the same
-Markdown files at build time, so there is no second source of truth. A post
-still starts here.
+The blog page is part of the web build of the product, not a separate blog
+site. The web app renders this folder at `/blog`; it reads the same Markdown
+files at build time, so there is no second source of truth. A post still starts
+here.
 
 ### Add a post
 

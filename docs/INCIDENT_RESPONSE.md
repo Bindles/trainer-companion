@@ -113,7 +113,7 @@ and counsel names are required before a public launch.
   data are unaffected.
 - Do not redeploy during an outage unless the artifact is the cause; a redeploy
   can deepen the incident.
-- After recovery, run the 24-check smoke and check the service worker cache.
+- After recovery, run the 26-check smoke and check the service worker cache.
 
 ### Supply-chain or dependency incident
 

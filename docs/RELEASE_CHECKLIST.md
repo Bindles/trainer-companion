@@ -41,7 +41,17 @@ Two environment notes:
 
 `v1.1.1` is the latest shipped tag (17 December 2026) with version 1.1.1,
 About notes, changelog, GitHub release with `sbom.cdx.json`, and a live web
-deploy; preview and production passed the 24-check smoke. `v1.1.0` stays at
+deploy; preview and production passed the 24-check smoke at that release.
+
+**Post-release portfolio deploy (24 December 2026):** `main` adds the landing
+page at `/`, the `/demo` entry, the `/shell/index.html` app-shell copy for the
+service worker and SPA fallback, refreshed screenshots, the rewritten README
+and updated docs. The app version stays 1.1.1 and tag `v1.1.1` stays at
+`9b2f9c5`. Live build: entry `index-fS_8fVTr.js` (586,346 B), service worker
+`d139a919e57b`, worker 54,938 B. Local gates: typecheck 0, 742 Vitest tests /
+105 files, web budgets 9/9, E2E 13/13, routes 37/37 (including a fresh `/demo`
+entry with no stored state), offline 8/8, a11y pass. Preview and production
+passed the 26-check smoke and a 1440 / 390 / 320 px browser check. `v1.1.0` stays at
 `d4d83c3`, `v1.0.2` at `7b1ce74`, `v1.0.1` at `18ad8e1` (with the C11-2 fix
 `87f339a`) and `v1.0.0` at `9fe14a9`. Do not move older tags. A later release
 needs its own bump and tag.
@@ -69,7 +79,7 @@ Run in this order. Stop on the first failure and fix the cause.
 | Security | CodeQL, dependency audit/review, secret scan and security-workflow SBOM artifact | green |
 | Release SBOM | `release-sbom` workflow on the published GitHub release | `sbom.cdx.json` attached to the release |
 | Drills | `budget` scripts `drill-backup-restore.ts`, `drill-rollback.ts --previous <prev-dist>` | local restore and web cache swap pass (native with C13) |
-| Production smoke | `npm run smoke:prod` (after deploy) | 24/24 |
+| Production smoke | `npm run smoke:prod` (after deploy) | 26/26 |
 
 If a browser is missing, install it once with
 `npx playwright install chromium` (`npx playwright install --with-deps chromium`
@@ -99,11 +109,13 @@ Record these in the release note or `FINISH.md`:
       publish is manual and needs owner approval.
 - [ ] Keep the same origin. Do not change the service-worker scope or the
       redirect URLs as part of a routine release.
-- [ ] Run `npm run smoke:prod` (expect 24/24) and `npm run smoke:prod:json` if a
+- [ ] Run `npm run smoke:prod` (expect 26/26) and `npm run smoke:prod:json` if a
       machine record is needed.
 - [ ] Create or confirm the GitHub release for the tag; wait for the
       `release-sbom` workflow and confirm `sbom.cdx.json` is attached.
 - [ ] Open the live site and check:
+  - [ ] `/` shows the landing page; `/demo` opens the seeded demo with no
+        onboarding dialog; `/today` and `/shell/` serve the app shell.
   - [ ] Settings → About shows the new version and the new What's new notes.
   - [ ] 420 px and 360 px, English and Japanese, no horizontal overflow.
   - [ ] No console errors; every script and data chunk returns 200.
@@ -181,7 +193,7 @@ SBOM asset:
 Android HBC / JS:
 iOS HBC / JS:
 Gates: typecheck __; tests __/__; budgets __/9; startup __/9; native __/4;
-       E2E __/13; tabs __/10; OCR __/3; shims __/2; a11y __; routes __; security __; smoke __/24
+       E2E __/13; tabs __/10; OCR __/3; shims __/2; a11y __; routes __; security __; smoke __/26
 Deploy URL / time:
 Rollback artifact kept:
 24 h result:

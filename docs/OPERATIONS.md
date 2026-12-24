@@ -1,7 +1,8 @@
 # Operations — Trainer Companion
 
-Status: **active runbook, 17 December 2026.** It describes the `v1.1.1`
-deployment (the last deploy) and the optional Supabase project. Targets below
+Status: **active runbook, 24 December 2026.** It describes the `v1.1.1`
+release plus the 24 December portfolio-site and `/demo` deploy on `main`, and the
+optional Supabase project. Targets below
 are internal best-effort goals, not measured guarantees. The app has no remote
 crash reporting and no 24/7 pager; this runbook is written for a solo
 maintainer. A backup maintainer is not named yet (see Open gaps).
@@ -15,8 +16,8 @@ Related: [`STATUS.md`](STATUS.md), [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md
 
 | Service | What it does | Where | If it fails |
 |---|---|---|---|
-| Static web app | Serves `apps/mobile/dist` (hashed JS, catalogue JSON/`.br`, `/sw.js`, `/ocr/*`) | Freebuff Sites host | Web unavailable; native/local unaffected |
-| Web Worker | `/api/health`, `/api/me`, same-origin auth routes, `/auth/freebuff/*` | Same host | Health/auth fails; the static app may still load |
+| Static web app | Serves `apps/mobile/dist`: landing page at `/`, app shell at `/today` and `/demo`, hashed JS, catalogue JSON/`.br`, `/sw.js`, `/shell/index.html`, `/site/*` | Freebuff Sites host | Web unavailable; native/local unaffected |
+| Web Worker | `/api/health`, `/api/me`, same-origin auth routes, `/auth/freebuff/*`, landing at `/`, SPA fallback to `/shell/` | Same host | Health/auth fails; the static app may still load |
 | Supabase Auth | Optional Google/Apple/GitHub or host account identity | Supabase project | Sign-in and cloud backup unavailable; local loop works |
 | Supabase Postgres/RLS | Optional `trainer_backups` snapshots | Supabase project | Backup/restore unavailable; local data safe |
 | Supabase Realtime | Optional public relay rooms, Team Up board, meetup polls | Supabase project | Live rooms fall back to local-only; no server archive |
@@ -30,14 +31,14 @@ There is no game-server connection, no push server and no analytics backend.
 
 | SLI | Internal target | How it is measured | Current evidence |
 |---|---|---|---|
-| Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 24/24 after the v1.1.1 preview and production deploys (17 Dec 2026), the v1.1.0, v1.0.2, v1.0.1 and v1.0.0 deploys; 6 h workflow exists |
-| `/api/health` | 99.9% | Smoke check | 24/24 includes health; v1.1.1 returned `{"ok":true,"app":"trainer-companion","auth":"freebuff"}` |
+| Web availability | 99.9% per calendar month (error budget ~43 min 12 s) | Scheduled production smoke every 6 h (a sample, not a full uptime monitor) | 26/26 after the 24 Dec 2026 portfolio deploy (preview and production); 24/24 after the v1.1.1 preview and production deploys (17 Dec 2026) and earlier releases; 6 h workflow exists |
+| `/api/health` | 99.9% | Smoke check | 26/26 includes health; v1.1.1 returned `{"ok":true,"app":"trainer-companion","auth":"freebuff"}` |
 | Cold app-ready | p75 < 5,000 ms on 1.6 Mbps / 150 ms / 4× CPU | `scripts/measure-startup.ts` | **2,580 ms** v1.0.0 / **2,338 ms** wave-1 local; **2,657 ms** on the 13 Dec v1.0.0 deploy; **2,739–3,654 ms** across three 14 Dec v1.0.1 live runs; **2,666–3,082 ms** across three 17 Dec v1.0.2 live runs; **2,519 ms** local v1.1.0 and **2,623–2,668 ms** across three live v1.1.0 runs; **2,731 ms** local v1.1.1 and **2,622–2,681 ms** across three 17 Dec v1.1.1 live runs (medians of three) |
 | Repeat app-ready | p75 < 1,000 ms on the same profile | `scripts/measure-startup.ts` | **384 ms** v1.0.0 / **286 ms** wave-1 local; **295 ms** on the 13 Dec v1.0.0 deploy; **323–539 ms** across three 14 Dec v1.0.1 live runs; **336–415 ms** across three 17 Dec v1.0.2 live runs; **332 ms** local v1.1.0 and **302–367 ms** across three live v1.1.0 runs; **299 ms** local v1.1.1 and **303–316 ms** across three 17 Dec v1.1.1 live runs |
 | Startup JS | ≤ 230 KiB compressed | Perf budget | **191.8 KiB** v1.0.0 / **192.6 KiB** wave-1 local; **196.8 KiB** on the 13 Dec v1.0.0 deploy, **197.6 KiB** on the 14 Dec v1.0.1 deploy, **186.0–186.2 KiB** on the 17 Dec v1.0.2 deploy, **188.3 KiB** on the 17 Dec v1.1.0 deploy and **186.5–186.6 KiB** on the 17 Dec v1.1.1 deploy (181.8 KiB local) |
 | Relay availability | 99.5% when a relay is configured | Supabase status + a room probe | No hosted project exists here; not measured |
 | Data freshness | p95 < 6 h when a live feed is active | `packages/data/out/meta.json` and app stale banner | **Not active.** The shipped rotation is labelled sample data |
-| Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 24/24 on every release deploy including v1.1.1 preview and production on 17 Dec; scheduled runs green since 15 Dec 2026 |
+| Production smoke | 100% of scheduled runs pass | GitHub Actions `production smoke` | 26/26 on the 24 Dec 2026 preview and production deploys; 24/24 on every earlier release deploy including v1.1.1 (17 Dec); scheduled runs green since 15 Dec 2026 |
 | Backup/restore (local) | drill passes when run | `scripts/drill-backup-restore.ts` | Passed 17 Dec 2026: 24 seeded Box items, 4 chat rooms and an edited nickname exported from profile A and matched in fresh profile B |
 | Rollback (web cache) | drill passes when run | `scripts/drill-rollback.ts --previous <prev-dist>` | Passed 17 Dec 2026: v1.1.0 → v1.1.1 → v1.1.0; entry and cache version changed each way; catalogue hash unchanged |
 
@@ -49,9 +50,10 @@ failures as a P1 incident.
 ## Signals we have
 
 - **Production smoke** — `.github/workflows/smoke.yml` runs `npm run smoke:prod`
-  every 6 hours and on demand. It checks 18 routes, the SPA shell, the hashed
-  script, `/sw.js`, `/api/health`, a same-origin 401, a foreign-origin 403, and a
-  real 404 for a missing asset (24 checks total).
+  every 6 hours and on demand. It checks the landing page at `/`, 19 app routes
+  (including `/today` and `/demo`), the SPA shell and hashed script, `/sw.js`,
+  `/api/health`, a same-origin 401, a foreign-origin 403, and a real 404 for a
+  missing asset (26 checks total).
 - **CI** — `ci.yml` runs typecheck, tests, free-tier audit, builds, native bundle
   gate, budgets/startup, E2E and two-tab storage. A red run blocks a release.
 - **Native workflow** — Android compile/unit tests and iOS simulator build on
@@ -97,12 +99,37 @@ failures as a P1 incident.
 3. Publish `apps/mobile/dist` and `apps/mobile/deploy/worker.js` through the
    host's Sites flow. This repository has **no deploy command**; the host flow
    is manual and needs owner approval.
-4. Run `npm run smoke:prod` (expect 24/24). Open Settings → About on the live
-   site at 420 px and 360 px, in English and Japanese. Confirm the version,
-   notes, console and precache count.
+4. Run `npm run smoke:prod` (expect 26/26). Open `/` (landing) and `/demo`
+   (seeded demo with no onboarding) in a browser, then open Settings → About on
+   the live site at 420 px and 360 px, in English and Japanese. Confirm the
+   version, notes, console and precache count.
 5. Keep the previous artifact and its hashes until the next release is green.
 
 ### Last deploy
+
+24 December 2026, 21:51 UTC — portfolio site and `/demo` on `main` (version
+still **1.1.1**; tag `v1.1.1` stays at `9b2f9c5`): preview deploy at 21:49:12
+UTC and production at 21:51:32 UTC. Entry `index-fS_8fVTr.js` (586,346 B;
+SHA-256 `3b1f8c84…`), app shell `index.html` SHA-256 `c04238da…` and
+`shell/index.html` SHA-256 `fa3e8d2c…`, landing `dist/site/index.html` 73,223 B
+SHA-256 `336e5b86…`, catalogue unchanged (`bundle.v1-C3SjUUwF.json` 728,285 B;
+67,002 B / 65.4 KiB brotli; SHA-256 `e97a2e21…`; `.br` SHA-256 `0e8ee52e…`),
+worker 54,938 B (SHA-256 `90afdc38…`) and service worker `d139a919e57b`
+(16 precache files, caches `/shell/index.html`; SHA-256 `adc8a047…`). `/`
+serves the portfolio landing page; `/today` and `/demo` serve the app shell;
+`/demo` skips onboarding and seeds 24 Pokémon, 2 saved parties, 3 scan records
+and 4 chat rooms; older demo profiles without parties or scans get those sample
+records backfilled. Sites redirects `/index.html` to `/` (now the landing) and
+`/shell.html` to `/shell`, so the app shell for SW precache and the SPA fallback
+lives at `dist/shell/index.html`; the Worker tries `/shell/` then
+`/shell/index.html`. Local gates: 742 Vitest tests / 105 files, E2E 13/13,
+routes 37/37 (fresh `/demo` profile), offline 8/8, budgets 9/9. Preview and
+production passed the 26-check smoke; after full cache propagation a live
+browser check on 24 December 2026 at 1440, 390 and 320 px confirmed the landing
+copy, images and mobile menu, the `/demo` CTA, seeded parties and scan history,
+no horizontal overflow and no console errors. Existing visitors with the old
+app-shell service worker from before this deploy may need one reload to drop
+the old cache and see the landing at `/`.
 
 17 December 2026, 22:55 UTC, `v1.1.1`: preview deploy at 22:55:24 UTC and
 production at 22:55:49 UTC. Entry `index-Co9ZtVNy.js` (573,723 B; SHA-256
@@ -169,7 +196,8 @@ web build are unchanged.
 1. `git checkout v1.1.0`, run `bun run site:build`, deploy the fresh
    `apps/mobile/dist` and `apps/mobile/deploy/worker.js`, then return to `main`.
    Keep the same origin. To roll back to `v1.1.1`, use `git checkout v1.1.1`
-   instead; the `v1.1.1` entry is `index-Co9ZtVNy.js`. A rollback to `v1.1.0`
+   instead; the `v1.1.1` entry is `index-Co9ZtVNy.js`. The 24 December portfolio
+   deploy on `main` uses `index-fS_8fVTr.js` and service worker `d139a919e57b`. A rollback to `v1.1.0`
    serves `index-BAe6rBN1.js`; `v1.0.1` and `v1.0.0` rebuild from `18ad8e1` or
    `9fe14a9`.
 2. Run `npm run smoke:prod`; confirm the previous entry hash and service worker
@@ -268,8 +296,10 @@ Run `bun scripts/drill-backup-restore.ts` after `bun run site:build`. Result on
 **17 December 2026**: profile A exported 24 seeded Box items (one renamed with
 `Backup Drill …`), 0 parties, 0 scans and 4 seeded chat rooms in a 29,343-char
 local file. Fresh profile B imported it and matched Box ids, the nickname,
-parties, scans and chat rooms. Parties and scans are empty in the seeded web
-profile; their export/import paths are covered by the store and move tests.
+parties, scans and chat rooms. That record predates the 24 December 2026 demo
+seed, which now adds 2 saved parties and 3 scan records; a new drill should
+export and restore those too, and the export/import paths stay covered by the
+store and move tests.
 
 **Cloud (needs A4/C8):**
 
@@ -324,8 +354,8 @@ The support inbox and the GitHub security advisory are the intake points.
   backup/restore drill, relay load test and native rollback stay open with C8,
   C9 and C13.
 - Local backup/restore and web-cache rollback drills passed on 17 December 2026.
-  Scheduled smoke has run green since 15 December; the 7-day check is due
-  22 December 2026.
+  Scheduled smoke has run green since 15 December; the 7-day check that was due
+  22 December 2026 has not been run yet.
 - The data freshness SLO is not active until the live feed exists.
 - Host log retention and the Freebuff session policy are not reviewed here.
 - The live Settings → About screen was checked in English and Japanese in a

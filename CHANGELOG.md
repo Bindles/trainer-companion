@@ -3,6 +3,40 @@
 Release notes for Trainer Companion. A card counts as done only when its gate
 passes; the live score is in [`FINISH.md`](FINISH.md).
 
+## Unreleased — portfolio site and demo (24 December 2026)
+
+No app version bump: the app still reports **1.1.1 · December 2026** and the
+`v1.1.1` tag stays at `9b2f9c5`. This update makes the project easy to try and
+evaluate from a browser.
+
+- Added a responsive portfolio landing page at `/` from
+  `apps/mobile/web/site/`: live demo CTA, screenshots, feature walkthrough,
+  architecture, stack, honest status and GitHub links. The Worker serves it when
+  present; the app entry moved to `/today` so tapping Today does not leave the
+  app for the landing page.
+- Added `/demo`: opens the seeded web demo with first-run onboarding skipped. The
+  sample seed now includes 2 saved parties (one live, one frozen snapshot) and 3
+  scan-history records beside the 24 Pokémon and 4 chat rooms.
+- Added a `/shell/index.html` copy of the app shell for the service worker cache
+  and the SPA fallback. Sites redirects `/index.html` to `/` (now the landing
+  page); `/shell/` keeps deep links and offline reloads working. The service
+  worker leaves `/` and `/site/` to the network and does not precache the site.
+- Rewrote `README.md` for a one-minute overview, refreshed the seven key-screen
+  screenshots and the 1200×630 share card, and documented the new routes, Worker
+  flow and deploy record.
+- Added regression cover for the demo seed (fresh and pre-update profiles) and a
+  fresh-browser `/demo` route check (no onboarding dialog, 24 Pokémon, 2 saved
+  parties, 3 scans). Older demo profiles without parties or scans get the sample
+  records backfilled. Pinned the screenshot timezone to America/New_York and made
+  the capture script copy captures into `apps/mobile/web/site/assets/`.
+- Verification (24 December 2026): typecheck exit 0; **742 Vitest tests / 105
+  files**; hosting-contract, navigation and smoke tests pass; web budgets 9/9;
+  E2E 13/13; routes 37/37; offline 8/8; accessibility gate 0 violations. Preview
+  and production deployed through Freebuff Sites (entry `index-fS_8fVTr.js`,
+  service worker `d139a919e57b`, worker 54,938 B); both passed the 26-check
+  production smoke. Live browser check at 1440, 390 and 320 px passed with no
+  console errors.
+
 ## v1.1.1 — 17 December 2026
 
 A small finish release. It fixes the storage retry race that failed CI, removes
