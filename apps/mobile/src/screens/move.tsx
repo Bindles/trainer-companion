@@ -331,8 +331,8 @@ export function MoveScreen() {
       <Card>
         <Text variant="small" color={colors.muted}>
           {tr(
-            'A signed-in trainer can save a manual cloud snapshot and restore it on a new phone. Manual backup is free and optional; automatic background sync is not enabled in this build.',
-            'サインイン済みのトレーナーは手動のクラウドスナップショットを保存し、新しい端末で復元できます。手動バックアップは無料で任意です。このビルドでは自動同期は有効ではありません。',
+            'A signed-in trainer can save a manual cloud snapshot and restore it on a new phone. Manual backup is free and optional; automatic multi-device sync is not built and not sold.',
+            'サインイン済みのトレーナーは手動のクラウドスナップショットを保存し、新しい端末で復元できます。手動バックアップは無料で任意です。自動の複数端末同期は未実装で、販売もしていません。',
           )}
         </Text>
         <Button

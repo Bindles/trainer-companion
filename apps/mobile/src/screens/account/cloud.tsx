@@ -83,8 +83,8 @@ export function CloudBackupCard() {
 
       <Text variant="caption" color={colors.faint} style={{ textTransform: 'none' }}>
         {tr(
-          'Backups are manual. Automatic multi-device sync is not enabled, and signing in alone uploads no collection data.',
-          'バックアップは手動です。自動の複数端末同期は有効ではなく、サインインだけではコレクションのデータはアップロードされません。',
+          'Backups are manual. Automatic multi-device sync is not built and not sold, and signing in alone uploads no collection data.',
+          'バックアップは手動です。自動の複数端末同期は未実装で、販売もしていません。サインインだけではコレクションのデータはアップロードされません。',
         )}
       </Text>
     </Card>
