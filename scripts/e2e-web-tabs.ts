@@ -271,14 +271,15 @@ async function main(): Promise<void> {
       simultaneousA.displayName === 'Simultaneous A' || simultaneousA.displayName === 'Simultaneous B',
       `unexpected concurrent winner: ${simultaneousA.displayName}`,
     );
+    // The winner can read its view before the loser writes its fallback, so
+    // only the loser must have a dirty conflict record. Requiring both tabs to
+    // be dirty made this check depend on which tab viewed its state first.
+    const winnerA = simultaneousA.displayName === 'Simultaneous A';
+    const loser = winnerA ? simultaneousB : simultaneousA;
+    const loserName = winnerA ? 'Simultaneous B' : 'Simultaneous A';
     check(
-      simultaneousA.dirty === true && simultaneousB.dirty === true,
-      'the concurrent loser was not preserved as a conflict',
-    );
-    check(
-      simultaneousA.fallbackNames.includes('Simultaneous A') ||
-        simultaneousA.fallbackNames.includes('Simultaneous B'),
-      `no concurrent conflict record was kept: ${simultaneousA.fallbackNames.join(', ')}`,
+      loser.dirty === true && loser.fallbackNames.includes(loserName),
+      `the concurrent loser was not preserved as a conflict: ${loser.fallbackNames.join(', ')}`,
     );
     console.log('PASS: simultaneous writes produce exactly one stored winner.');
 
